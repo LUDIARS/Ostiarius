@@ -1,0 +1,8 @@
+import { configDefaults, defineConfig } from 'vitest/config';
+
+// lib/ はサブモジュール (Lapilli など、native/ の依存)。そのテストは各リポで回すので、ここでは拾わない。
+export default defineConfig({
+  test: {
+    exclude: [...configDefaults.exclude, 'lib/**'],
+  },
+});
