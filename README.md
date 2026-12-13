@@ -11,6 +11,8 @@ LUDIARS の出席チェックイン基盤の「会場側」コンポーネント
 > **2026-09-12**: 顔テンプレート・顔写真の正本は Ostiarius ローカル (施設外へ出さない)。Cernere は同意記録と失効指示のみ
 > ([`spec/plan/face-data-local-only.md`](spec/plan/face-data-local-only.md))。
 > 以下は現行実装 (パスキー LAN 検証) の説明で、P1〜P3 の実装計画は `spec/tasks/idv-*.md`。
+> **C++ 移行 (2026-12)**: 調査と段の計画は [`spec/plan/native-migration.md`](spec/plan/native-migration.md)、
+> C++ のツリーは [`native/`](native/README.md)。Node 版 (`server/`) は最終段まで残す。
 
 正本仕様は `Aedilis/checkin-spike/CONTRACTS.md` (§1 Attestation / §3 Ostiarius)。
 スパイク `gateway-server.ts` を「本物のサービス」に昇格させたもの。

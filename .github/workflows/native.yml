@@ -1,0 +1,50 @@
+# Ostiarius native (C++, native/): Windows (MSVC) と Linux でビルドと単体テスト。
+# 計画は spec/plan/native-migration.md。harness.yml (AIFormat から配信) とは別。
+name: native
+
+on:
+  push:
+    branches: [main]
+    paths: ['native/**', 'server/attestation*.ts', 'scripts/native/**', 'lib/lapilli', '.github/workflows/native.yml']
+  pull_request:
+    paths: ['native/**', 'server/attestation*.ts', 'scripts/native/**', 'lib/lapilli', '.github/workflows/native.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - name: OpenSSL (developer build)
+        shell: pwsh
+        run: |
+          choco install openssl --no-progress -y
+          "OPENSSL_ROOT_DIR=C:\Program Files\OpenSSL-Win64" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Configure
+        run: cmake -S native -B build-native -A x64
+      - name: Build
+        run: cmake --build build-native --config Release --parallel 3
+      - name: Test
+        run: ctest --test-dir build-native -C Release --output-on-failure
+
+  linux:
+    runs-on: ubuntu-24.04
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - name: Toolchain
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libssl-dev ninja-build
+      - name: Configure
+        run: cmake -S native -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build-native --parallel 3
+      - name: Test
+        run: ctest --test-dir build-native --output-on-failure

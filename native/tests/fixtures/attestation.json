@@ -1,0 +1,45 @@
+{
+  "privateKeyPem": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIN0Yts2yyXBlq2/7aPdBMtOc66a0+or1/hr8x9JwcCoC\n-----END PRIVATE KEY-----\n",
+  "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAwOBpXi/tpXu1X//ZgAdSHLnjMufondg47/w+SKAsEZU=\n-----END PUBLIC KEY-----\n",
+  "cases": [
+    {
+      "payload": {
+        "sub": "user-0001",
+        "placeId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+        "lanId": "lan-test-1",
+        "nonce": "q0Zf3xJ8YkWm2Vb7Lr9sTn",
+        "issuedAt": 1765584000123,
+        "method": "passkey",
+        "assurance": "medium",
+        "purpose": "attendance"
+      },
+      "token": "eyJzdWIiOiJ1c2VyLTAwMDEiLCJwbGFjZUlkIjoiMGI1ZjNjMWUtNmEzZC00YzFmLTlhM2UtMmY2YjhlMWQ3YzQwIiwibGFuSWQiOiJsYW4tdGVzdC0xIiwibm9uY2UiOiJxMFpmM3hKOFlrV20yVmI3THI5c1RuIiwiaXNzdWVkQXQiOjE3NjU1ODQwMDAxMjMsIm1ldGhvZCI6InBhc3NrZXkiLCJhc3N1cmFuY2UiOiJtZWRpdW0iLCJwdXJwb3NlIjoiYXR0ZW5kYW5jZSJ9.Gn9BOb86imfQT8g838tY3TG84lWS-n9c3PkR97MS08ST8VF-h-8egE67JFIuY-JEhlCoQim9cUrBY5gwSCl3Cg"
+    },
+    {
+      "payload": {
+        "sub": "ユーザー\u0007\"quote\"\\",
+        "placeId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+        "lanId": "lan-test-1",
+        "nonce": "n2",
+        "issuedAt": 0,
+        "method": "face",
+        "assurance": "high",
+        "purpose": "mfa"
+      },
+      "token": "eyJzdWIiOiLjg6bjg7zjgrbjg7xcdTAwMDdcInF1b3RlXCJcXCIsInBsYWNlSWQiOiIwYjVmM2MxZS02YTNkLTRjMWYtOWEzZS0yZjZiOGUxZDdjNDAiLCJsYW5JZCI6Imxhbi10ZXN0LTEiLCJub25jZSI6Im4yIiwiaXNzdWVkQXQiOjAsIm1ldGhvZCI6ImZhY2UiLCJhc3N1cmFuY2UiOiJoaWdoIiwicHVycG9zZSI6Im1mYSJ9.4tV2chDV8jBtfnBTzKupp8UF2AvkC3dlViQ4sM2BBSXl1V_-l2X7cXclPRZ6_rP4B1dNwiDYEmJ6ZzN01j57DA"
+    },
+    {
+      "payload": {
+        "sub": null,
+        "placeId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+        "lanId": "lan-test-1",
+        "nonce": "n3",
+        "issuedAt": 9007199254740991,
+        "method": "lan",
+        "assurance": "network",
+        "purpose": "registration"
+      },
+      "token": "eyJzdWIiOm51bGwsInBsYWNlSWQiOiIwYjVmM2MxZS02YTNkLTRjMWYtOWEzZS0yZjZiOGUxZDdjNDAiLCJsYW5JZCI6Imxhbi10ZXN0LTEiLCJub25jZSI6Im4zIiwiaXNzdWVkQXQiOjkwMDcxOTkyNTQ3NDA5OTEsIm1ldGhvZCI6ImxhbiIsImFzc3VyYW5jZSI6Im5ldHdvcmsiLCJwdXJwb3NlIjoicmVnaXN0cmF0aW9uIn0.G0T5N772-wjI2nS5NMXuVDtvh3B6Oq7q2tVqUdWH_y5m4j0m_bXbodZwcbDB2N0w715ly-xnzY_HXTOfZ0SrAg"
+    }
+  ]
+}

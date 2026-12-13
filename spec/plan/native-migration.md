@@ -1,0 +1,100 @@
+# Ostiarius の C++ 移行 (native/) — 調査と計画
+
+2026-12-13 調査。Excubitor (`spec/plan/native-migration.md`)・Discutere (`native/docs/PORTING.md`) の
+C++ 移行と同じ流儀で進める前提で、Ostiarius 固有の論点を洗い出した。
+この文書はリポ内の正本として、調査結果・提案する段・判断が要ることを置く。
+
+## 1. 結論
+
+- **移せる。** Node 版の中核 (HTTP・SQLite・Ed25519・AES-GCM・外部 HTTP) は Lapilli native
+  (`f4aa7d5`、Discutere / Excubitor と同じ固定先) と OpenSSL 3・SQLite でほぼ置き換えられる。
+- **Lapilli に無いものが 5 つある** (§4)。中でも **WebAuthn assertion の検証** (CBOR / COSE /
+  authenticatorData / clientDataJSON) は Ostiarius の本人確認の芯で、`@simplewebauthn/server` の
+  置き換えを自前で書く必要がある。ここが最大のリスクで、Node 版から取った正解との突き合わせを必須にする。
+- **段0 (土台と物差し) はこの PR で入れた。** `native/` が Linux でビルドでき、C++ の attestation 署名が
+  Node 版 `signAttestation` の token と**バイト単位で一致**することを ctest で確かめた (§6)。
+- 顔推論 (`face-sidecar/`、Python) と ACME の CLI (`npm run tls:issue|renew`) は C++ にしない (§3)。
+
+## 2. 現状の棚卸し
+
+`server/` は TypeScript 約 9,100 行 (テスト 39 ファイル・約 4,600 行)。Hono + `@hono/node-server` +
+better-sqlite3 13.0.3 + tsx。
+
+| 群 | 主なファイル | 依存 | C++ での置き換え | 難しさ |
+|---|---|---|---|---|
+| 起動・設定 | `index.ts` `config.ts` `facility-id.ts` `lan-https-port.ts` `tls-config.ts` | `process.env`、`node:https` | `lapilli::http::Server`、env 読み | 中 (TLS 待受は §4) |
+| 署名 | `attestation.ts` `attestation-key.ts` `location-statement.ts` `venue-registration/attestation.ts` | `node:crypto` (Ed25519) | OpenSSL EVP (段0で attestation は済み) | 低 |
+| WebAuthn | `passkey-checkin.ts` `challenge-store.ts` | `@simplewebauthn/server` | **自前** (CBOR・COSE・OpenSSL 検証) | **高** |
+| DB | `db.ts` (7 表: credentials / verification_events / outbox / sync_state / face_templates / face_photos / face_consents_copy) | better-sqlite3 | SQLite 3.53.4 (better-sqlite3 同梱と同じ実体) | 中 (量) |
+| 顔データの正本 | `face/local-key.ts` `local-store.ts` `backup.ts` `revocation-sync.ts` `template-roster.ts` `matcher.ts` | AES-256-GCM、`fs` | OpenSSL EVP、Lapilli fs | 中 (鍵ファイル・封緘 blob の形を変えない) |
+| 顔の照合フロー | `face/verification-flow.ts` `sidecar-client.ts` `challenge.ts` `enrollment-session.ts` `staff-session.ts` `review-*.ts` | fetch (localhost sidecar) | `lapilli::http::fetch` (loopback 許可) | 中 |
+| HTTP の守り | `http-security/*` (host / origin 許可、nonce、rate limit、security headers、PNA、transport 判定) | Hono middleware | ルーター前段の関数 | 中 (挙動を弱めない) |
+| 経路 | `routes/*.ts` (40 余りの経路) | Hono、`hono/cookie` `hono/cors` `hono/body-limit` | 自前の薄いルーター (Discutere の `Router` 相当) | 中 (量) |
+| 画面 | `routes/kiosk*.ts` `routes/mobile-checkin.ts` (HTML とブラウザ JS を TS 文字列で持つ) | — | `native/web/` のファイルに出して配信 (Discutere と同じ) | 低〜中 |
+| QR | `routes/kiosk.ts` (SVG)、`mobile-checkin.ts` (PNG) | `qrcode` | **自前** (§4) | 低〜中 |
+| 外部 HTTP | `cernere-sync.ts` `cernere-service-token.ts` `cernere-attestation-submit.ts` `aedilis-register.ts` `attendance-delivery.ts` `face/aedilis-outbox.ts` `face/cernere-consent-client.ts` `onsite-mfa/cernere-submit.ts` `venue-registration/cernere-submit.ts` `vendor/cernere-composite/*` | fetch、multipart | `lapilli::http::fetch` (multipart あり) | 中 |
+| WebSocket | `vantan-user-client.ts` (Cernere `/ws/project`、`Sec-WebSocket-Protocol: bearer, <JWT>`) | Node の WebSocket | **自前** (Beast websocket、§4) | 中 |
+| LAN | `lan-route.ts` (UDP で既定経路の自 IP)、`lan-dns/*` (Cloudflare API で A レコード)、`cocoiru-lan.ts` `loopback.ts` | `node:dgram` `node:os` | Asio UDP、`getifaddrs` / `GetAdaptersAddresses` | 中 (Windows と Linux の両方) |
+| ACME | `acme/*` (DNS-01、Cloudflare、Excubitor Vault トークン) | `acme-client` `node:dns/promises` | **移さない** (§3) | — |
+| 契約 | `contract-runtime.ts` + `contracts/*.contract.ts` (28 件、Augur observe) | Augur | Discutere の `native/augur.contracts.json` 形式で C++ 側に置き直す | 中 |
+
+## 3. 移さないもの
+
+| もの | 理由 |
+|---|---|
+| `face-sidecar/` (Python、ONNX 推論・生体性確認) | すでに別プロセス (localhost HTTP、`spec/interface/face-sidecar.md`)。C++ 本体からも同じ契約で呼ぶ |
+| `acme/*` と `npm run tls:issue|renew` | 常駐しない運用 CLI。ACME (JWS・order・DNS-01 の伝播待ち) を自前で書く利益が小さい。Excubitor の「周辺は Node の別プロセスとして残す」と同じ判断。段8で要否を見直す |
+| Augur の TS 契約ランタイム | C++ 側は Discutere 形式の契約ヘッダに置き直す。TS の `contracts/` は Node 版の退役と一緒に消す |
+
+## 4. Lapilli に無いもの (ギャップ)
+
+| 足りないもの | Ostiarius での用途 | 方針 |
+|---|---|---|
+| **WebAuthn 検証** (CBOR デコーダ、COSE_Key → EVP_PKEY、authenticatorData、clientDataJSON) | `/checkin/*` `/identity/passkey/*` `/kiosk/mfa/:id/passkey/*` | `native/src/webauthn/` に自前で書く。対応アルゴリズムは Cernere の登録設定から **ES256 (-7)・RS256 (-257)・EdDSA (-8)** (`passkey-recovery-handler.ts` は -7/-257、他は simplewebauthn 既定の -8/-7/-257)。CBOR は上限つき (Lorica の budget) の最小実装。正解は Node 版の `test/webauthn-soft-authenticator.ts` で作った assertion と simplewebauthn の判定を fixture に固定する |
+| **HTTPS の待受** | `OSTIARIUS_TLS_MODE=required` の LAN HTTPS リスナー (`index.ts`) | Lapilli の `Server` は平文のみ。Lapilli に TLS 待受を足す (他サービスにも効く) のが本筋。急ぐなら Ostiarius 側で Beast の `ssl_stream` を持つ |
+| **WebSocket クライアント** | `vantan-user-client.ts` | Lapilli の follow-up に既にある項目。Beast websocket で Ostiarius 側に置き、動いてから Lapilli へ移す (Excubitor の決まり 3 と同じ) |
+| **QR エンコーダと PNG** | kiosk の SVG、Wi-Fi QR の PNG | QR 本体は Nayuki の QR-Code-generator (MIT、1 ファイル) を SHA-256 固定で取る案と自前案。PNG は無圧縮 deflate (stored block) + CRC32 / Adler-32 で足りる (zlib 不要) |
+| **AES-256-GCM・Ed25519・X.509** | 顔データの封緘、attestation、TLS 証明書の検査 | Lapilli `crypto` は hash / HMAC / 乱数 / base64 だけ。OpenSSL EVP を Ostiarius 側で直接使う (段0の attestation と同じ) |
+
+## 5. 変えない外部契約
+
+- HTTP: 経路・メソッド・JSON の形とキー順・状態コード・Cookie 名と属性・security headers・CORS。
+  ポート `17590` (`OSTIARIUS_PORT`) と LAN HTTPS の別ポート。
+- attestation: `base64url(JSON) + "." + base64url(Ed25519 署名)`、キー順
+  `sub, placeId, lanId, nonce, issuedAt, method, assurance, purpose` (CONTRACTS §1)。位置の宣言・会場登録の形も同じ。
+- 鍵: `OSTIARIUS_PRIVATE_KEY` (PKCS#8 PEM) / `OSTIARIUS_KEY_PATH`、公開鍵は SPKI PEM。
+- データ: `OSTIARIUS_DATA` の SQLite (7 表のスキーマ)、`face-keys.json` (`{version:1, keys:[…]}`、0600)、
+  封緘 blob (`nonce 12 byte ‖ 暗号文 ‖ tag 16 byte`)、バックアップの世代と置き場。**移行で再 enroll を起こさない**。
+- 環境変数 (README の config 表と catalog の `required_env`)、起動ログの `key source=` などの運用者向け文言。
+- 外部サービスへの要求: Cernere (passkey export・service token・WS・同意/失効・MFA 送信)、Aedilis (自己登録・outbox)、
+  face-sidecar (`/v1/*`)、Cloudflare (LAN DNS)。
+
+## 6. 段と完了条件 (提案)
+
+Node 版は最終段まで消さない。各段は別 PR。Excubitor と同じく「Node 版から取った正解と一致」を完了条件にする。
+
+| 段 | 中身 | 完了条件 | 状態 |
+|---|---|---|---|
+| 0 土台と物差し | `native/` (CMake・C++20・Lapilli `f4aa7d5`・OpenSSL・SQLite 3.53.4)、`ostiarius-native version`、attestation の署名・検証、fixture 生成 `scripts/native/make-attestation-fixture.ts`、CI `native.yml` | Linux でビルド・ctest 緑、Node 版と token が一致 | **済 (この PR)**。Linux (GCC 13・OpenSSL 3.0.13) で確認。Windows は CI で確認する |
+| 1 純粋ロジック | 位置の宣言・会場登録 attestation・purpose guard、`http-security/*` の判定関数、`config`・`facility-id`・`tls-config`・`lan-https-port` | 各 TS テストを ctest に移して緑、Augur 契約の対象関数を C++ 契約に置き直す | 未着手 |
+| 2 DB と顔データの正本 | SQLite の 7 表、`face/local-key` `local-store` `backup` `revocation-sync` `template-roster` | **Node 版が作った DB と `face-keys.json` を C++ が読み、C++ が書いたものを Node 版が読める** (往復)。封緘 blob の互換 | 未着手 |
+| 3 WebAuthn | `native/src/webauthn/` (CBOR・COSE・assertion 検証)、challenge ストア | soft authenticator で作った成功・失敗の全パターン (rpIdHash 違い・origin 違い・UP/UV・counter 後退・署名改ざん・3 アルゴリズム) で simplewebauthn と同じ判定。fuzz の入口 | 未着手 |
+| 4 HTTP サーバーと経路 | ルーター・守り・全経路・画面の `native/web/` 化・QR | 経路ごとに Node 版と応答が一致 (ダンプ比較、時刻と乱数を除く)。`test/*.test.ts` の HTTP 観点を移す | 未着手 |
+| 5 外部連携 | Cernere sync / service token / 同意 / MFA 送信 / composite upload、Aedilis 自己登録・outbox、face-sidecar クライアント、vantan WS | 偽サーバー相手の黒箱テスト、再試行・失敗時の縮退が Node 版と同じ | 未着手 |
+| 6 LAN と TLS | LAN HTTPS 待受、`lan-route` (UDP)、`lan-dns` (Cloudflare)、Cocoiru LAN 判定 | Windows と Linux の会場端末で LAN URL 検出が一致、TLS 必須時に平文へ落ちない | 未着手 |
+| 7 切り替え | catalog の `ostiarius` を C++ の実行ファイルへ (`runtime` / `command`)、会場で並走 | 会場 1 か所で 1 週間エラーなし、Aedilis / Cernere 側の検証失敗ゼロ | 未着手 |
+| 8 Node 版の退役 | `server/` の撤去 (ACME CLI と face-sidecar 起動スクリプトは残す)、`package.json` の整理 | — | 未着手 |
+
+## 7. 判断が要ること
+
+1. **段の順番と範囲** (§6) でよいか。特に ACME CLI を Node に残す判断 (§3)。
+2. **HTTPS 待受を Lapilli に足すか** (他リポにも影響、Lapilli 側の PR) / Ostiarius 側に持つか。
+3. **QR エンコーダ**: 外部 1 ファイル (Nayuki、MIT) を固定で取るか、自前で書くか。
+4. **会場端末の OS**: Windows (kiosk PC) と Raspberry Pi (Linux arm64) の両方を CI で保証するか。arm64 は今の CI に無い。
+5. **切り替え時の catalog**: `runtime: node` → 実行ファイル起動の書き方は Excubitor 側の対応 (段4以降) と揃える必要がある。
+
+## 8. 運用の決まり (Excubitor と同じ)
+
+- C++ に移した部分の Node 側を変えるときは、同じ PR で C++ 側か fixture も直す。
+- fixture の鍵・秘密値はテスト専用の使い捨て (`native/tests/fixtures/attestation.json` の鍵は生成のたびに変わる)。
+- 動いている会場の Ostiarius の差し替えは利用者の指示があるまで行わない。

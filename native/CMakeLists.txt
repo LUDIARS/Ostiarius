@@ -1,0 +1,59 @@
+# Ostiarius native (C++): Node 版 (server/) の C++ 移植。計画は spec/plan/native-migration.md。
+# Node 版は最終段まで残し、各段は Node 版との突き合わせで同じ答えを確かめてから使う。
+#
+# Targets:
+#   ostiarius_native_core   attestation (Ed25519 の compact 署名。CONTRACTS §1 と同形式)
+#   ostiarius-native        `version` (OpenSSL・SQLite・Lapilli の動作確認)
+#   ostiarius_native_test_* 単体テスト (ctest)
+cmake_minimum_required(VERSION 3.24)
+project(OstiariusNative VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+endif()
+
+option(OSTIARIUS_NATIVE_TESTS "Build the Ostiarius native tests" ON)
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/OstiariusNativeDependencies.cmake")
+
+function(ostiarius_configure_target target)
+  target_compile_features(${target} PUBLIC cxx_std_20)
+  target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+  if(MSVC)
+    target_compile_options(${target} PRIVATE /utf-8 /W4 /permissive- /bigobj)
+    target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 UNICODE _UNICODE)
+  else()
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+  endif()
+  lorica_harden_target(${target})
+endfunction()
+
+add_library(ostiarius_native_core STATIC
+  src/attestation/attestation.cpp)
+target_include_directories(ostiarius_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(ostiarius_native_core PUBLIC Lapilli::core Lapilli::crypto OpenSSL::Crypto)
+ostiarius_configure_target(ostiarius_native_core)
+
+add_executable(ostiarius-native src/tools/ostiarius_native_main.cpp)
+target_link_libraries(ostiarius-native PRIVATE ostiarius_native_core ostiarius_sqlite Lapilli::net)
+ostiarius_configure_target(ostiarius-native)
+
+if(OSTIARIUS_NATIVE_TESTS)
+  enable_testing()
+  function(ostiarius_add_test name)
+    add_executable(ostiarius_native_test_${name} tests/${name}_test.cpp)
+    target_link_libraries(ostiarius_native_test_${name} PRIVATE Lapilli::test_main ostiarius_native_core ${ARGN})
+    target_compile_definitions(ostiarius_native_test_${name} PRIVATE
+      OSTIARIUS_NATIVE_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+    ostiarius_configure_target(ostiarius_native_test_${name})
+    add_test(NAME ostiarius.native.${name} COMMAND ostiarius_native_test_${name})
+    set_tests_properties(ostiarius.native.${name} PROPERTIES TIMEOUT 120)
+  endfunction()
+  ostiarius_add_test(attestation)
+  add_test(NAME ostiarius.native.version COMMAND ostiarius-native version)
+  set_tests_properties(ostiarius.native.version PROPERTIES
+    PASS_REGULAR_EXPRESSION "\"sqlite\":\"3\\.53\\.4\"")
+endif()

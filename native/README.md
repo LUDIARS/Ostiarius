@@ -1,0 +1,37 @@
+# Ostiarius native (C++)
+
+Ostiarius の Node 版 (`server/`) を C++ へ移すためのツリー。調査と計画は
+[`spec/plan/native-migration.md`](../spec/plan/native-migration.md)。Node 版は最終段まで残し、
+各段は Node 版から取った正解と一致することを確かめてから使う。
+
+| 物 | 段 | 中身 |
+|---|---|---|
+| `ostiarius_native_core` | 段0 | attestation の署名・検証 (`base64url(JSON) + "." + base64url(Ed25519)`、CONTRACTS §1) |
+| `ostiarius-native` | 段0 | `version` (OpenSSL・SQLite・Ed25519 の動作確認を JSON で出す) |
+
+## 依存
+
+- C++20、CMake 3.24 以上、GCC / Clang / MSVC (VS2022)
+- OpenSSL 3 以上の開発版
+- Lapilli native: `lib/lapilli` サブモジュール (`f4aa7d5`、Discutere・Excubitor と同じ) を `add_subdirectory`。
+  Lorica・nlohmann_json 3.11.3・Boost 1.87.0 (ヘッダ) は Lapilli 経由で固定取得
+- SQLite 3.53.4: better-sqlite3 13.0.3 の npm tarball (Node 版と同じ amalgamation) を SHA-256 固定で取得
+
+## ビルドとテスト
+
+```sh
+git submodule update --init lib/lapilli
+cmake -S native -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-native --parallel 3
+ctest --test-dir build-native --output-on-failure
+```
+
+Linux で Boost の zip 展開が `Pathname cannot be converted from UTF-8` で止まるときは
+`LANG=C.UTF-8 LC_ALL=C.UTF-8` を付けて configure する。
+
+## Node 版との突き合わせ
+
+```sh
+# attestation の正解 (使い捨てのテスト鍵で Node 版 signAttestation の token を取る)
+npx tsx scripts/native/make-attestation-fixture.ts
+```

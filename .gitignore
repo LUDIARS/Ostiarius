@@ -18,3 +18,6 @@ __pycache__/
 
 # Augur contract-wrap の観測ログ (augur contracts report が読む)
 /logs/
+
+# C++ (native/) のビルド出力
+/build-native/
