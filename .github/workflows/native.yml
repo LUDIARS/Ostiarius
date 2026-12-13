@@ -23,7 +23,11 @@ jobs:
         shell: pwsh
         run: |
           choco install openssl --no-progress -y
-          "OPENSSL_ROOT_DIR=C:\Program Files\OpenSSL-Win64" | Out-File -FilePath $env:GITHUB_ENV -Append
+          # 4.x のパッケージは C:\Program Files\OpenSSL、3.x 以前は OpenSSL-Win64 に入る。
+          $root = @('C:\Program Files\OpenSSL', 'C:\Program Files\OpenSSL-Win64') |
+            Where-Object { Test-Path (Join-Path $_ 'include\openssl\evp.h') } | Select-Object -First 1
+          if (-not $root) { throw 'OpenSSL の開発用ヘッダが見つからない' }
+          "OPENSSL_ROOT_DIR=$root" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Configure
         run: cmake -S native -B build-native -A x64
       - name: Build
