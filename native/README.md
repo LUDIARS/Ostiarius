@@ -7,6 +7,7 @@ Ostiarius の Node 版 (`server/`) を C++ へ移すためのツリー。調査�
 | 物 | 段 | 中身 |
 |---|---|---|
 | `ostiarius_native_core` | 段0 | attestation の署名・検証 (`base64url(JSON) + "." + base64url(Ed25519)`、CONTRACTS §1) |
+| `ostiarius_native_core` (`attestation/` `config/`) | 段1 | 位置の宣言・会場登録 attestation・purpose guard、`OSTIARIUS_FACILITY_ID`・会場位置の設定 |
 | `ostiarius-native` | 段0 | `version` (OpenSSL・SQLite・Ed25519 の動作確認を JSON で出す) |
 
 ## 依存
@@ -32,6 +33,6 @@ Linux で Boost の zip 展開が `Pathname cannot be converted from UTF-8` で�
 ## Node 版との突き合わせ
 
 ```sh
-# attestation の正解 (使い捨てのテスト鍵で Node 版 signAttestation の token を取る)
-npx tsx scripts/native/make-attestation-fixture.ts
+# 正解の fixture (native/tests/fixtures/*.json) を Node 版の関数から作り直す。鍵は使い捨てのテスト鍵
+npx tsx scripts/native/make-fixtures.ts
 ```

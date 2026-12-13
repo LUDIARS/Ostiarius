@@ -4,6 +4,17 @@
 C++ 移行と同じ流儀で進める前提で、Ostiarius 固有の論点を洗い出した。
 この文書はリポ内の正本として、調査結果・提案する段・判断が要ることを置く。
 
+## 0. 決まったこと (2026-12-13)
+
+1. **Portus と Lorica は各サービスが必要に応じて使う。** Ostiarius では:
+   - Lorica: 全ビルド単位に `lorica_harden_target` を掛ける (Lapilli 経由で取得。段0から適用済み)。
+   - Portus (`cpp/`, a3cf046 で確認): いまは使わない。Ostiarius に要る HTTPS の待受と `wss://` のクライアント
+     (`Sec-WebSocket-Protocol` 付き) を Portus は持たない (`ws/client.cpp` は wss を拒否、HTTP サーバーは平文のみ)。
+     HTTP は Lapilli `net` (Beast) に揃える。Portus に wss / TLS 待受が入れば、WebSocket は段5で見直す。
+2. **UI は作らない。** Os (と Gn) は C++ 移行で UI を使わなかったので、UI の作り直し・UI 基盤の導入はしない。
+   kiosk・モバイルチェックインの既存画面 (HTML とブラウザ JS) は手を入れずにファイルへ出して配信するだけにする (段4)。
+3. 移行作業はこの計画のまま続ける。
+
 ## 1. 結論
 
 - **移せる。** Node 版の中核 (HTTP・SQLite・Ed25519・AES-GCM・外部 HTTP) は Lapilli native
@@ -30,7 +41,7 @@ better-sqlite3 13.0.3 + tsx。
 | 顔の照合フロー | `face/verification-flow.ts` `sidecar-client.ts` `challenge.ts` `enrollment-session.ts` `staff-session.ts` `review-*.ts` | fetch (localhost sidecar) | `lapilli::http::fetch` (loopback 許可) | 中 |
 | HTTP の守り | `http-security/*` (host / origin 許可、nonce、rate limit、security headers、PNA、transport 判定) | Hono middleware | ルーター前段の関数 | 中 (挙動を弱めない) |
 | 経路 | `routes/*.ts` (40 余りの経路) | Hono、`hono/cookie` `hono/cors` `hono/body-limit` | 自前の薄いルーター (Discutere の `Router` 相当) | 中 (量) |
-| 画面 | `routes/kiosk*.ts` `routes/mobile-checkin.ts` (HTML とブラウザ JS を TS 文字列で持つ) | — | `native/web/` のファイルに出して配信 (Discutere と同じ) | 低〜中 |
+| 画面 | `routes/kiosk*.ts` `routes/mobile-checkin.ts` (HTML とブラウザ JS を TS 文字列で持つ) | — | UI は作らない (§0)。既存の HTML / JS をそのまま `native/web/` のファイルに出して配信するだけ | 低 |
 | QR | `routes/kiosk.ts` (SVG)、`mobile-checkin.ts` (PNG) | `qrcode` | **自前** (§4) | 低〜中 |
 | 外部 HTTP | `cernere-sync.ts` `cernere-service-token.ts` `cernere-attestation-submit.ts` `aedilis-register.ts` `attendance-delivery.ts` `face/aedilis-outbox.ts` `face/cernere-consent-client.ts` `onsite-mfa/cernere-submit.ts` `venue-registration/cernere-submit.ts` `vendor/cernere-composite/*` | fetch、multipart | `lapilli::http::fetch` (multipart あり) | 中 |
 | WebSocket | `vantan-user-client.ts` (Cernere `/ws/project`、`Sec-WebSocket-Protocol: bearer, <JWT>`) | Node の WebSocket | **自前** (Beast websocket、§4) | 中 |
@@ -75,8 +86,8 @@ Node 版は最終段まで消さない。各段は別 PR。Excubitor と同じ�
 
 | 段 | 中身 | 完了条件 | 状態 |
 |---|---|---|---|
-| 0 土台と物差し | `native/` (CMake・C++20・Lapilli `f4aa7d5`・OpenSSL・SQLite 3.53.4)、`ostiarius-native version`、attestation の署名・検証、fixture 生成 `scripts/native/make-attestation-fixture.ts`、CI `native.yml` | Linux でビルド・ctest 緑、Node 版と token が一致 | **済 (この PR)**。Linux (GCC 13・OpenSSL 3.0.13) で確認。Windows は CI で確認する |
-| 1 純粋ロジック | 位置の宣言・会場登録 attestation・purpose guard、`http-security/*` の判定関数、`config`・`facility-id`・`tls-config`・`lan-https-port` | 各 TS テストを ctest に移して緑、Augur 契約の対象関数を C++ 契約に置き直す | 未着手 |
+| 0 土台と物差し | `native/` (CMake・C++20・Lapilli `f4aa7d5`・OpenSSL・SQLite 3.53.4)、`ostiarius-native version`、attestation の署名・検証、fixture 生成 `scripts/native/make-fixtures.ts`、CI `native.yml` | Linux でビルド・ctest 緑、Node 版と token が一致 | **済 (この PR)**。Linux (GCC 13・OpenSSL 3.0.13) で確認。Windows は CI で確認する |
+| 1 純粋ロジック | 位置の宣言・会場登録 attestation・purpose guard、`http-security/*` の判定関数、`config`・`facility-id`・`facility-location`・`tls-config`・`lan-https-port` | 各 TS テストを ctest に移して緑、Augur 契約の対象関数を C++ 契約に置き直す | **一部済**: 位置の宣言・会場登録・purpose guard・施設 ID・会場位置 (`native/tests/stage1_test.cpp`、Node 版から作った 79 件と一致)。残りは `http-security/*`・`config`・`tls-config`・`lan-https-port` と Augur 契約 |
 | 2 DB と顔データの正本 | SQLite の 7 表、`face/local-key` `local-store` `backup` `revocation-sync` `template-roster` | **Node 版が作った DB と `face-keys.json` を C++ が読み、C++ が書いたものを Node 版が読める** (往復)。封緘 blob の互換 | 未着手 |
 | 3 WebAuthn | `native/src/webauthn/` (CBOR・COSE・assertion 検証)、challenge ストア | soft authenticator で作った成功・失敗の全パターン (rpIdHash 違い・origin 違い・UP/UV・counter 後退・署名改ざん・3 アルゴリズム) で simplewebauthn と同じ判定。fuzz の入口 | 未着手 |
 | 4 HTTP サーバーと経路 | ルーター・守り・全経路・画面の `native/web/` 化・QR | 経路ごとに Node 版と応答が一致 (ダンプ比較、時刻と乱数を除く)。`test/*.test.ts` の HTTP 観点を移す | 未着手 |

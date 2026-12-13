@@ -1,5 +1,5 @@
 // 段0の物差し: Node 版 signAttestation が出した token と同じ token を C++ が出すこと。
-// fixture は scripts/native/make-attestation-fixture.ts が作る (使い捨てのテスト鍵)。
+// fixture は scripts/native/make-fixtures.ts が作る (使い捨てのテスト鍵)。
 #include <string>
 
 #include "attestation/attestation.hpp"

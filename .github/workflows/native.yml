@@ -5,9 +5,9 @@ name: native
 on:
   push:
     branches: [main]
-    paths: ['native/**', 'server/attestation*.ts', 'scripts/native/**', 'lib/lapilli', '.github/workflows/native.yml']
+    paths: ['native/**', 'server/attestation*.ts', 'server/location-statement.ts', 'server/facility-*.ts', 'server/venue-registration/attestation.ts', 'scripts/native/**', 'lib/lapilli', '.github/workflows/native.yml']
   pull_request:
-    paths: ['native/**', 'server/attestation*.ts', 'scripts/native/**', 'lib/lapilli', '.github/workflows/native.yml']
+    paths: ['native/**', 'server/attestation*.ts', 'server/location-statement.ts', 'server/facility-*.ts', 'server/venue-registration/attestation.ts', 'scripts/native/**', 'lib/lapilli', '.github/workflows/native.yml']
 
 permissions:
   contents: read

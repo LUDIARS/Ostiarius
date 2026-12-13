@@ -2,7 +2,8 @@
 # Node 版は最終段まで残し、各段は Node 版との突き合わせで同じ答えを確かめてから使う。
 #
 # Targets:
-#   ostiarius_native_core   attestation (Ed25519 の compact 署名。CONTRACTS §1 と同形式)
+#   ostiarius_native_core   attestation (Ed25519 の compact 署名。CONTRACTS §1 と同形式)・位置の宣言・
+#                           会場登録・purpose guard (段0・段1)、施設 ID・会場位置の設定 (段1)
 #   ostiarius-native        `version` (OpenSSL・SQLite・Lapilli の動作確認)
 #   ostiarius_native_test_* 単体テスト (ctest)
 cmake_minimum_required(VERSION 3.24)
@@ -32,7 +33,13 @@ function(ostiarius_configure_target target)
 endfunction()
 
 add_library(ostiarius_native_core STATIC
-  src/attestation/attestation.cpp)
+  src/attestation/attestation.cpp
+  src/attestation/location_statement.cpp
+  src/attestation/purpose_guard.cpp
+  src/attestation/venue_registration.cpp
+  src/config/env.cpp
+  src/config/facility_id.cpp
+  src/config/facility_location.cpp)
 target_include_directories(ostiarius_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(ostiarius_native_core PUBLIC Lapilli::core Lapilli::crypto OpenSSL::Crypto)
 ostiarius_configure_target(ostiarius_native_core)
@@ -53,6 +60,7 @@ if(OSTIARIUS_NATIVE_TESTS)
     set_tests_properties(ostiarius.native.${name} PROPERTIES TIMEOUT 120)
   endfunction()
   ostiarius_add_test(attestation)
+  ostiarius_add_test(stage1)
   add_test(NAME ostiarius.native.version COMMAND ostiarius-native version)
   set_tests_properties(ostiarius.native.version PROPERTIES
     PASS_REGULAR_EXPRESSION "\"sqlite\":\"3\\.53\\.4\"")

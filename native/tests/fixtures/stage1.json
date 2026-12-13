@@ -1,0 +1,494 @@
+{
+  "privateKeyPem": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIKDwDtlMlr26ZApxCEQzRgyZOM6OG2c3pqx4nhTAMNZI\n-----END PRIVATE KEY-----\n",
+  "locationStatements": [
+    {
+      "payload": {
+        "lanId": "lan-test-1",
+        "facilityId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+        "lat": 35.681236,
+        "lon": 139.767125,
+        "radiusM": 150,
+        "issuedAt": 1765584000123,
+        "purpose": "location"
+      },
+      "token": "eyJsYW5JZCI6Imxhbi10ZXN0LTEiLCJmYWNpbGl0eUlkIjoiMGI1ZjNjMWUtNmEzZC00YzFmLTlhM2UtMmY2YjhlMWQ3YzQwIiwibGF0IjozNS42ODEyMzYsImxvbiI6MTM5Ljc2NzEyNSwicmFkaXVzTSI6MTUwLCJpc3N1ZWRBdCI6MTc2NTU4NDAwMDEyMywicHVycG9zZSI6ImxvY2F0aW9uIn0.1iZpVsMt67xQet5Os-3pnFp2x3R5Ymt7sSviKccOiThkEW0Wp8xA7JNlVY8heFtD3fQP50SRI9UbctFOvgxKCQ"
+    },
+    {
+      "payload": {
+        "lanId": "lan-test-1",
+        "facilityId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+        "lat": -0.1,
+        "lon": -180,
+        "radiusM": 1,
+        "issuedAt": 0,
+        "purpose": "location"
+      },
+      "token": "eyJsYW5JZCI6Imxhbi10ZXN0LTEiLCJmYWNpbGl0eUlkIjoiMGI1ZjNjMWUtNmEzZC00YzFmLTlhM2UtMmY2YjhlMWQ3YzQwIiwibGF0IjotMC4xLCJsb24iOi0xODAsInJhZGl1c00iOjEsImlzc3VlZEF0IjowLCJwdXJwb3NlIjoibG9jYXRpb24ifQ.kJNgm99F6aE3mTHgdcmJ4Tx11QLXGCncLh5e52TWkGxJ6hH5ckvi3w_b8XVvmf9tVoy57nfMtrcmJARdu_OECQ"
+    },
+    {
+      "payload": {
+        "lanId": "lan-test-1",
+        "facilityId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+        "lat": 1e-7,
+        "lon": 0.30000000000000004,
+        "radiusM": 9007199254740991,
+        "issuedAt": 1,
+        "purpose": "location"
+      },
+      "token": "eyJsYW5JZCI6Imxhbi10ZXN0LTEiLCJmYWNpbGl0eUlkIjoiMGI1ZjNjMWUtNmEzZC00YzFmLTlhM2UtMmY2YjhlMWQ3YzQwIiwibGF0IjoxZS03LCJsb24iOjAuMzAwMDAwMDAwMDAwMDAwMDQsInJhZGl1c00iOjkwMDcxOTkyNTQ3NDA5OTEsImlzc3VlZEF0IjoxLCJwdXJwb3NlIjoibG9jYXRpb24ifQ.UkL7Vib1CuyciERXyljNWQ-9hH4b-EdXAIkpYCbijRFvBVrizGZBeaP4HbOnR5lGSRqHUS3zPZVQ2SMUFePpDg"
+    },
+    {
+      "payload": {
+        "lanId": "lan-test-1",
+        "facilityId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+        "lat": 90,
+        "lon": 123.456789,
+        "radiusM": 20,
+        "issuedAt": 2,
+        "purpose": "location"
+      },
+      "token": "eyJsYW5JZCI6Imxhbi10ZXN0LTEiLCJmYWNpbGl0eUlkIjoiMGI1ZjNjMWUtNmEzZC00YzFmLTlhM2UtMmY2YjhlMWQ3YzQwIiwibGF0Ijo5MCwibG9uIjoxMjMuNDU2Nzg5LCJyYWRpdXNNIjoyMCwiaXNzdWVkQXQiOjIsInB1cnBvc2UiOiJsb2NhdGlvbiJ9.0IGRoTrCXyPSMy4F4pkPnTIgreBGs5GoGpIAx2AcNKEVc2dnnon0aLR2P8D6cM7xcBi9_lk7BAnJCU8UzZtsDg"
+    }
+  ],
+  "venueRegistration": {
+    "input": {
+      "placeId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+      "lanId": "lan-test-1",
+      "nonce": "venue-nonce_-AZ09",
+      "issuedAt": 1765584000999
+    },
+    "token": "eyJzdWIiOm51bGwsInBsYWNlSWQiOiIwYjVmM2MxZS02YTNkLTRjMWYtOWEzZS0yZjZiOGUxZDdjNDAiLCJsYW5JZCI6Imxhbi10ZXN0LTEiLCJub25jZSI6InZlbnVlLW5vbmNlXy1BWjA5IiwiaXNzdWVkQXQiOjE3NjU1ODQwMDA5OTksIm1ldGhvZCI6ImxhbiIsImFzc3VyYW5jZSI6Im5ldHdvcmsiLCJwdXJwb3NlIjoicmVnaXN0cmF0aW9uIn0.Ax-jdccGxg6XJtLmYTdC24IUq0bd_sRH0nBfOEPNhzLz_xhOEsX3xXIK9szmZFK7CKjLWiuPnfV7LjJk7g8BBA"
+  },
+  "foreignPurpose": [
+    {
+      "attestation": "eyJwdXJwb3NlIjoiYXR0ZW5kYW5jZSJ9.sig",
+      "expected": "attendance",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibWZhIn0.sig",
+      "expected": "attendance",
+      "output": "mfa"
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoicmVnaXN0cmF0aW9uIn0.sig",
+      "expected": "attendance",
+      "output": "registration"
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibG9jYXRpb24ifQ.sig",
+      "expected": "attendance",
+      "output": "location"
+    },
+    {
+      "attestation": "eyJzdWIiOiJ1In0.sig",
+      "expected": "attendance",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjo3fQ.sig",
+      "expected": "attendance",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjpudWxsfQ.sig",
+      "expected": "attendance",
+      "output": null
+    },
+    {
+      "attestation": "WzEsMl0.sig",
+      "expected": "attendance",
+      "output": null
+    },
+    {
+      "attestation": "bnVsbA.sig",
+      "expected": "attendance",
+      "output": null
+    },
+    {
+      "attestation": "InRleHQi.sig",
+      "expected": "attendance",
+      "output": null
+    },
+    {
+      "attestation": "e2Jyb2tlbg.sig",
+      "expected": "attendance",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibWZhIn0",
+      "expected": "attendance",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibWZhIn0.",
+      "expected": "attendance",
+      "output": null
+    },
+    {
+      "attestation": ".eyJwdXJwb3NlIjoibWZhIn0",
+      "expected": "attendance",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibWZhIn0..sig",
+      "expected": "attendance",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibWZhIn0.sig.extra",
+      "expected": "attendance",
+      "output": "mfa"
+    },
+    {
+      "attestation": "",
+      "expected": "attendance",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoiYXR0ZW5kYW5jZSJ9.sig",
+      "expected": "mfa",
+      "output": "attendance"
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibWZhIn0.sig",
+      "expected": "mfa",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoicmVnaXN0cmF0aW9uIn0.sig",
+      "expected": "mfa",
+      "output": "registration"
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibG9jYXRpb24ifQ.sig",
+      "expected": "mfa",
+      "output": "location"
+    },
+    {
+      "attestation": "eyJzdWIiOiJ1In0.sig",
+      "expected": "mfa",
+      "output": "attendance"
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjo3fQ.sig",
+      "expected": "mfa",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjpudWxsfQ.sig",
+      "expected": "mfa",
+      "output": null
+    },
+    {
+      "attestation": "WzEsMl0.sig",
+      "expected": "mfa",
+      "output": "attendance"
+    },
+    {
+      "attestation": "bnVsbA.sig",
+      "expected": "mfa",
+      "output": null
+    },
+    {
+      "attestation": "InRleHQi.sig",
+      "expected": "mfa",
+      "output": null
+    },
+    {
+      "attestation": "e2Jyb2tlbg.sig",
+      "expected": "mfa",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibWZhIn0",
+      "expected": "mfa",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibWZhIn0.",
+      "expected": "mfa",
+      "output": null
+    },
+    {
+      "attestation": ".eyJwdXJwb3NlIjoibWZhIn0",
+      "expected": "mfa",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibWZhIn0..sig",
+      "expected": "mfa",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibWZhIn0.sig.extra",
+      "expected": "mfa",
+      "output": null
+    },
+    {
+      "attestation": "",
+      "expected": "mfa",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoiYXR0ZW5kYW5jZSJ9.sig",
+      "expected": "registration",
+      "output": "attendance"
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibWZhIn0.sig",
+      "expected": "registration",
+      "output": "mfa"
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoicmVnaXN0cmF0aW9uIn0.sig",
+      "expected": "registration",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibG9jYXRpb24ifQ.sig",
+      "expected": "registration",
+      "output": "location"
+    },
+    {
+      "attestation": "eyJzdWIiOiJ1In0.sig",
+      "expected": "registration",
+      "output": "attendance"
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjo3fQ.sig",
+      "expected": "registration",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjpudWxsfQ.sig",
+      "expected": "registration",
+      "output": null
+    },
+    {
+      "attestation": "WzEsMl0.sig",
+      "expected": "registration",
+      "output": "attendance"
+    },
+    {
+      "attestation": "bnVsbA.sig",
+      "expected": "registration",
+      "output": null
+    },
+    {
+      "attestation": "InRleHQi.sig",
+      "expected": "registration",
+      "output": null
+    },
+    {
+      "attestation": "e2Jyb2tlbg.sig",
+      "expected": "registration",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibWZhIn0",
+      "expected": "registration",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibWZhIn0.",
+      "expected": "registration",
+      "output": null
+    },
+    {
+      "attestation": ".eyJwdXJwb3NlIjoibWZhIn0",
+      "expected": "registration",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibWZhIn0..sig",
+      "expected": "registration",
+      "output": null
+    },
+    {
+      "attestation": "eyJwdXJwb3NlIjoibWZhIn0.sig.extra",
+      "expected": "registration",
+      "output": "mfa"
+    },
+    {
+      "attestation": "",
+      "expected": "registration",
+      "output": null
+    }
+  ],
+  "facilityId": [
+    {
+      "input": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+      "output": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40"
+    },
+    {
+      "input": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40\n",
+      "output": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40"
+    },
+    {
+      "input": " 0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40　",
+      "output": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40"
+    },
+    {
+      "input": "glab-main",
+      "error": "OSTIARIUS_FACILITY_ID は Cernere の組織 UUID (organizations.id) を指定してください。 UUID でない施設 ID (例: glab-main) では顔の同意記録と会場登録が Cernere に拒否されます。"
+    },
+    {
+      "input": "",
+      "error": "OSTIARIUS_FACILITY_ID は Cernere の組織 UUID (organizations.id) を指定してください。 UUID でない施設 ID (例: glab-main) では顔の同意記録と会場登録が Cernere に拒否されます。"
+    },
+    {
+      "input": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c400",
+      "error": "OSTIARIUS_FACILITY_ID は Cernere の組織 UUID (organizations.id) を指定してください。 UUID でない施設 ID (例: glab-main) では顔の同意記録と会場登録が Cernere に拒否されます。"
+    },
+    {
+      "input": "0b5f3c1e_6a3d-4c1f-9a3e-2f6b8e1d7c40",
+      "error": "OSTIARIUS_FACILITY_ID は Cernere の組織 UUID (organizations.id) を指定してください。 UUID でない施設 ID (例: glab-main) では顔の同意記録と会場登録が Cernere に拒否されます。"
+    },
+    {
+      "input": "0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C4G",
+      "error": "OSTIARIUS_FACILITY_ID は Cernere の組織 UUID (organizations.id) を指定してください。 UUID でない施設 ID (例: glab-main) では顔の同意記録と会場登録が Cernere に拒否されます。"
+    }
+  ],
+  "facilityLocation": [
+    {
+      "env": {},
+      "output": null
+    },
+    {
+      "env": {
+        "OSTIARIUS_FACILITY_LAT": "35.681236",
+        "OSTIARIUS_FACILITY_LON": "139.767125"
+      },
+      "output": null
+    },
+    {
+      "env": {
+        "OSTIARIUS_FACILITY_LAT": "35.681236",
+        "OSTIARIUS_FACILITY_LON": "139.767125",
+        "OSTIARIUS_FACILITY_RADIUS_M": "150"
+      },
+      "output": {
+        "lat": 35.681236,
+        "lon": 139.767125,
+        "radiusM": 150
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_FACILITY_LAT": " +35. ",
+        "OSTIARIUS_FACILITY_LON": "-.5",
+        "OSTIARIUS_FACILITY_RADIUS_M": "007"
+      },
+      "output": {
+        "lat": 35,
+        "lon": -0.5,
+        "radiusM": 7
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_FACILITY_LAT": "90",
+        "OSTIARIUS_FACILITY_LON": "-180",
+        "OSTIARIUS_FACILITY_RADIUS_M": "9007199254740991"
+      },
+      "output": {
+        "lat": 90,
+        "lon": -180,
+        "radiusM": 9007199254740991
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_FACILITY_LAT": "90.0000001",
+        "OSTIARIUS_FACILITY_LON": "0",
+        "OSTIARIUS_FACILITY_RADIUS_M": "1"
+      },
+      "output": null
+    },
+    {
+      "env": {
+        "OSTIARIUS_FACILITY_LAT": "0",
+        "OSTIARIUS_FACILITY_LON": "180.5",
+        "OSTIARIUS_FACILITY_RADIUS_M": "1"
+      },
+      "output": null
+    },
+    {
+      "env": {
+        "OSTIARIUS_FACILITY_LAT": "0",
+        "OSTIARIUS_FACILITY_LON": "0",
+        "OSTIARIUS_FACILITY_RADIUS_M": "0"
+      },
+      "output": null
+    },
+    {
+      "env": {
+        "OSTIARIUS_FACILITY_LAT": "0",
+        "OSTIARIUS_FACILITY_LON": "0",
+        "OSTIARIUS_FACILITY_RADIUS_M": "9007199254740992"
+      },
+      "output": null
+    },
+    {
+      "env": {
+        "OSTIARIUS_FACILITY_LAT": "0",
+        "OSTIARIUS_FACILITY_LON": "0",
+        "OSTIARIUS_FACILITY_RADIUS_M": "1.5"
+      },
+      "output": null
+    },
+    {
+      "env": {
+        "OSTIARIUS_FACILITY_LAT": "1e1",
+        "OSTIARIUS_FACILITY_LON": "0",
+        "OSTIARIUS_FACILITY_RADIUS_M": "1"
+      },
+      "output": null
+    },
+    {
+      "env": {
+        "OSTIARIUS_FACILITY_LAT": ".",
+        "OSTIARIUS_FACILITY_LON": "0",
+        "OSTIARIUS_FACILITY_RADIUS_M": "1"
+      },
+      "output": null
+    },
+    {
+      "env": {
+        "OSTIARIUS_FACILITY_LAT": "0x10",
+        "OSTIARIUS_FACILITY_LON": "0",
+        "OSTIARIUS_FACILITY_RADIUS_M": "1"
+      },
+      "output": null
+    },
+    {
+      "env": {
+        "OSTIARIUS_FACILITY_LAT": "0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+        "OSTIARIUS_FACILITY_LON": "-0",
+        "OSTIARIUS_FACILITY_RADIUS_M": "1"
+      },
+      "output": {
+        "lat": 0,
+        "lon": 0,
+        "radiusM": 1
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_FACILITY_LAT": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+        "OSTIARIUS_FACILITY_LON": "0",
+        "OSTIARIUS_FACILITY_RADIUS_M": "1"
+      },
+      "output": null
+    },
+    {
+      "env": {
+        "OSTIARIUS_FACILITY_LAT": "  ",
+        "OSTIARIUS_FACILITY_LON": "0",
+        "OSTIARIUS_FACILITY_RADIUS_M": "1"
+      },
+      "output": null
+    }
+  ]
+}
