@@ -1,17 +1,59 @@
 #include "config/env.hpp"
 
+#ifdef _WIN32
+#include <windows.h>
+#else
 #include <cstdlib>
+#endif
 
 namespace ostiarius::config {
 
-Env process_env() {
-    return [](std::string_view name) -> std::optional<std::string> {
-        const std::string key(name);
-        const char* value = std::getenv(key.c_str()); // NOLINT(concurrency-mt-unsafe): 起動時の読み取りだけ
-        if (!value) return std::nullopt;
-        return std::string(value);
-    };
+namespace {
+
+#ifdef _WIN32
+// Windows は UTF-16 の環境ブロックから読み、UTF-8 にする (Node の process.env と同じ値になる)。
+std::wstring widen(std::string_view text) {
+    if (text.empty()) return {};
+    const int size = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+    std::wstring out(static_cast<std::size_t>(size > 0 ? size : 0), L'\0');
+    if (size > 0) MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), out.data(), size);
+    return out;
 }
+
+std::string narrow(std::wstring_view text) {
+    if (text.empty()) return {};
+    const int size =
+        WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
+    std::string out(static_cast<std::size_t>(size > 0 ? size : 0), '\0');
+    if (size > 0)
+        WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), out.data(), size, nullptr, nullptr);
+    return out;
+}
+
+std::optional<std::string> read_env(std::string_view name) {
+    const std::wstring wide_name = widen(name);
+    const DWORD size = GetEnvironmentVariableW(wide_name.c_str(), nullptr, 0);
+    if (size == 0) {
+        if (GetLastError() == ERROR_ENVVAR_NOT_FOUND) return std::nullopt;
+        return std::string();
+    }
+    std::wstring value(size, L'\0');
+    const DWORD written = GetEnvironmentVariableW(wide_name.c_str(), value.data(), size);
+    value.resize(written);
+    return narrow(value);
+}
+#else
+std::optional<std::string> read_env(std::string_view name) {
+    const std::string key(name);
+    const char* value = std::getenv(key.c_str()); // NOLINT(concurrency-mt-unsafe): 起動時の読み取りだけ
+    if (!value) return std::nullopt;
+    return std::string(value);
+}
+#endif
+
+} // namespace
+
+Env process_env() { return [](std::string_view name) { return read_env(name); }; }
 
 Env env_from_map(std::map<std::string, std::string, std::less<>> values) {
     return [values = std::move(values)](std::string_view name) -> std::optional<std::string> {
