@@ -12,6 +12,8 @@
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <netinet/in.h>
+#include "contracts/contract_runtime.hpp" /* augur-inject:import:20f298ab */
+#include "../contracts/is_allowed_host.hpp" /* augur-inject:contract-predicate:5aa46e6a */
 #endif
 
 namespace ostiarius::http_security {
@@ -124,7 +126,7 @@ std::optional<HostParts> split_host(std::string_view host) {
     return HostParts{lower_latin1_to_utf8(host.substr(0, end)), std::move(*port)};
 }
 
-bool is_allowed_host(std::optional<std::string_view> host_header, const AllowedHosts& allowed) {
+bool is_allowed_host(std::optional<std::string_view> host_header, const AllowedHosts& allowed) { return ::augur::invoke_observed(::augur::ContractSpec{"C-16", "6a25d237", "src/http_security/host_allowlist.cpp:127"}, ostiarius::contracts::is_allowed_host_checks, [&]() -> bool { /* augur-inject:contract-wrap:6a25d237 */
     if (!host_header || host_header->empty()) return false;
     const auto parsed = split_host(trim_latin1(*host_header));
     if (!parsed || allowed.names.find(parsed->name) == allowed.names.end()) return false;
@@ -133,7 +135,7 @@ bool is_allowed_host(std::optional<std::string_view> host_header, const AllowedH
         if (parsed->port == std::to_string(port)) return true;
     }
     return false;
-}
+}, host_header, allowed); /* augur-inject:contract-end:6a25d237 */ }
 
 std::vector<std::string> local_ipv4_addresses() {
     std::vector<std::string> out;

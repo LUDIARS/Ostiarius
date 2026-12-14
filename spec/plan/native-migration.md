@@ -120,7 +120,7 @@ Node 版は最終段まで消さない。各段は別 PR。Excubitor と同じ�
 | 段 | 中身 | 完了条件 | 状態 |
 |---|---|---|---|
 | 0 土台と物差し | `native/` (CMake・C++20・Lapilli `f4aa7d5`・OpenSSL・SQLite 3.53.4)、`ostiarius-native version`、attestation の署名・検証、fixture 生成 `scripts/native/make-fixtures.ts`、CI `native.yml` | Linux でビルド・ctest 緑、Node 版と token が一致 | **済 (この PR)**。Linux (GCC 13・OpenSSL 3.0.13) で確認。Windows は CI で確認する |
-| 1 純粋ロジック | 位置の宣言・会場登録 attestation・purpose guard、`http-security/*` の判定関数、`config`・`facility-id`・`facility-location`・`tls-config`・`lan-https-port` | 各 TS テストを ctest に移して緑、Augur 契約の対象関数を C++ 契約に置き直す | **判定関数は済**: 位置の宣言・会場登録・purpose guard・施設 ID・会場位置 (`stage1_test`、79 件)、`http-security/*` の判定 (Host / Origin 許可リスト・レート制限・nonce・防御ヘッダ・転送路・経路表、`http_security_test`、261 件)、`config`・`tls-config`・`lan-https-port` (`config_test`、68 件)。いずれも Node 版の関数から作った答えと一致。middleware としての組み込みは段4 (Portus)。残りは Augur 契約 |
+| 1 純粋ロジック | 位置の宣言・会場登録 attestation・purpose guard、`http-security/*` の判定関数、`config`・`facility-id`・`facility-location`・`tls-config`・`lan-https-port` | 各 TS テストを ctest に移して緑、Augur 契約の対象関数を C++ 契約に置き直す | **判定関数は済**: 位置の宣言・会場登録・purpose guard・施設 ID・会場位置 (`stage1_test`、79 件)、`http-security/*` の判定 (Host / Origin 許可リスト・レート制限・nonce・防御ヘッダ・転送路・経路表、`http_security_test`、261 件)、`config`・`tls-config`・`lan-https-port` (`config_test`、68 件)。いずれも Node 版の関数から作った答えと一致。middleware としての組み込みは段4 (Portus)。**Augur 契約も済**: 移した関数に当たる 14 件 (C-7・10・11・15〜20・22〜24・27・28) を Discutere と同じ形 (`native/augur.contracts.json`、述語ヘッダ `native/src/contracts/*.hpp`、`augur inject apply` で本体を包む) に置き直し、ctest `contracts` で単体テストの全入力 238 回が違反ゼロ・全契約を観測することを確かめる。残りの 14 件は対象の関数を移す段で置き直す (C-1〜6 は段2、C-21 は段4、C-9・12〜14・25・26 は段5、C-8 は段6) |
 | 2 DB と顔データの正本 | SQLite の 7 表、`face/local-key` `local-store` `backup` `revocation-sync` `template-roster` | **Node 版が作った DB と `face-keys.json` を C++ が読み、C++ が書いたものを Node 版が読める** (往復)。封緘 blob の互換 | 未着手 |
 | 3 WebAuthn | `native/src/webauthn/` (CBOR・COSE・assertion 検証)、challenge ストア | soft authenticator で作った成功・失敗の全パターン (rpIdHash 違い・origin 違い・UP/UV・counter 後退・署名改ざん・3 アルゴリズム) で simplewebauthn と同じ判定。fuzz の入口 | 未着手 |
 | 4 HTTP サーバーと経路 | Portus の `HttpServer` (§0-4)、ルーター・守り・全経路・画面の `native/web/` 化・QR (自前) | 経路ごとに Node 版と応答が一致 (ダンプ比較、時刻と乱数を除く)。`test/*.test.ts` の HTTP 観点を移す | 未着手 |
@@ -137,6 +137,11 @@ ACME CLI (C++ に移す)、catalog (Excubitor に揃える)、`wss://` (Portus)�
 いま利用者に判断を求めているものは無い。段7の前に、Excubitor 側の常駐実行ファイルの書き方 (§0-8) を確かめる。
 
 ## 8. 運用の決まり (Excubitor と同じ)
+
+- C++ の契約ランタイム (`native/src/contracts/contract_runtime.hpp`) は Augur のテンプレートの写し。手で直さず
+  `augur contracts runtime sync --project native` で揃える。契約の注入・除去は `augur inject apply|remove --project native --rule contract-wrap`。
+- 段1で見つけた TS 側の契約の誤り: C-16 (`contracts/is-allowed-host.contract.ts`) が追加の待受 port を見ておらず、
+  LAN HTTPS の port への正しい要求を違反として記録していた。C++ 版と一緒に直した。
 
 - C++ に移した部分の Node 側を変えるときは、同じ PR で C++ 側か fixture も直す。
 - fixture の鍵・秘密値はテスト専用の使い捨て (`native/tests/fixtures/attestation.json` の鍵は生成のたびに変わる)。

@@ -6,6 +6,8 @@
 #include <string>
 
 #include "lapilli/text.hpp"
+#include "contracts/contract_runtime.hpp" /* augur-inject:import:1e476acf */
+#include "../contracts/resolve_facility_location.hpp" /* augur-inject:contract-predicate:e854e596 */
 
 namespace ostiarius::config {
 
@@ -83,7 +85,7 @@ std::string trimmed(const Env& env, const char* key) {
 
 } // namespace
 
-std::optional<FacilityLocation> resolve_facility_location(const Env& env) {
+std::optional<FacilityLocation> resolve_facility_location(const Env& env) { return ::augur::invoke_observed(::augur::ContractSpec{"C-23", "1e7ec0d1", "src/config/facility_location.cpp:86"}, ostiarius::contracts::resolve_facility_location_checks, [&]() -> std::optional<FacilityLocation> { /* augur-inject:contract-wrap:1e7ec0d1 */
     const std::string lat_raw = trimmed(env, kLatKey);
     const std::string lon_raw = trimmed(env, kLonKey);
     const std::string radius_raw = trimmed(env, kRadiusKey);
@@ -96,6 +98,6 @@ std::optional<FacilityLocation> resolve_facility_location(const Env& env) {
     if (!lon || *lon < -180 || *lon > 180) return invalid(kLonKey);
     if (!radius) return invalid(kRadiusKey);
     return FacilityLocation{*lat, *lon, *radius};
-}
+}, env); /* augur-inject:contract-end:1e7ec0d1 */ }
 
 } // namespace ostiarius::config

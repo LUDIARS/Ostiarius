@@ -2,6 +2,9 @@
 
 #include "lapilli/crypto.hpp"
 #include "lapilli/json.hpp"
+#include "contracts/contract_runtime.hpp" /* augur-inject:import:47f60f71 */
+#include "../contracts/attestation_purpose.hpp" /* augur-inject:contract-predicate:a7b32154 */
+#include "../contracts/foreign_attestation_purpose.hpp" /* augur-inject:contract-predicate:0fe4c95c */
 
 namespace ostiarius::attestation {
 
@@ -30,12 +33,12 @@ std::optional<std::string> read_purpose(std::string_view attestation) {
 
 } // namespace
 
-std::string attestation_purpose(const std::optional<std::string>& purpose) { return purpose ? *purpose : "attendance"; }
+std::string attestation_purpose(const std::optional<std::string>& purpose) { return ::augur::invoke_observed(::augur::ContractSpec{"C-11", "d566d8b0", "src/attestation/purpose_guard.cpp:33"}, ostiarius::contracts::attestation_purpose_checks, [&]() -> std::string { /* augur-inject:contract-wrap:d566d8b0 */ return purpose ? *purpose : "attendance"; }, purpose); /* augur-inject:contract-end:d566d8b0 */ }
 
-std::optional<std::string> foreign_attestation_purpose(std::string_view attestation, std::string_view expected) {
+std::optional<std::string> foreign_attestation_purpose(std::string_view attestation, std::string_view expected) { return ::augur::invoke_observed(::augur::ContractSpec{"C-27", "49bab97c", "src/attestation/purpose_guard.cpp:35"}, ostiarius::contracts::foreign_attestation_purpose_checks, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:49bab97c */
     auto purpose = read_purpose(attestation);
     if (purpose && *purpose != expected) return purpose;
     return std::nullopt;
-}
+}, attestation, expected); /* augur-inject:contract-end:49bab97c */ }
 
 } // namespace ostiarius::attestation

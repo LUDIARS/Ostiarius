@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "contractsDir": "src/contracts",
+  "importFrom": "contracts/contract_runtime.hpp",
+  "runtimeFile": "src/contracts/contract_runtime.hpp",
+  "contracts": [
+    {
+      "id": "C-7",
+      "file": "src/config/tls_config.cpp",
+      "symbol": "resolve_tls_config",
+      "module": "src/contracts/resolve_tls_config.hpp",
+      "criterion": "C-7 resolve_tls_config(env): OSTIARIUS_TLS_MODE=required では証明書 3 値が揃った設定だけを返し、欠落・不正な hostname では throw して HTTP 起動へ落ちない (例外に鍵の中身を載せない)"
+    },
+    {
+      "id": "C-10",
+      "file": "src/attestation/attestation.cpp",
+      "symbol": "sign_attestation",
+      "module": "src/contracts/sign_attestation.hpp",
+      "criterion": "C-10 sign_attestation(payload, privateKey): 署名する payload を {sub, placeId, lanId, nonce, issuedAt, method, assurance, purpose} の固定順で直列化し、purpose を attendance | mfa | registration に限る (registration は sub=null・method=lan・assurance=network)"
+    },
+    {
+      "id": "C-11",
+      "file": "src/attestation/purpose_guard.cpp",
+      "symbol": "attestation_purpose",
+      "module": "src/contracts/attestation_purpose.hpp",
+      "criterion": "C-11 attestation_purpose(payload): purpose 欠落の旧形式 payload は attendance として読み、明示された purpose はそのまま返す"
+    },
+    {
+      "id": "C-15",
+      "file": "src/http_security/transport.cpp",
+      "symbol": "classify_transport",
+      "module": "src/contracts/classify_transport.hpp",
+      "criterion": "C-15 classify_transport(facts): TLS 接続は tls、中継ヘッダの無い loopback だけを loopback とし、中継ヘッダ付きや LAN の平文接続は insecure に分類する"
+    },
+    {
+      "id": "C-16",
+      "file": "src/http_security/host_allowlist.cpp",
+      "symbol": "is_allowed_host",
+      "module": "src/contracts/is_allowed_host.hpp",
+      "criterion": "C-16 is_allowed_host(host, allowed): Host ヘッダが許可リストの名前 (LAN IPv4 / localhost / 127.0.0.1 / [::1] / OSTIARIUS_LAN_HOSTNAME) で、port が省略か待受 port のときだけ通す"
+    },
+    {
+      "id": "C-17",
+      "file": "src/http_security/origin_allowlist.cpp",
+      "symbol": "resolve_allowed_origin",
+      "module": "src/contracts/resolve_allowed_origin.hpp",
+      "criterion": "C-17 resolve_allowed_origin(origin, allowlist): 許可リストに完全一致した Origin だけを返し、ワイルドカードや許可外は null にする"
+    },
+    {
+      "id": "C-18",
+      "file": "src/http_security/rate_limit.cpp",
+      "symbol": "hit_rate_limit",
+      "module": "src/contracts/hit_rate_limit.hpp",
+      "criterion": "C-18 hit_rate_limit(buckets, key, now, policy): IP ごとの窓内要求数が上限を超えたら拒否し、1 秒以上の再試行待ちを返す"
+    },
+    {
+      "id": "C-19",
+      "file": "src/http_security/nonce.cpp",
+      "symbol": "consume_request_nonce",
+      "module": "src/contracts/consume_request_nonce.hpp",
+      "criterion": "C-19 consume_request_nonce(store, nonce): サーバ発行の nonce を 1 回だけ受理し、欠落は missing、未発行・期限切れ・再利用は rejected にする"
+    },
+    {
+      "id": "C-20",
+      "file": "src/http_security/security_headers.cpp",
+      "symbol": "build_security_headers",
+      "module": "src/contracts/build_security_headers.hpp",
+      "criterion": "C-20 build_security_headers(scriptNonce): CSP (default-src self、inline script は nonce のみ)・X-Frame-Options DENY・nosniff・Referrer-Policy no-referrer を返す"
+    },
+    {
+      "id": "C-22",
+      "file": "src/attestation/location_statement.cpp",
+      "symbol": "sign_location_statement",
+      "module": "src/contracts/sign_location_statement.hpp",
+      "criterion": "C-22 sign_location_statement(payload, privateKey): 位置の宣言を {lanId, facilityId, lat, lon, radiusM, issuedAt, purpose} の固定キー順・purpose=location で gateway 鍵により署名する"
+    },
+    {
+      "id": "C-23",
+      "file": "src/config/facility_location.cpp",
+      "symbol": "resolve_facility_location",
+      "module": "src/contracts/resolve_facility_location.hpp",
+      "criterion": "C-23 resolve_facility_location(env): OSTIARIUS_FACILITY_LAT / LON / RADIUS_M の 3 値が揃って範囲内のときだけ位置を返し、欠けるか不正なら null にする"
+    },
+    {
+      "id": "C-24",
+      "file": "src/attestation/venue_registration.cpp",
+      "symbol": "sign_venue_registration_attestation",
+      "module": "src/contracts/sign_venue_registration_attestation.hpp",
+      "criterion": "C-24 sign_venue_registration_attestation(input, privateKey): 会場登録の attestation を {sub:null, placeId, lanId, nonce, issuedAt, method:\"lan\", assurance:\"network\", purpose:\"registration\"} の固定順で gateway 鍵により署名する"
+    },
+    {
+      "id": "C-27",
+      "file": "src/attestation/purpose_guard.cpp",
+      "symbol": "foreign_attestation_purpose",
+      "module": "src/contracts/foreign_attestation_purpose.hpp",
+      "criterion": "C-27 foreign_attestation_purpose(attestation, expected): 出席・MFA の送信経路で、読み取れる purpose が expected と異なる attestation (registration を含む) を検出して送らせない"
+    },
+    {
+      "id": "C-28",
+      "file": "src/config/facility_id.cpp",
+      "symbol": "resolve_facility_id",
+      "module": "src/contracts/resolve_facility_id.hpp",
+      "criterion": "C-28 resolve_facility_id(value): OSTIARIUS_FACILITY_ID は Cernere の組織 UUID だけを受け、UUID でない値 (glab-main など) は起動時の設定エラーとして throw する"
+    }
+  ]
+}

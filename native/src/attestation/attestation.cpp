@@ -5,6 +5,8 @@
 #include <openssl/pem.h>
 
 #include "lapilli/crypto.hpp"
+#include "contracts/contract_runtime.hpp" /* augur-inject:import:47f9326a */
+#include "../contracts/sign_attestation.hpp" /* augur-inject:contract-predicate:e1e23452 */
 
 namespace ostiarius::attestation {
 
@@ -95,9 +97,9 @@ std::string sign_compact_payload(const lapilli::Json& payload, const GatewayKey&
     return body + "." + lapilli::crypto::base64url_encode(key.sign(body));
 }
 
-std::string sign_attestation(const SignableAttestation& payload, const GatewayKey& key) {
+std::string sign_attestation(const SignableAttestation& payload, const GatewayKey& key) { return ::augur::invoke_observed(::augur::ContractSpec{"C-10", "281f53f4", "src/attestation/attestation.cpp:98"}, ostiarius::contracts::sign_attestation_checks, [&]() -> std::string { /* augur-inject:contract-wrap:281f53f4 */
     return sign_compact_payload(canonical_payload(payload), key);
-}
+}, payload, key); /* augur-inject:contract-end:281f53f4 */ }
 
 VerifyResult verify_attestation(std::string_view token, const GatewayKey& key) {
     if (token.size() > kMaxTokenBytes) return {};

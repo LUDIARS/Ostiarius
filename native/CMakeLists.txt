@@ -30,6 +30,11 @@ function(ostiarius_configure_target target)
   else()
     target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
   endif()
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # Augur の契約ランタイム (src/contracts/contract_runtime.hpp、augur contracts runtime sync で同期する写し) の
+    # 日付書式に GCC が誤検知の -Wformat-truncation を出す。写しは手で直さない。
+    target_compile_options(${target} PRIVATE -Wno-format-truncation)
+  endif()
   lorica_harden_target(${target})
 endfunction()
 
@@ -77,6 +82,13 @@ if(OSTIARIUS_NATIVE_TESTS)
   ostiarius_add_test(stage1)
   ostiarius_add_test(http_security)
   ostiarius_add_test(config)
+  # 契約 (Augur、native/augur.contracts.json): 単体テストの全入力で違反ゼロ・全契約を観測。
+  add_test(NAME ostiarius.native.contracts COMMAND "${CMAKE_COMMAND}"
+    "-DLOG_DIR=${CMAKE_CURRENT_BINARY_DIR}/contract-logs"
+    "-DTESTS=$<TARGET_FILE:ostiarius_native_test_attestation>;$<TARGET_FILE:ostiarius_native_test_stage1>;$<TARGET_FILE:ostiarius_native_test_http_security>;$<TARGET_FILE:ostiarius_native_test_config>"
+    "-DCONTRACTS=C-7;C-10;C-11;C-15;C-16;C-17;C-18;C-19;C-20;C-22;C-23;C-24;C-27;C-28"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_contract_log.cmake")
+  set_tests_properties(ostiarius.native.contracts PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
   add_test(NAME ostiarius.native.version COMMAND ostiarius-native version)
   set_tests_properties(ostiarius.native.version PROPERTIES
     PASS_REGULAR_EXPRESSION "\"sqlite\":\"3\\.53\\.4\"")

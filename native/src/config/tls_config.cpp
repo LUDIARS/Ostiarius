@@ -3,6 +3,8 @@
 #include <vector>
 
 #include "lapilli/text.hpp"
+#include "contracts/contract_runtime.hpp" /* augur-inject:import:d2579161 */
+#include "../contracts/resolve_tls_config.hpp" /* augur-inject:contract-predicate:e57884fa */
 
 namespace ostiarius::config {
 
@@ -30,7 +32,7 @@ bool is_dns_hostname(std::string_view text) {
     return true;
 }
 
-TlsConfig resolve_tls_config(const Env& env) {
+TlsConfig resolve_tls_config(const Env& env) { return ::augur::invoke_observed(::augur::ContractSpec{"C-7", "afe33f6b", "src/config/tls_config.cpp:33"}, ostiarius::contracts::resolve_tls_config_checks, [&]() -> TlsConfig { /* augur-inject:contract-wrap:afe33f6b */
     std::string mode = value(env, "OSTIARIUS_TLS_MODE");
     if (mode.empty()) mode = "off";
     if (mode == "off") return {};
@@ -49,7 +51,7 @@ TlsConfig resolve_tls_config(const Env& env) {
         throw TlsConfigError("OSTIARIUS_LAN_HOSTNAME must be a DNS hostname without a scheme, port, or path");
     }
     return config;
-}
+}, env); /* augur-inject:contract-end:afe33f6b */ }
 
 std::optional<std::int64_t> resolve_lan_https_port(std::optional<std::string_view> value, double primary_port,
                                                    bool tls_enabled) {

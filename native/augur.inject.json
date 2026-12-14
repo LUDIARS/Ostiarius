@@ -1,0 +1,21 @@
+{
+  "service": "ostiarius-native",
+  "include": [
+    "src/attestation/attestation.cpp",
+    "src/attestation/location_statement.cpp",
+    "src/attestation/purpose_guard.cpp",
+    "src/attestation/venue_registration.cpp",
+    "src/config/facility_id.cpp",
+    "src/config/facility_location.cpp",
+    "src/config/tls_config.cpp",
+    "src/http_security/host_allowlist.cpp",
+    "src/http_security/nonce.cpp",
+    "src/http_security/origin_allowlist.cpp",
+    "src/http_security/rate_limit.cpp",
+    "src/http_security/security_headers.cpp",
+    "src/http_security/transport.cpp"
+  ],
+  "rules": {
+    "contract-wrap": true
+  }
+}

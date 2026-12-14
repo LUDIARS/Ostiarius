@@ -1,6 +1,8 @@
 #include "attestation/location_statement.hpp"
 
 #include <chrono>
+#include "contracts/contract_runtime.hpp" /* augur-inject:import:e5591f9d */
+#include "../contracts/sign_location_statement.hpp" /* augur-inject:contract-predicate:b30421c4 */
 
 namespace ostiarius::attestation {
 
@@ -16,9 +18,9 @@ lapilli::Json canonical_location_payload(const LocationStatementPayload& p) {
     return out;
 }
 
-std::string sign_location_statement(const LocationStatementPayload& payload, const GatewayKey& key) {
+std::string sign_location_statement(const LocationStatementPayload& payload, const GatewayKey& key) { return ::augur::invoke_observed(::augur::ContractSpec{"C-22", "696ed9dd", "src/attestation/location_statement.cpp:19"}, ostiarius::contracts::sign_location_statement_checks, [&]() -> std::string { /* augur-inject:contract-wrap:696ed9dd */
     return sign_compact_payload(canonical_location_payload(payload), key);
-}
+}, payload, key); /* augur-inject:contract-end:696ed9dd */ }
 
 std::function<std::optional<std::string>()> create_location_statement_issuer(LocationStatementIssuerDeps deps) {
     if (!deps.location) return [] { return std::optional<std::string>{}; };

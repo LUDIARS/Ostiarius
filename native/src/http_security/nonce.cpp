@@ -3,6 +3,8 @@
 #include <chrono>
 
 #include "lapilli/crypto.hpp"
+#include "contracts/contract_runtime.hpp" /* augur-inject:import:28ebcfb2 */
+#include "../contracts/consume_request_nonce.hpp" /* augur-inject:contract-predicate:ec169b82 */
 
 namespace ostiarius::http_security {
 
@@ -76,10 +78,10 @@ bool RequestNonceStore::is_outstanding(const std::string& nonce) {
     return it != outstanding_.end() && it->second >= now_();
 }
 
-RequestNonceOutcome consume_request_nonce(RequestNonceStore& store, std::optional<std::string_view> nonce) {
+RequestNonceOutcome consume_request_nonce(RequestNonceStore& store, std::optional<std::string_view> nonce) { return ::augur::invoke_observed(::augur::ContractSpec{"C-19", "397b10d7", "src/http_security/nonce.cpp:79"}, ostiarius::contracts::consume_request_nonce_checks, [&]() -> RequestNonceOutcome { /* augur-inject:contract-wrap:397b10d7 */
     if (!nonce || nonce->empty()) return RequestNonceOutcome::missing;
     return store.consume(std::string(*nonce)) ? RequestNonceOutcome::accepted : RequestNonceOutcome::rejected;
-}
+}, store, nonce); /* augur-inject:contract-end:397b10d7 */ }
 
 std::string_view to_string(RequestNonceOutcome value) noexcept {
     switch (value) {

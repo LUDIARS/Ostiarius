@@ -1,6 +1,8 @@
 #include "config/facility_id.hpp"
 
 #include "lapilli/text.hpp"
+#include "contracts/contract_runtime.hpp" /* augur-inject:import:3e831bf1 */
+#include "../contracts/resolve_facility_id.hpp" /* augur-inject:contract-predicate:a9a1235b */
 
 namespace ostiarius::config {
 
@@ -20,7 +22,7 @@ bool is_uuid(std::string_view s) {
 
 } // namespace
 
-std::string resolve_facility_id(std::string_view value) {
+std::string resolve_facility_id(std::string_view value) { return ::augur::invoke_observed(::augur::ContractSpec{"C-28", "98b05564", "src/config/facility_id.cpp:23"}, ostiarius::contracts::resolve_facility_id_checks, [&]() -> std::string { /* augur-inject:contract-wrap:98b05564 */
     std::string trimmed = lapilli::text::js_trim(value);
     if (!is_uuid(trimmed)) {
         throw FacilityIdConfigError(
@@ -30,6 +32,6 @@ std::string resolve_facility_id(std::string_view value) {
     for (char& c : trimmed)
         if (c >= 'A' && c <= 'F') c = static_cast<char>(c - 'A' + 'a');
     return trimmed;
-}
+}, value); /* augur-inject:contract-end:98b05564 */ }
 
 } // namespace ostiarius::config
