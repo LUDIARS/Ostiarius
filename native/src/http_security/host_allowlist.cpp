@@ -1,8 +1,7 @@
 #include "http_security/host_allowlist.hpp"
 
-#include "http_security/nonce.hpp"
-#include <cstring>
-
+// OS ごとの include は先に置く (augur inject は最後の #include の後に契約の include を足すので、
+// 最後の #include を #ifdef の外にしておく)。
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -12,9 +11,13 @@
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <netinet/in.h>
+#endif
+
+#include <cstring>
+
+#include "http_security/nonce.hpp"
 #include "contracts/contract_runtime.hpp" /* augur-inject:import:20f298ab */
 #include "../contracts/is_allowed_host.hpp" /* augur-inject:contract-predicate:5aa46e6a */
-#endif
 
 namespace ostiarius::http_security {
 

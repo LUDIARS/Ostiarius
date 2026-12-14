@@ -25,7 +25,9 @@ function(ostiarius_configure_target target)
   target_compile_features(${target} PUBLIC cxx_std_20)
   target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
   if(MSVC)
-    target_compile_options(${target} PRIVATE /utf-8 /W4 /permissive- /bigobj)
+    # /wd4100: Augur の契約ランタイム (写し、手で直さない) の check_pre が述語なしの分岐で引数を使わず、
+    # MSVC が C4100 を出す。自前のコードの未使用引数は GCC の -Wextra (Linux CI) で拾う。
+    target_compile_options(${target} PRIVATE /utf-8 /W4 /permissive- /bigobj /wd4100)
     target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 UNICODE _UNICODE)
   else()
     target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
