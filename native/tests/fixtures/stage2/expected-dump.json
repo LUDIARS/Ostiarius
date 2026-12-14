@@ -1,0 +1,1896 @@
+{
+  "keyFile": {
+    "version": 1,
+    "keys": [
+      {
+        "keyId": "tpl-old",
+        "purpose": "template",
+        "key": "AQQHCg0QExYZHB8iJSgrLjE0Nzo9QENGSUxPUlVYW14=",
+        "createdAt": 1000,
+        "retired": true
+      },
+      {
+        "keyId": "tpl-cur",
+        "purpose": "template",
+        "key": "AQYLEBUaHyQpLjM4PUJHTFFWW2Blam90eX6DiI2Sl5w=",
+        "createdAt": 2000
+      },
+      {
+        "keyId": "pho-<generated>",
+        "purpose": "photo",
+        "key": "<generated 32 bytes>",
+        "createdAt": 1797235200000
+      }
+    ]
+  },
+  "currentKeys": {
+    "template": "tpl-cur",
+    "photo": "pho-<generated>"
+  },
+  "schema": [
+    {
+      "type": "table",
+      "name": "credentials",
+      "tbl_name": "credentials",
+      "sql": "CREATE TABLE credentials (\n      user_id       TEXT NOT NULL,\n      credential_id TEXT PRIMARY KEY,\n      public_key    TEXT NOT NULL,\n      counter       INTEGER NOT NULL DEFAULT 0,\n      transports    TEXT NOT NULL DEFAULT '[]',\n      synced_at     INTEGER NOT NULL\n    , roles TEXT NOT NULL DEFAULT '[]')"
+    },
+    {
+      "type": "index",
+      "name": "credentials_user",
+      "tbl_name": "credentials",
+      "sql": "CREATE INDEX credentials_user ON credentials(user_id)"
+    },
+    {
+      "type": "table",
+      "name": "face_consents_copy",
+      "tbl_name": "face_consents_copy",
+      "sql": "CREATE TABLE face_consents_copy (\n      user_id        TEXT PRIMARY KEY,\n      consent_id     TEXT NOT NULL,\n      policy_version TEXT NOT NULL,\n      at             INTEGER NOT NULL,\n      revoked_at     INTEGER\n    )"
+    },
+    {
+      "type": "table",
+      "name": "face_photos",
+      "tbl_name": "face_photos",
+      "sql": "CREATE TABLE face_photos (\n      user_id      TEXT PRIMARY KEY,\n      facility_id  TEXT NOT NULL DEFAULT '',\n      photo_enc    BLOB NOT NULL,\n      key_id       TEXT NOT NULL,\n      content_type TEXT NOT NULL DEFAULT 'image/jpeg',\n      consent_id   TEXT,\n      created_at   INTEGER NOT NULL\n    )"
+    },
+    {
+      "type": "table",
+      "name": "face_templates",
+      "tbl_name": "face_templates",
+      "sql": "CREATE TABLE face_templates (\n      user_id       TEXT PRIMARY KEY,\n      facility_id   TEXT NOT NULL DEFAULT '',\n      template_enc  BLOB NOT NULL,\n      key_id        TEXT NOT NULL DEFAULT '',\n      model_id      TEXT NOT NULL,\n      quality       REAL NOT NULL DEFAULT 0,\n      version       INTEGER NOT NULL,\n      state         TEXT NOT NULL DEFAULT 'pending',\n      consent_id    TEXT,\n      enrolled_by   TEXT,\n      enrolled_at   INTEGER NOT NULL,\n      revoked_at    INTEGER,\n      revoke_reason TEXT\n    )"
+    },
+    {
+      "type": "index",
+      "name": "face_templates_state",
+      "tbl_name": "face_templates",
+      "sql": "CREATE INDEX face_templates_state ON face_templates(state)"
+    },
+    {
+      "type": "table",
+      "name": "outbox",
+      "tbl_name": "outbox",
+      "sql": "CREATE TABLE outbox (\n      id INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT NOT NULL, payload TEXT NOT NULL,\n      created_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, next_at INTEGER NOT NULL\n    )"
+    },
+    {
+      "type": "index",
+      "name": "outbox_next_at",
+      "tbl_name": "outbox",
+      "sql": "CREATE INDEX outbox_next_at ON outbox(next_at)"
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_credentials_1",
+      "tbl_name": "credentials",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_face_consents_copy_1",
+      "tbl_name": "face_consents_copy",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_face_photos_1",
+      "tbl_name": "face_photos",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_face_templates_1",
+      "tbl_name": "face_templates",
+      "sql": null
+    },
+    {
+      "type": "index",
+      "name": "sqlite_autoindex_sync_state_1",
+      "tbl_name": "sync_state",
+      "sql": null
+    },
+    {
+      "type": "table",
+      "name": "sqlite_sequence",
+      "tbl_name": "sqlite_sequence",
+      "sql": "CREATE TABLE sqlite_sequence(name,seq)"
+    },
+    {
+      "type": "table",
+      "name": "sync_state",
+      "tbl_name": "sync_state",
+      "sql": "CREATE TABLE sync_state (\n      key        TEXT PRIMARY KEY,\n      value      TEXT NOT NULL,\n      updated_at INTEGER NOT NULL\n    )"
+    },
+    {
+      "type": "table",
+      "name": "verification_events",
+      "tbl_name": "verification_events",
+      "sql": "CREATE TABLE verification_events (\n      id           INTEGER PRIMARY KEY AUTOINCREMENT,\n      at           INTEGER NOT NULL,\n      kind         TEXT NOT NULL,\n      method       TEXT,\n      outcome      TEXT NOT NULL,\n      subject_user TEXT,\n      actor_user   TEXT,\n      session_id   TEXT,\n      top1_score   REAL,\n      liveness     REAL,\n      reason       TEXT,\n      sent_at      INTEGER\n    )"
+    },
+    {
+      "type": "index",
+      "name": "verification_events_at",
+      "tbl_name": "verification_events",
+      "sql": "CREATE INDEX verification_events_at ON verification_events(at)"
+    },
+    {
+      "type": "index",
+      "name": "verification_events_staff_override_daily",
+      "tbl_name": "verification_events",
+      "sql": "CREATE INDEX verification_events_staff_override_daily\n      ON verification_events(kind, actor_user, at)"
+    }
+  ],
+  "tables": {
+    "credentials": [
+      {
+        "user_id": [
+          "text",
+          "u1"
+        ],
+        "credential_id": [
+          "text",
+          "cred-a"
+        ],
+        "public_key": [
+          "text",
+          "pk-a2"
+        ],
+        "counter": [
+          "integer",
+          5
+        ],
+        "transports": [
+          "text",
+          "[\"internal\"]"
+        ],
+        "synced_at": [
+          "integer",
+          1797235204000
+        ],
+        "roles": [
+          "text",
+          "[]"
+        ]
+      },
+      {
+        "user_id": [
+          "text",
+          "u2"
+        ],
+        "credential_id": [
+          "text",
+          "cred-b"
+        ],
+        "public_key": [
+          "text",
+          "pk-b"
+        ],
+        "counter": [
+          "integer",
+          9
+        ],
+        "transports": [
+          "text",
+          "[]"
+        ],
+        "synced_at": [
+          "integer",
+          1797235204500
+        ],
+        "roles": [
+          "text",
+          "[\"staff\",\"ad\\\"min\\\\\"]"
+        ]
+      }
+    ],
+    "face_consents_copy": [
+      {
+        "user_id": [
+          "text",
+          "u1"
+        ],
+        "consent_id": [
+          "text",
+          "c-u1"
+        ],
+        "policy_version": [
+          "text",
+          "face-local-v2"
+        ],
+        "at": [
+          "integer",
+          1797235199000
+        ],
+        "revoked_at": [
+          "integer",
+          0
+        ]
+      },
+      {
+        "user_id": [
+          "text",
+          "u3"
+        ],
+        "consent_id": [
+          "text",
+          "c-u3"
+        ],
+        "policy_version": [
+          "text",
+          "face-local-v2"
+        ],
+        "at": [
+          "integer",
+          1762675200000
+        ],
+        "revoked_at": [
+          "null",
+          null
+        ]
+      },
+      {
+        "user_id": [
+          "text",
+          "u2"
+        ],
+        "consent_id": [
+          "text",
+          "c-u2"
+        ],
+        "policy_version": [
+          "text",
+          "unknown"
+        ],
+        "at": [
+          "integer",
+          1797235198000
+        ],
+        "revoked_at": [
+          "null",
+          null
+        ]
+      }
+    ],
+    "face_photos": [
+      {
+        "user_id": [
+          "text",
+          "u1"
+        ],
+        "facility_id": [
+          "text",
+          "fac-1"
+        ],
+        "photo_enc": [
+          "blob",
+          328
+        ],
+        "key_id": [
+          "text",
+          "pho-<generated>"
+        ],
+        "content_type": [
+          "text",
+          "image/jpeg"
+        ],
+        "consent_id": [
+          "text",
+          "c-u1"
+        ],
+        "created_at": [
+          "integer",
+          1797235200000
+        ]
+      },
+      {
+        "user_id": [
+          "text",
+          "u2"
+        ],
+        "facility_id": [
+          "text",
+          "fac-1"
+        ],
+        "photo_enc": [
+          "blob",
+          92
+        ],
+        "key_id": [
+          "text",
+          "pho-<generated>"
+        ],
+        "content_type": [
+          "text",
+          "image/png"
+        ],
+        "consent_id": [
+          "null",
+          null
+        ],
+        "created_at": [
+          "integer",
+          1797235194000
+        ]
+      }
+    ],
+    "face_templates": [
+      {
+        "user_id": [
+          "text",
+          "u1"
+        ],
+        "facility_id": [
+          "text",
+          "fac-1"
+        ],
+        "template_enc": [
+          "blob",
+          2076
+        ],
+        "key_id": [
+          "text",
+          "tpl-cur"
+        ],
+        "model_id": [
+          "text",
+          "arcface-r100"
+        ],
+        "quality": [
+          "real",
+          0.9375
+        ],
+        "version": [
+          "integer",
+          1797235202000
+        ],
+        "state": [
+          "text",
+          "active"
+        ],
+        "consent_id": [
+          "text",
+          "c-u1"
+        ],
+        "enrolled_by": [
+          "text",
+          "staff-2"
+        ],
+        "enrolled_at": [
+          "integer",
+          1797235202000
+        ],
+        "revoked_at": [
+          "null",
+          null
+        ],
+        "revoke_reason": [
+          "null",
+          null
+        ]
+      },
+      {
+        "user_id": [
+          "text",
+          "u2"
+        ],
+        "facility_id": [
+          "text",
+          "fac-1"
+        ],
+        "template_enc": [
+          "blob",
+          2076
+        ],
+        "key_id": [
+          "text",
+          "tpl-cur"
+        ],
+        "model_id": [
+          "text",
+          "arcface-r100"
+        ],
+        "quality": [
+          "real",
+          0.5
+        ],
+        "version": [
+          "integer",
+          5
+        ],
+        "state": [
+          "text",
+          "active"
+        ],
+        "consent_id": [
+          "null",
+          null
+        ],
+        "enrolled_by": [
+          "null",
+          null
+        ],
+        "enrolled_at": [
+          "integer",
+          1797235195000
+        ],
+        "revoked_at": [
+          "null",
+          null
+        ],
+        "revoke_reason": [
+          "null",
+          null
+        ]
+      },
+      {
+        "user_id": [
+          "text",
+          "u3"
+        ],
+        "facility_id": [
+          "text",
+          "fac-2"
+        ],
+        "template_enc": [
+          "blob",
+          2076
+        ],
+        "key_id": [
+          "text",
+          "tpl-old"
+        ],
+        "model_id": [
+          "text",
+          "arcface-r100"
+        ],
+        "quality": [
+          "real",
+          0.25
+        ],
+        "version": [
+          "integer",
+          7
+        ],
+        "state": [
+          "text",
+          "active"
+        ],
+        "consent_id": [
+          "text",
+          "c-u3"
+        ],
+        "enrolled_by": [
+          "null",
+          null
+        ],
+        "enrolled_at": [
+          "integer",
+          1797235199990
+        ],
+        "revoked_at": [
+          "null",
+          null
+        ],
+        "revoke_reason": [
+          "null",
+          null
+        ]
+      },
+      {
+        "user_id": [
+          "text",
+          "u4"
+        ],
+        "facility_id": [
+          "text",
+          "fac-1"
+        ],
+        "template_enc": [
+          "blob",
+          2076
+        ],
+        "key_id": [
+          "text",
+          "tpl-cur"
+        ],
+        "model_id": [
+          "text",
+          "other-model"
+        ],
+        "quality": [
+          "real",
+          1
+        ],
+        "version": [
+          "integer",
+          1797235201000
+        ],
+        "state": [
+          "text",
+          "active"
+        ],
+        "consent_id": [
+          "null",
+          null
+        ],
+        "enrolled_by": [
+          "null",
+          null
+        ],
+        "enrolled_at": [
+          "integer",
+          1797235201000
+        ],
+        "revoked_at": [
+          "null",
+          null
+        ],
+        "revoke_reason": [
+          "null",
+          null
+        ]
+      }
+    ],
+    "outbox": [
+      {
+        "id": [
+          "integer",
+          1
+        ],
+        "target": [
+          "text",
+          "aedilis"
+        ],
+        "payload": [
+          "text",
+          "{\"a\":1}"
+        ],
+        "created_at": [
+          "integer",
+          1797235203000
+        ],
+        "attempts": [
+          "integer",
+          10
+        ],
+        "next_at": [
+          "integer",
+          1797236103000
+        ]
+      },
+      {
+        "id": [
+          "integer",
+          3
+        ],
+        "target": [
+          "text",
+          "cernere"
+        ],
+        "payload": [
+          "text",
+          "{\"c\":3}"
+        ],
+        "created_at": [
+          "integer",
+          1797235203000
+        ],
+        "attempts": [
+          "integer",
+          0
+        ],
+        "next_at": [
+          "integer",
+          1797235203000
+        ]
+      }
+    ],
+    "sqlite_sequence": [
+      {
+        "name": [
+          "text",
+          "verification_events"
+        ],
+        "seq": [
+          "integer",
+          7
+        ]
+      },
+      {
+        "name": [
+          "text",
+          "outbox"
+        ],
+        "seq": [
+          "integer",
+          3
+        ]
+      }
+    ],
+    "sync_state": [
+      {
+        "key": [
+          "text",
+          "face_revocations_since"
+        ],
+        "value": [
+          "text",
+          "1797235141000"
+        ],
+        "updated_at": [
+          "integer",
+          1797235201000
+        ]
+      },
+      {
+        "key": [
+          "text",
+          "custom"
+        ],
+        "value": [
+          "text",
+          "x"
+        ],
+        "updated_at": [
+          "integer",
+          1797235204500
+        ]
+      }
+    ],
+    "verification_events": [
+      {
+        "id": [
+          "integer",
+          2
+        ],
+        "at": [
+          "integer",
+          1797235202000
+        ],
+        "kind": [
+          "text",
+          "verify"
+        ],
+        "method": [
+          "text",
+          "face"
+        ],
+        "outcome": [
+          "text",
+          "issued"
+        ],
+        "subject_user": [
+          "text",
+          "u1"
+        ],
+        "actor_user": [
+          "null",
+          null
+        ],
+        "session_id": [
+          "text",
+          "s-0"
+        ],
+        "top1_score": [
+          "real",
+          0.91
+        ],
+        "liveness": [
+          "real",
+          0.8
+        ],
+        "reason": [
+          "null",
+          null
+        ],
+        "sent_at": [
+          "null",
+          null
+        ]
+      },
+      {
+        "id": [
+          "integer",
+          3
+        ],
+        "at": [
+          "integer",
+          1797235202000
+        ],
+        "kind": [
+          "text",
+          "verify"
+        ],
+        "method": [
+          "text",
+          "face"
+        ],
+        "outcome": [
+          "text",
+          "rejected"
+        ],
+        "subject_user": [
+          "null",
+          null
+        ],
+        "actor_user": [
+          "null",
+          null
+        ],
+        "session_id": [
+          "null",
+          null
+        ],
+        "top1_score": [
+          "real",
+          0.3
+        ],
+        "liveness": [
+          "null",
+          null
+        ],
+        "reason": [
+          "text",
+          "low_score"
+        ],
+        "sent_at": [
+          "null",
+          null
+        ]
+      },
+      {
+        "id": [
+          "integer",
+          4
+        ],
+        "at": [
+          "integer",
+          1797235202000
+        ],
+        "kind": [
+          "text",
+          "staff_override"
+        ],
+        "method": [
+          "null",
+          null
+        ],
+        "outcome": [
+          "text",
+          "issued"
+        ],
+        "subject_user": [
+          "text",
+          "u2"
+        ],
+        "actor_user": [
+          "text",
+          "staff-1"
+        ],
+        "session_id": [
+          "null",
+          null
+        ],
+        "top1_score": [
+          "null",
+          null
+        ],
+        "liveness": [
+          "null",
+          null
+        ],
+        "reason": [
+          "text",
+          "manual"
+        ],
+        "sent_at": [
+          "null",
+          null
+        ]
+      },
+      {
+        "id": [
+          "integer",
+          5
+        ],
+        "at": [
+          "integer",
+          1797235202000
+        ],
+        "kind": [
+          "text",
+          "enroll"
+        ],
+        "method": [
+          "null",
+          null
+        ],
+        "outcome": [
+          "text",
+          "stored"
+        ],
+        "subject_user": [
+          "text",
+          "u1"
+        ],
+        "actor_user": [
+          "text",
+          "staff-1"
+        ],
+        "session_id": [
+          "null",
+          null
+        ],
+        "top1_score": [
+          "null",
+          null
+        ],
+        "liveness": [
+          "null",
+          null
+        ],
+        "reason": [
+          "null",
+          null
+        ],
+        "sent_at": [
+          "null",
+          null
+        ]
+      },
+      {
+        "id": [
+          "integer",
+          6
+        ],
+        "at": [
+          "integer",
+          1797235202000
+        ],
+        "kind": [
+          "text",
+          "verify"
+        ],
+        "method": [
+          "text",
+          "passkey"
+        ],
+        "outcome": [
+          "text",
+          "issued"
+        ],
+        "subject_user": [
+          "text",
+          "u9"
+        ],
+        "actor_user": [
+          "null",
+          null
+        ],
+        "session_id": [
+          "text",
+          "s-1"
+        ],
+        "top1_score": [
+          "null",
+          null
+        ],
+        "liveness": [
+          "null",
+          null
+        ],
+        "reason": [
+          "null",
+          null
+        ],
+        "sent_at": [
+          "null",
+          null
+        ]
+      },
+      {
+        "id": [
+          "integer",
+          7
+        ],
+        "at": [
+          "integer",
+          1797235202000
+        ],
+        "kind": [
+          "text",
+          "verify"
+        ],
+        "method": [
+          "text",
+          "password"
+        ],
+        "outcome": [
+          "text",
+          "issued"
+        ],
+        "subject_user": [
+          "text",
+          "u8"
+        ],
+        "actor_user": [
+          "null",
+          null
+        ],
+        "session_id": [
+          "null",
+          null
+        ],
+        "top1_score": [
+          "null",
+          null
+        ],
+        "liveness": [
+          "null",
+          null
+        ],
+        "reason": [
+          "null",
+          null
+        ],
+        "sent_at": [
+          "null",
+          null
+        ]
+      }
+    ]
+  },
+  "api": {
+    "templates": [
+      {
+        "userId": "u1",
+        "keyId": "tpl-cur",
+        "state": "active",
+        "version": 1797235202000,
+        "embeddingSha256": "340993557d78bea440e80b4acc445701d2035289cf5d01f117f857036c6d0280"
+      },
+      {
+        "userId": "u2",
+        "keyId": "tpl-cur",
+        "state": "active",
+        "version": 5,
+        "embeddingSha256": "6d0960b25b6e27c22a9f12ba227b7cf35bb646bb70e325ec58a3aca8c85e3904"
+      },
+      {
+        "userId": "u3",
+        "keyId": "tpl-old",
+        "state": "active",
+        "version": 7,
+        "embeddingSha256": "3c327c99a577951828753096a163406a2e62edbb8e881ddb7156c7a2a72afbfe"
+      },
+      {
+        "userId": "u4",
+        "keyId": "tpl-cur",
+        "state": "active",
+        "version": 1797235201000,
+        "embeddingSha256": "a6424cdd163a91693118a3a515dbe311dd7fce913e2a3cb0099b294d699a1260"
+      }
+    ],
+    "photos": [
+      {
+        "userId": "u1",
+        "contentType": "image/jpeg",
+        "createdAt": 1797235200000,
+        "sha256": "9a76b8af8f16f19d60de2b3999c22f9d10be4395c90ea3bfc5eb6cd6254243af"
+      },
+      {
+        "userId": "u2",
+        "contentType": "image/png",
+        "createdAt": 1797235194000,
+        "sha256": "11e4e9b0dce58ae9cde19cd8ed7f5f6d7c7a156c055f4afd00dcef357d30e372"
+      }
+    ],
+    "roster": {
+      "userIds": [
+        "u1",
+        "u2"
+      ],
+      "embeddings": [
+        "340993557d78bea440e80b4acc445701d2035289cf5d01f117f857036c6d0280",
+        "6d0960b25b6e27c22a9f12ba227b7cf35bb646bb70e325ec58a3aca8c85e3904"
+      ]
+    },
+    "match": {
+      "userId": "u1",
+      "score": 0.998822666044811,
+      "runnerUp": 0.8839060927649806
+    },
+    "revocationSince": 1797235141000,
+    "revocationSinceDefault": null,
+    "customState": "x",
+    "credentials": [
+      {
+        "user_id": "u2",
+        "credential_id": "cred-b",
+        "public_key": "pk-b",
+        "counter": 9,
+        "transports": "[]",
+        "synced_at": 1797235204500,
+        "roles": "[\"staff\",\"ad\\\"min\\\\\"]"
+      },
+      {
+        "user_id": "u1",
+        "credential_id": "cred-a",
+        "public_key": "pk-a2",
+        "counter": 5,
+        "transports": "[\"internal\"]",
+        "synced_at": 1797235204000,
+        "roles": "[]"
+      }
+    ],
+    "dueOutbox": [
+      {
+        "id": 1,
+        "target": "aedilis",
+        "payload": "{\"a\":1}",
+        "attempts": 10,
+        "next_at": 1797236103000
+      },
+      {
+        "id": 3,
+        "target": "cernere",
+        "payload": "{\"c\":3}",
+        "attempts": 0,
+        "next_at": 1797235203000
+      }
+    ],
+    "staffOverrides": 1,
+    "u2Rows": {
+      "templates": 1,
+      "photos": 1,
+      "consents": 1
+    },
+    "u5Rows": {
+      "templates": 0,
+      "photos": 0,
+      "consents": 0
+    }
+  },
+  "backups": [
+    {
+      "name": "ostiarius-20261215T080000Z.db",
+      "tables": {
+        "credentials": [
+          {
+            "user_id": [
+              "text",
+              "u1"
+            ],
+            "credential_id": [
+              "text",
+              "cred-a"
+            ],
+            "public_key": [
+              "text",
+              "pk-a2"
+            ],
+            "counter": [
+              "integer",
+              5
+            ],
+            "transports": [
+              "text",
+              "[\"internal\"]"
+            ],
+            "synced_at": [
+              "integer",
+              1797235204000
+            ],
+            "roles": [
+              "text",
+              "[]"
+            ]
+          },
+          {
+            "user_id": [
+              "text",
+              "u2"
+            ],
+            "credential_id": [
+              "text",
+              "cred-b"
+            ],
+            "public_key": [
+              "text",
+              "pk-b"
+            ],
+            "counter": [
+              "integer",
+              9
+            ],
+            "transports": [
+              "text",
+              "[]"
+            ],
+            "synced_at": [
+              "integer",
+              1797235204500
+            ],
+            "roles": [
+              "text",
+              "[\"staff\",\"ad\\\"min\\\\\"]"
+            ]
+          }
+        ],
+        "face_consents_copy": [
+          {
+            "user_id": [
+              "text",
+              "u1"
+            ],
+            "consent_id": [
+              "text",
+              "c-u1"
+            ],
+            "policy_version": [
+              "text",
+              "face-local-v2"
+            ],
+            "at": [
+              "integer",
+              1797235199000
+            ],
+            "revoked_at": [
+              "integer",
+              0
+            ]
+          },
+          {
+            "user_id": [
+              "text",
+              "u3"
+            ],
+            "consent_id": [
+              "text",
+              "c-u3"
+            ],
+            "policy_version": [
+              "text",
+              "face-local-v2"
+            ],
+            "at": [
+              "integer",
+              1762675200000
+            ],
+            "revoked_at": [
+              "null",
+              null
+            ]
+          },
+          {
+            "user_id": [
+              "text",
+              "u2"
+            ],
+            "consent_id": [
+              "text",
+              "c-u2"
+            ],
+            "policy_version": [
+              "text",
+              "unknown"
+            ],
+            "at": [
+              "integer",
+              1797235198000
+            ],
+            "revoked_at": [
+              "null",
+              null
+            ]
+          }
+        ],
+        "face_photos": [
+          {
+            "user_id": [
+              "text",
+              "u1"
+            ],
+            "facility_id": [
+              "text",
+              "fac-1"
+            ],
+            "photo_enc": [
+              "blob",
+              328
+            ],
+            "key_id": [
+              "text",
+              "pho-<generated>"
+            ],
+            "content_type": [
+              "text",
+              "image/jpeg"
+            ],
+            "consent_id": [
+              "text",
+              "c-u1"
+            ],
+            "created_at": [
+              "integer",
+              1797235200000
+            ]
+          },
+          {
+            "user_id": [
+              "text",
+              "u2"
+            ],
+            "facility_id": [
+              "text",
+              "fac-1"
+            ],
+            "photo_enc": [
+              "blob",
+              92
+            ],
+            "key_id": [
+              "text",
+              "pho-<generated>"
+            ],
+            "content_type": [
+              "text",
+              "image/png"
+            ],
+            "consent_id": [
+              "null",
+              null
+            ],
+            "created_at": [
+              "integer",
+              1797235194000
+            ]
+          }
+        ],
+        "face_templates": [
+          {
+            "user_id": [
+              "text",
+              "u1"
+            ],
+            "facility_id": [
+              "text",
+              "fac-1"
+            ],
+            "template_enc": [
+              "blob",
+              2076
+            ],
+            "key_id": [
+              "text",
+              "tpl-cur"
+            ],
+            "model_id": [
+              "text",
+              "arcface-r100"
+            ],
+            "quality": [
+              "real",
+              0.9375
+            ],
+            "version": [
+              "integer",
+              1797235202000
+            ],
+            "state": [
+              "text",
+              "active"
+            ],
+            "consent_id": [
+              "text",
+              "c-u1"
+            ],
+            "enrolled_by": [
+              "text",
+              "staff-2"
+            ],
+            "enrolled_at": [
+              "integer",
+              1797235202000
+            ],
+            "revoked_at": [
+              "null",
+              null
+            ],
+            "revoke_reason": [
+              "null",
+              null
+            ]
+          },
+          {
+            "user_id": [
+              "text",
+              "u2"
+            ],
+            "facility_id": [
+              "text",
+              "fac-1"
+            ],
+            "template_enc": [
+              "blob",
+              2076
+            ],
+            "key_id": [
+              "text",
+              "tpl-cur"
+            ],
+            "model_id": [
+              "text",
+              "arcface-r100"
+            ],
+            "quality": [
+              "real",
+              0.5
+            ],
+            "version": [
+              "integer",
+              5
+            ],
+            "state": [
+              "text",
+              "active"
+            ],
+            "consent_id": [
+              "null",
+              null
+            ],
+            "enrolled_by": [
+              "null",
+              null
+            ],
+            "enrolled_at": [
+              "integer",
+              1797235195000
+            ],
+            "revoked_at": [
+              "null",
+              null
+            ],
+            "revoke_reason": [
+              "null",
+              null
+            ]
+          },
+          {
+            "user_id": [
+              "text",
+              "u3"
+            ],
+            "facility_id": [
+              "text",
+              "fac-2"
+            ],
+            "template_enc": [
+              "blob",
+              2076
+            ],
+            "key_id": [
+              "text",
+              "tpl-old"
+            ],
+            "model_id": [
+              "text",
+              "arcface-r100"
+            ],
+            "quality": [
+              "real",
+              0.25
+            ],
+            "version": [
+              "integer",
+              7
+            ],
+            "state": [
+              "text",
+              "active"
+            ],
+            "consent_id": [
+              "text",
+              "c-u3"
+            ],
+            "enrolled_by": [
+              "null",
+              null
+            ],
+            "enrolled_at": [
+              "integer",
+              1797235199990
+            ],
+            "revoked_at": [
+              "null",
+              null
+            ],
+            "revoke_reason": [
+              "null",
+              null
+            ]
+          },
+          {
+            "user_id": [
+              "text",
+              "u4"
+            ],
+            "facility_id": [
+              "text",
+              "fac-1"
+            ],
+            "template_enc": [
+              "blob",
+              2076
+            ],
+            "key_id": [
+              "text",
+              "tpl-cur"
+            ],
+            "model_id": [
+              "text",
+              "other-model"
+            ],
+            "quality": [
+              "real",
+              1
+            ],
+            "version": [
+              "integer",
+              1797235201000
+            ],
+            "state": [
+              "text",
+              "active"
+            ],
+            "consent_id": [
+              "null",
+              null
+            ],
+            "enrolled_by": [
+              "null",
+              null
+            ],
+            "enrolled_at": [
+              "integer",
+              1797235201000
+            ],
+            "revoked_at": [
+              "null",
+              null
+            ],
+            "revoke_reason": [
+              "null",
+              null
+            ]
+          }
+        ],
+        "outbox": [
+          {
+            "id": [
+              "integer",
+              1
+            ],
+            "target": [
+              "text",
+              "aedilis"
+            ],
+            "payload": [
+              "text",
+              "{\"a\":1}"
+            ],
+            "created_at": [
+              "integer",
+              1797235203000
+            ],
+            "attempts": [
+              "integer",
+              10
+            ],
+            "next_at": [
+              "integer",
+              1797236103000
+            ]
+          },
+          {
+            "id": [
+              "integer",
+              3
+            ],
+            "target": [
+              "text",
+              "cernere"
+            ],
+            "payload": [
+              "text",
+              "{\"c\":3}"
+            ],
+            "created_at": [
+              "integer",
+              1797235203000
+            ],
+            "attempts": [
+              "integer",
+              0
+            ],
+            "next_at": [
+              "integer",
+              1797235203000
+            ]
+          }
+        ],
+        "sqlite_sequence": [
+          {
+            "name": [
+              "text",
+              "verification_events"
+            ],
+            "seq": [
+              "integer",
+              7
+            ]
+          },
+          {
+            "name": [
+              "text",
+              "outbox"
+            ],
+            "seq": [
+              "integer",
+              3
+            ]
+          }
+        ],
+        "sync_state": [
+          {
+            "key": [
+              "text",
+              "face_revocations_since"
+            ],
+            "value": [
+              "text",
+              "1797235141000"
+            ],
+            "updated_at": [
+              "integer",
+              1797235201000
+            ]
+          },
+          {
+            "key": [
+              "text",
+              "custom"
+            ],
+            "value": [
+              "text",
+              "x"
+            ],
+            "updated_at": [
+              "integer",
+              1797235204500
+            ]
+          }
+        ],
+        "verification_events": [
+          {
+            "id": [
+              "integer",
+              2
+            ],
+            "at": [
+              "integer",
+              1797235202000
+            ],
+            "kind": [
+              "text",
+              "verify"
+            ],
+            "method": [
+              "text",
+              "face"
+            ],
+            "outcome": [
+              "text",
+              "issued"
+            ],
+            "subject_user": [
+              "text",
+              "u1"
+            ],
+            "actor_user": [
+              "null",
+              null
+            ],
+            "session_id": [
+              "text",
+              "s-0"
+            ],
+            "top1_score": [
+              "real",
+              0.91
+            ],
+            "liveness": [
+              "real",
+              0.8
+            ],
+            "reason": [
+              "null",
+              null
+            ],
+            "sent_at": [
+              "null",
+              null
+            ]
+          },
+          {
+            "id": [
+              "integer",
+              3
+            ],
+            "at": [
+              "integer",
+              1797235202000
+            ],
+            "kind": [
+              "text",
+              "verify"
+            ],
+            "method": [
+              "text",
+              "face"
+            ],
+            "outcome": [
+              "text",
+              "rejected"
+            ],
+            "subject_user": [
+              "null",
+              null
+            ],
+            "actor_user": [
+              "null",
+              null
+            ],
+            "session_id": [
+              "null",
+              null
+            ],
+            "top1_score": [
+              "real",
+              0.3
+            ],
+            "liveness": [
+              "null",
+              null
+            ],
+            "reason": [
+              "text",
+              "low_score"
+            ],
+            "sent_at": [
+              "null",
+              null
+            ]
+          },
+          {
+            "id": [
+              "integer",
+              4
+            ],
+            "at": [
+              "integer",
+              1797235202000
+            ],
+            "kind": [
+              "text",
+              "staff_override"
+            ],
+            "method": [
+              "null",
+              null
+            ],
+            "outcome": [
+              "text",
+              "issued"
+            ],
+            "subject_user": [
+              "text",
+              "u2"
+            ],
+            "actor_user": [
+              "text",
+              "staff-1"
+            ],
+            "session_id": [
+              "null",
+              null
+            ],
+            "top1_score": [
+              "null",
+              null
+            ],
+            "liveness": [
+              "null",
+              null
+            ],
+            "reason": [
+              "text",
+              "manual"
+            ],
+            "sent_at": [
+              "null",
+              null
+            ]
+          },
+          {
+            "id": [
+              "integer",
+              5
+            ],
+            "at": [
+              "integer",
+              1797235202000
+            ],
+            "kind": [
+              "text",
+              "enroll"
+            ],
+            "method": [
+              "null",
+              null
+            ],
+            "outcome": [
+              "text",
+              "stored"
+            ],
+            "subject_user": [
+              "text",
+              "u1"
+            ],
+            "actor_user": [
+              "text",
+              "staff-1"
+            ],
+            "session_id": [
+              "null",
+              null
+            ],
+            "top1_score": [
+              "null",
+              null
+            ],
+            "liveness": [
+              "null",
+              null
+            ],
+            "reason": [
+              "null",
+              null
+            ],
+            "sent_at": [
+              "null",
+              null
+            ]
+          },
+          {
+            "id": [
+              "integer",
+              6
+            ],
+            "at": [
+              "integer",
+              1797235202000
+            ],
+            "kind": [
+              "text",
+              "verify"
+            ],
+            "method": [
+              "text",
+              "passkey"
+            ],
+            "outcome": [
+              "text",
+              "issued"
+            ],
+            "subject_user": [
+              "text",
+              "u9"
+            ],
+            "actor_user": [
+              "null",
+              null
+            ],
+            "session_id": [
+              "text",
+              "s-1"
+            ],
+            "top1_score": [
+              "null",
+              null
+            ],
+            "liveness": [
+              "null",
+              null
+            ],
+            "reason": [
+              "null",
+              null
+            ],
+            "sent_at": [
+              "null",
+              null
+            ]
+          },
+          {
+            "id": [
+              "integer",
+              7
+            ],
+            "at": [
+              "integer",
+              1797235202000
+            ],
+            "kind": [
+              "text",
+              "verify"
+            ],
+            "method": [
+              "text",
+              "password"
+            ],
+            "outcome": [
+              "text",
+              "issued"
+            ],
+            "subject_user": [
+              "text",
+              "u8"
+            ],
+            "actor_user": [
+              "null",
+              null
+            ],
+            "session_id": [
+              "null",
+              null
+            ],
+            "top1_score": [
+              "null",
+              null
+            ],
+            "liveness": [
+              "null",
+              null
+            ],
+            "reason": [
+              "null",
+              null
+            ],
+            "sent_at": [
+              "null",
+              null
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

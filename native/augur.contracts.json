@@ -5,6 +5,48 @@
   "runtimeFile": "src/contracts/contract_runtime.hpp",
   "contracts": [
     {
+      "id": "C-1",
+      "file": "src/face/local_key.cpp",
+      "symbol": "load_local_face_keys",
+      "module": "src/contracts/load_local_face_keys.hpp",
+      "criterion": "C-1 load_local_face_keys(data_dir, now): テンプレート鍵と写真鍵を kiosk ホスト内で生成し、32 byte の別鍵として 0600 の鍵ファイルから返す"
+    },
+    {
+      "id": "C-2",
+      "file": "src/face/local_store.cpp",
+      "symbol": "store_face_template",
+      "module": "src/contracts/store_face_template.hpp",
+      "criterion": "C-2 store_face_template(db, keys, input): 顔テンプレートを AES-256-GCM で封緘した blob と key_id としてのみ永続化する (平文を DB へ書かない)"
+    },
+    {
+      "id": "C-3",
+      "file": "src/face/local_store.cpp",
+      "symbol": "apply_face_revocations",
+      "module": "src/contracts/apply_face_revocations.hpp",
+      "criterion": "C-3 apply_face_revocations(db, revocations): Cernere の失効指示 1 件につき、その user のテンプレート・写真・同意写しを同時に物理削除する"
+    },
+    {
+      "id": "C-4",
+      "file": "src/face/local_store.cpp",
+      "symbol": "build_face_roster",
+      "module": "src/contracts/build_face_roster.hpp",
+      "criterion": "C-4 build_face_roster(db, keys, model_id, now): state=active かつ同意が有効 (未撤回・365 日以内) のテンプレートだけを照合 roster に載せる"
+    },
+    {
+      "id": "C-5",
+      "file": "src/face/local_store.cpp",
+      "symbol": "store_face_photo",
+      "module": "src/contracts/store_face_photo.hpp",
+      "criterion": "C-5 store_face_photo(db, keys, input): プロフィール顔写真を写真鍵 (テンプレートとは別鍵) で封緘した blob としてのみ永続化する"
+    },
+    {
+      "id": "C-6",
+      "file": "src/face/backup.cpp",
+      "symbol": "run_face_backup",
+      "module": "src/contracts/run_face_backup.hpp",
+      "criterion": "C-6 run_face_backup(db, options, now): 暗号化 DB だけをバックアップ先へ複製し、直近 7 世代を残して古い世代を削除する (鍵ファイルは複製しない)"
+    },
+    {
       "id": "C-7",
       "file": "src/config/tls_config.cpp",
       "symbol": "resolve_tls_config",

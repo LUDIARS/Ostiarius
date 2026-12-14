@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "keys": [
+    {
+      "keyId": "tpl-old",
+      "purpose": "template",
+      "key": "AQQHCg0QExYZHB8iJSgrLjE0Nzo9QENGSUxPUlVYW14=",
+      "createdAt": 1000,
+      "retired": true
+    },
+    {
+      "keyId": "tpl-cur",
+      "purpose": "template",
+      "key": "AQYLEBUaHyQpLjM4PUJHTFFWW2Blam90eX6DiI2Sl5w=",
+      "createdAt": 2000
+    },
+    {
+      "keyId": "pho-1c72e04113171d10",
+      "purpose": "photo",
+      "key": "ARBVpy8jvJS3V3TaXIBfszPlUna375cwOiRove9Krgw=",
+      "createdAt": 1797235200000
+    }
+  ]
+}

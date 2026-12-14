@@ -43,3 +43,12 @@ else()
   target_compile_options(ostiarius_sqlite PRIVATE -w)
   target_link_libraries(ostiarius_sqlite PUBLIC Threads::Threads ${CMAKE_DL_LIBS} m)
 endif()
+
+# --- lapilli::sqlite (Lapilli の SQLite ラッパー、lib/lapilli/cpp/sqlite) ------------------------
+# ラッパーは find_package(SQLite3) でシステムの SQLite を探す。Ostiarius は Node 版と同じ amalgamation を
+# 使うので、find_package の redirect (CMake 3.24) で SQLite::SQLite3 を上の ostiarius_sqlite に向ける。
+add_library(SQLite::SQLite3 ALIAS ostiarius_sqlite)
+file(WRITE "${CMAKE_FIND_PACKAGE_REDIRECTS_DIR}/sqlite3-config.cmake"
+  "# Ostiarius native: SQLite::SQLite3 は ostiarius_sqlite (better-sqlite3 13.0.3 同梱の 3.53.4)\nset(SQLite3_VERSION 3.53.4)\n")
+add_subdirectory("${OSTIARIUS_LAPILLI_DIR}/../cpp/sqlite" "${CMAKE_BINARY_DIR}/_deps/lapilli-sqlite-build")
+lorica_harden_target(lapilli_sqlite)

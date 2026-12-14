@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "note": "stage2 round-trip fixture (テスト専用の鍵、本番では使わない)",
+  "keys": [
+    {
+      "keyId": "tpl-old",
+      "purpose": "template",
+      "key": "AQQHCg0QExYZHB8iJSgrLjE0Nzo9QENGSUxPUlVYW14=",
+      "createdAt": 1000,
+      "retired": true
+    },
+    {
+      "keyId": "broken",
+      "purpose": "other",
+      "key": "AAAA",
+      "createdAt": 5000
+    },
+    {
+      "keyId": "tpl-cur",
+      "purpose": "template",
+      "key": "AQYLEBUaHyQpLjM4PUJHTFFWW2Blam90eX6DiI2Sl5w=",
+      "createdAt": 2000
+    },
+    {
+      "keyId": "nokey",
+      "purpose": "photo"
+    }
+  ]
+}

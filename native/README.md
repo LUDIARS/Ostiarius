@@ -9,7 +9,8 @@ Ostiarius の Node 版 (`server/`) を C++ へ移すためのツリー。調査�
 | `ostiarius_native_core` | 段0 | attestation の署名・検証 (`base64url(JSON) + "." + base64url(Ed25519)`、CONTRACTS §1) |
 | `ostiarius_native_core` (`attestation/` `config/`) | 段1 | 位置の宣言・会場登録 attestation・purpose guard、設定の読み込み (`config`・TLS・LAN HTTPS port・施設 ID・会場位置) |
 | `ostiarius_native_core` (`http_security/`) | 段1 | Host / Origin 許可リスト・レート制限・要求 nonce・防御ヘッダ・転送路の分類・LAN 経路表 (middleware への組み込みは段4) |
-| `src/contracts/` | 段1 | Augur 契約の述語ヘッダ (14 件) と契約ランタイム (Augur のテンプレートの写し)。ctest `contracts` が違反ゼロを確かめる |
+| `ostiarius_native_core` (`store/` `face/`) | 段2 | SQLite の永続層 (7 表)、顔鍵ファイルと AES-256-GCM の封緘、顔データの正本 (テンプレート・写真・同意の写し)、roster と照合、失効・同意の適用、施設内バックアップ |
+| `src/contracts/` | 段1・2 | Augur 契約の述語ヘッダ (20 件) と契約ランタイム (Augur のテンプレートの写し)。ctest `contracts` が違反ゼロを確かめる |
 | `ostiarius-native` | 段0 | `version` (OpenSSL・SQLite・Ed25519 の動作確認を JSON で出す) |
 
 ## 依存
@@ -37,4 +38,10 @@ Linux で Boost の zip 展開が `Pathname cannot be converted from UTF-8` で�
 ```sh
 # 正解の fixture (native/tests/fixtures/*.json) を Node 版の関数から作り直す。鍵は使い捨てのテスト鍵
 npx tsx scripts/native/make-fixtures.ts
+
+# 段2の往復 (DB・face-keys.json・バックアップ)。fixture は Node が書いたデータ一式と、その正規形 dump
+npx tsx scripts/native/stage2-roundtrip.ts fixture
+# C++ が書いたものを Node が読む (CI と同じ手順)
+OSTIARIUS_STAGE2_OUT=/tmp/stage2-cpp build-native/ostiarius_native_test_stage2
+npx tsx scripts/native/stage2-roundtrip.ts dump /tmp/stage2-cpp | diff -u native/tests/fixtures/stage2/expected-dump.json -
 ```

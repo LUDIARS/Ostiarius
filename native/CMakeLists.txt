@@ -50,6 +50,9 @@ add_library(ostiarius_native_core STATIC
   src/config/facility_location.cpp
   src/config/config.cpp
   src/config/tls_config.cpp
+  src/face/backup.cpp
+  src/face/local_key.cpp
+  src/face/local_store.cpp
   src/http_security/host_allowlist.cpp
   src/http_security/lan_routes.cpp
   src/http_security/loopback.cpp
@@ -57,9 +60,10 @@ add_library(ostiarius_native_core STATIC
   src/http_security/origin_allowlist.cpp
   src/http_security/rate_limit.cpp
   src/http_security/security_headers.cpp
-  src/http_security/transport.cpp)
+  src/http_security/transport.cpp
+  src/store/db.cpp)
 target_include_directories(ostiarius_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(ostiarius_native_core PUBLIC Lapilli::core Lapilli::crypto OpenSSL::Crypto)
+target_link_libraries(ostiarius_native_core PUBLIC Lapilli::core Lapilli::crypto lapilli::sqlite OpenSSL::Crypto)
 if(WIN32)
   target_link_libraries(ostiarius_native_core PUBLIC iphlpapi ws2_32)
 endif()
@@ -84,11 +88,16 @@ if(OSTIARIUS_NATIVE_TESTS)
   ostiarius_add_test(stage1)
   ostiarius_add_test(http_security)
   ostiarius_add_test(config)
+  ostiarius_add_test(stage2)
+  # 指示付き初期化子で省いた optional メンバーは既定値 (nullopt) でよい。
+  if(NOT MSVC)
+    target_compile_options(ostiarius_native_test_stage2 PRIVATE -Wno-missing-field-initializers)
+  endif()
   # 契約 (Augur、native/augur.contracts.json): 単体テストの全入力で違反ゼロ・全契約を観測。
   add_test(NAME ostiarius.native.contracts COMMAND "${CMAKE_COMMAND}"
     "-DLOG_DIR=${CMAKE_CURRENT_BINARY_DIR}/contract-logs"
-    "-DTESTS=$<TARGET_FILE:ostiarius_native_test_attestation>;$<TARGET_FILE:ostiarius_native_test_stage1>;$<TARGET_FILE:ostiarius_native_test_http_security>;$<TARGET_FILE:ostiarius_native_test_config>"
-    "-DCONTRACTS=C-7;C-10;C-11;C-15;C-16;C-17;C-18;C-19;C-20;C-22;C-23;C-24;C-27;C-28"
+    "-DTESTS=$<TARGET_FILE:ostiarius_native_test_attestation>;$<TARGET_FILE:ostiarius_native_test_stage1>;$<TARGET_FILE:ostiarius_native_test_http_security>;$<TARGET_FILE:ostiarius_native_test_config>;$<TARGET_FILE:ostiarius_native_test_stage2>"
+    "-DCONTRACTS=C-1;C-2;C-3;C-4;C-5;C-6;C-7;C-10;C-11;C-15;C-16;C-17;C-18;C-19;C-20;C-22;C-23;C-24;C-27;C-28"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_contract_log.cmake")
   set_tests_properties(ostiarius.native.contracts PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
   add_test(NAME ostiarius.native.version COMMAND ostiarius-native version)
