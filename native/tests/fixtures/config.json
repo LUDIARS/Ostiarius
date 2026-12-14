@@ -1,0 +1,1100 @@
+{
+  "tls": [
+    {
+      "env": {},
+      "output": {
+        "enabled": false
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": " off "
+      },
+      "output": {
+        "enabled": false
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": ""
+      },
+      "output": {
+        "enabled": false
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "Required"
+      },
+      "error": "OSTIARIUS_TLS_MODE must be \"off\" or \"required\""
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required"
+      },
+      "error": "Ostiarius TLS configuration is incomplete: missing OSTIARIUS_LAN_HOSTNAME, OSTIARIUS_TLS_CERTIFICATE_PEM, OSTIARIUS_TLS_PRIVATE_KEY_PEM"
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "kiosk.lan"
+      },
+      "error": "Ostiarius TLS configuration is incomplete: missing OSTIARIUS_TLS_CERTIFICATE_PEM, OSTIARIUS_TLS_PRIVATE_KEY_PEM"
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": " K "
+      },
+      "error": "Ostiarius TLS configuration is incomplete: missing OSTIARIUS_LAN_HOSTNAME"
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": " Kiosk-1.Venue.example ",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "output": {
+        "enabled": true,
+        "hostname": "Kiosk-1.Venue.example",
+        "certificatePem": "C",
+        "privateKeyPem": "K"
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "https://kiosk.lan",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "error": "OSTIARIUS_LAN_HOSTNAME must be a DNS hostname without a scheme, port, or path"
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "kiosk.lan:443",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "error": "OSTIARIUS_LAN_HOSTNAME must be a DNS hostname without a scheme, port, or path"
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "kiosk.lan/x",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "error": "OSTIARIUS_LAN_HOSTNAME must be a DNS hostname without a scheme, port, or path"
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "-kiosk.lan",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "error": "OSTIARIUS_LAN_HOSTNAME must be a DNS hostname without a scheme, port, or path"
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "kiosk-.lan",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "error": "OSTIARIUS_LAN_HOSTNAME must be a DNS hostname without a scheme, port, or path"
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "kiosk..lan",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "error": "OSTIARIUS_LAN_HOSTNAME must be a DNS hostname without a scheme, port, or path"
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "kiosk.lan.",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "error": "OSTIARIUS_LAN_HOSTNAME must be a DNS hostname without a scheme, port, or path"
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": ".kiosk",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "error": "OSTIARIUS_LAN_HOSTNAME must be a DNS hostname without a scheme, port, or path"
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.lan",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "output": {
+        "enabled": true,
+        "hostname": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.lan",
+        "certificatePem": "C",
+        "privateKeyPem": "K"
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.lan",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "error": "OSTIARIUS_LAN_HOSTNAME must be a DNS hostname without a scheme, port, or path"
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.a",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "output": {
+        "enabled": true,
+        "hostname": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.a",
+        "certificatePem": "C",
+        "privateKeyPem": "K"
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.ab",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "output": {
+        "enabled": true,
+        "hostname": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.ab",
+        "certificatePem": "C",
+        "privateKeyPem": "K"
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "192.168.1.5",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "output": {
+        "enabled": true,
+        "hostname": "192.168.1.5",
+        "certificatePem": "C",
+        "privateKeyPem": "K"
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "xn--cole-9oa.lan",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "output": {
+        "enabled": true,
+        "hostname": "xn--cole-9oa.lan",
+        "certificatePem": "C",
+        "privateKeyPem": "K"
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "école.lan",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "error": "OSTIARIUS_LAN_HOSTNAME must be a DNS hostname without a scheme, port, or path"
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "kiosk_1.lan",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "error": "OSTIARIUS_LAN_HOSTNAME must be a DNS hostname without a scheme, port, or path"
+    },
+    {
+      "env": {
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "k i.lan",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "C",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "K"
+      },
+      "error": "OSTIARIUS_LAN_HOSTNAME must be a DNS hostname without a scheme, port, or path"
+    }
+  ],
+  "lanHttpsPort": [
+    {
+      "value": null,
+      "primaryPort": 17590,
+      "tlsEnabled": false,
+      "output": null
+    },
+    {
+      "value": "",
+      "primaryPort": 17590,
+      "tlsEnabled": true,
+      "output": null
+    },
+    {
+      "value": "  ",
+      "primaryPort": 17590,
+      "tlsEnabled": false,
+      "output": null
+    },
+    {
+      "value": "17643",
+      "primaryPort": 17590,
+      "tlsEnabled": false,
+      "error": "OSTIARIUS_LAN_HTTPS_PORT requires TLS_MODE=required"
+    },
+    {
+      "value": "17643",
+      "primaryPort": 17590,
+      "tlsEnabled": true,
+      "output": 17643
+    },
+    {
+      "value": " 17643 ",
+      "primaryPort": 17590,
+      "tlsEnabled": true,
+      "output": 17643
+    },
+    {
+      "value": "0",
+      "primaryPort": 17590,
+      "tlsEnabled": true,
+      "error": "LAN HTTPS port must be distinct and within 1..65535"
+    },
+    {
+      "value": "65535",
+      "primaryPort": 17590,
+      "tlsEnabled": true,
+      "output": 65535
+    },
+    {
+      "value": "65536",
+      "primaryPort": 17590,
+      "tlsEnabled": true,
+      "error": "LAN HTTPS port must be distinct and within 1..65535"
+    },
+    {
+      "value": "17590",
+      "primaryPort": 17590,
+      "tlsEnabled": true,
+      "error": "LAN HTTPS port must be distinct and within 1..65535"
+    },
+    {
+      "value": "017643",
+      "primaryPort": 17590,
+      "tlsEnabled": true,
+      "output": 17643
+    },
+    {
+      "value": "1e3",
+      "primaryPort": 17590,
+      "tlsEnabled": true,
+      "error": "Invalid OSTIARIUS_LAN_HTTPS_PORT"
+    },
+    {
+      "value": "-1",
+      "primaryPort": 17590,
+      "tlsEnabled": true,
+      "error": "Invalid OSTIARIUS_LAN_HTTPS_PORT"
+    },
+    {
+      "value": "443",
+      "primaryPort": null,
+      "tlsEnabled": true,
+      "output": 443
+    },
+    {
+      "value": "99999999999999999999",
+      "primaryPort": 17590,
+      "tlsEnabled": true,
+      "error": "LAN HTTPS port must be distinct and within 1..65535"
+    },
+    {
+      "value": "0000000000443",
+      "primaryPort": 17590,
+      "tlsEnabled": true,
+      "output": 443
+    },
+    {
+      "value": "17643",
+      "primaryPort": 17643.5,
+      "tlsEnabled": true,
+      "output": 17643
+    }
+  ],
+  "config": [
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret"
+      },
+      "output": {
+        "port": 17590,
+        "lanId": "lan-test-1",
+        "facilityId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+        "facilityLocation": null,
+        "cernereBaseUrl": "https://cernere.example/api",
+        "cernereFrontendUrl": "https://cernere.example",
+        "cernereServiceToken": "",
+        "rpId": "kiosk.lan",
+        "pwaOrigin": "https://pwa.example",
+        "tls": {
+          "enabled": false
+        },
+        "lanHostname": "",
+        "keyPath": "/srv/ostiarius/data/gateway.key",
+        "privateKeyPem": "",
+        "aedilisBaseUrl": "",
+        "aedilisAdminToken": "",
+        "label": "",
+        "dataDir": "/srv/ostiarius/data",
+        "dbPath": "/srv/ostiarius/data/ostiarius.db",
+        "syncIntervalMs": 900000,
+        "challengeTtlMs": 120000,
+        "wifiSsid": "",
+        "wifiPassword": "",
+        "cernereProjectClientId": "client",
+        "cernereProjectClientSecret": "secret",
+        "legacyMethods": [],
+        "kioskToken": "kiosk-token",
+        "faceSidecarUrl": "http://127.0.0.1:17591",
+        "faceMatchThreshold": 0.62,
+        "faceMargin": 0.08,
+        "livenessThreshold": 0.9,
+        "faceChallengeRequired": true,
+        "consentSource": "cernere",
+        "backupDir": "",
+        "aedilisGatewayToken": "",
+        "staffRoles": [
+          "staff",
+          "admin"
+        ],
+        "eventRetentionDays": 90,
+        "dailyOverrideLimit": 20
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/a/../b/./data",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret",
+        "OSTIARIUS_PORT": " 0x10 ",
+        "CERNERE_FRONTEND_URL": " http://Login.Cernere.example:80 ",
+        "OSTIARIUS_FACILITY_LAT": "35.5",
+        "OSTIARIUS_FACILITY_LON": "139.5",
+        "OSTIARIUS_FACILITY_RADIUS_M": "120",
+        "CERNERE_SERVICE_TOKEN": "tok",
+        "OSTIARIUS_TLS_MODE": "required",
+        "OSTIARIUS_LAN_HOSTNAME": "Kiosk.LAN",
+        "OSTIARIUS_TLS_CERTIFICATE_PEM": "CERT",
+        "OSTIARIUS_TLS_PRIVATE_KEY_PEM": "KEY",
+        "OSTIARIUS_KEY_PATH": "/etc/ostiarius//gateway.key",
+        "OSTIARIUS_PRIVATE_KEY": "PEM",
+        "AEDILIS_BASE_URL": "https://aedilis.example/",
+        "AEDILIS_ADMIN_TOKEN": "adm",
+        "OSTIARIUS_LABEL": " Hall A ",
+        "OSTIARIUS_SYNC_INTERVAL_MS": "1e3",
+        "OSTIARIUS_CHALLENGE_TTL_MS": "abc",
+        "OSTIARIUS_WIFI_SSID": "venue",
+        "OSTIARIUS_WIFI_PASSWORD": "pw",
+        "OSTIARIUS_LEGACY_METHODS": " session, ,password ,",
+        "OSTIARIUS_FACE_SIDECAR_URL": "http://127.0.0.1:9000///",
+        "OSTIARIUS_FACE_MATCH_THRESHOLD": ".7",
+        "OSTIARIUS_FACE_MARGIN": "-0",
+        "OSTIARIUS_LIVENESS_THRESHOLD": "Infinity",
+        "OSTIARIUS_FACE_CHALLENGE": "optional",
+        "OSTIARIUS_FACE_TEMPLATE_SOURCE": "local",
+        "OSTIARIUS_BACKUP_DIR": "/backup",
+        "AEDILIS_GATEWAY_TOKEN": "gw",
+        "OSTIARIUS_STAFF_ROLES": "Admin",
+        "OSTIARIUS_EVENT_RETENTION_DAYS": "30",
+        "OSTIARIUS_STAFF_OVERRIDE_DAILY_LIMIT": ""
+      },
+      "output": {
+        "port": 16,
+        "lanId": "lan-test-1",
+        "facilityId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+        "facilityLocation": {
+          "lat": 35.5,
+          "lon": 139.5,
+          "radiusM": 120
+        },
+        "cernereBaseUrl": "https://cernere.example/api",
+        "cernereFrontendUrl": "http://login.cernere.example",
+        "cernereServiceToken": "tok",
+        "rpId": "kiosk.lan",
+        "pwaOrigin": "https://pwa.example",
+        "tls": {
+          "enabled": true,
+          "hostname": "Kiosk.LAN",
+          "certificatePem": "CERT",
+          "privateKeyPem": "KEY"
+        },
+        "lanHostname": "kiosk.lan",
+        "keyPath": "/etc/ostiarius/gateway.key",
+        "privateKeyPem": "PEM",
+        "aedilisBaseUrl": "https://aedilis.example",
+        "aedilisAdminToken": "adm",
+        "label": "Hall A",
+        "dataDir": "/srv/b/data",
+        "dbPath": "/srv/b/data/ostiarius.db",
+        "syncIntervalMs": 1000,
+        "challengeTtlMs": null,
+        "wifiSsid": "venue",
+        "wifiPassword": "pw",
+        "cernereProjectClientId": "client",
+        "cernereProjectClientSecret": "secret",
+        "legacyMethods": [
+          "session",
+          "password"
+        ],
+        "kioskToken": "kiosk-token",
+        "faceSidecarUrl": "http://127.0.0.1:9000",
+        "faceMatchThreshold": 0.7,
+        "faceMargin": 0,
+        "livenessThreshold": null,
+        "faceChallengeRequired": false,
+        "consentSource": "local",
+        "backupDir": "/backup",
+        "aedilisGatewayToken": "gw",
+        "staffRoles": [
+          "Admin"
+        ],
+        "eventRetentionDays": 30,
+        "dailyOverrideLimit": 20
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret",
+        "OSTIARIUS_FACE_CONSENT_SOURCE": "cernere",
+        "OSTIARIUS_FACE_TEMPLATE_SOURCE": "local",
+        "OSTIARIUS_STAFF_ROLES": " , "
+      },
+      "output": {
+        "port": 17590,
+        "lanId": "lan-test-1",
+        "facilityId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+        "facilityLocation": null,
+        "cernereBaseUrl": "https://cernere.example/api",
+        "cernereFrontendUrl": "https://cernere.example",
+        "cernereServiceToken": "",
+        "rpId": "kiosk.lan",
+        "pwaOrigin": "https://pwa.example",
+        "tls": {
+          "enabled": false
+        },
+        "lanHostname": "",
+        "keyPath": "/srv/ostiarius/data/gateway.key",
+        "privateKeyPem": "",
+        "aedilisBaseUrl": "",
+        "aedilisAdminToken": "",
+        "label": "",
+        "dataDir": "/srv/ostiarius/data",
+        "dbPath": "/srv/ostiarius/data/ostiarius.db",
+        "syncIntervalMs": 900000,
+        "challengeTtlMs": 120000,
+        "wifiSsid": "",
+        "wifiPassword": "",
+        "cernereProjectClientId": "client",
+        "cernereProjectClientSecret": "secret",
+        "legacyMethods": [],
+        "kioskToken": "kiosk-token",
+        "faceSidecarUrl": "http://127.0.0.1:17591",
+        "faceMatchThreshold": 0.62,
+        "faceMargin": 0.08,
+        "livenessThreshold": 0.9,
+        "faceChallengeRequired": true,
+        "consentSource": "cernere",
+        "backupDir": "",
+        "aedilisGatewayToken": "",
+        "staffRoles": [],
+        "eventRetentionDays": 90,
+        "dailyOverrideLimit": 20
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret",
+        "OSTIARIUS_FACE_CONSENT_SOURCE": "LOCAL"
+      },
+      "output": {
+        "port": 17590,
+        "lanId": "lan-test-1",
+        "facilityId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+        "facilityLocation": null,
+        "cernereBaseUrl": "https://cernere.example/api",
+        "cernereFrontendUrl": "https://cernere.example",
+        "cernereServiceToken": "",
+        "rpId": "kiosk.lan",
+        "pwaOrigin": "https://pwa.example",
+        "tls": {
+          "enabled": false
+        },
+        "lanHostname": "",
+        "keyPath": "/srv/ostiarius/data/gateway.key",
+        "privateKeyPem": "",
+        "aedilisBaseUrl": "",
+        "aedilisAdminToken": "",
+        "label": "",
+        "dataDir": "/srv/ostiarius/data",
+        "dbPath": "/srv/ostiarius/data/ostiarius.db",
+        "syncIntervalMs": 900000,
+        "challengeTtlMs": 120000,
+        "wifiSsid": "",
+        "wifiPassword": "",
+        "cernereProjectClientId": "client",
+        "cernereProjectClientSecret": "secret",
+        "legacyMethods": [],
+        "kioskToken": "kiosk-token",
+        "faceSidecarUrl": "http://127.0.0.1:17591",
+        "faceMatchThreshold": 0.62,
+        "faceMargin": 0.08,
+        "livenessThreshold": 0.9,
+        "faceChallengeRequired": true,
+        "consentSource": "cernere",
+        "backupDir": "",
+        "aedilisGatewayToken": "",
+        "staffRoles": [
+          "staff",
+          "admin"
+        ],
+        "eventRetentionDays": 90,
+        "dailyOverrideLimit": 20
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret"
+      },
+      "exit": "[ostiarius] CERNERE_BASE_URL が未設定です。 .env.secrets / .env / host env のいずれかで指定してください。"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "   ",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret"
+      },
+      "exit": "[ostiarius] CERNERE_BASE_URL が未設定です。 .env.secrets / .env / host env のいずれかで指定してください。"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "cernere.example",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret"
+      },
+      "error": "Invalid URL"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "foo:bar",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret"
+      },
+      "error": "CERNERE_BASE_URL must be an absolute HTTP(S) origin"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret",
+        "CERNERE_FRONTEND_URL": "https://login.example/path"
+      },
+      "error": "CERNERE_FRONTEND_URL must be an HTTP(S) origin without credentials, path, query, or fragment"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret",
+        "CERNERE_FRONTEND_URL": "not a url"
+      },
+      "error": "CERNERE_FRONTEND_URL must be an absolute HTTP(S) origin"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret",
+        "CERNERE_FRONTEND_URL": "https://u:p@login.example"
+      },
+      "error": "CERNERE_FRONTEND_URL must be an HTTP(S) origin without credentials, path, query, or fragment"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret",
+        "CERNERE_FRONTEND_URL": "ftp://login.example"
+      },
+      "error": "CERNERE_FRONTEND_URL must be an HTTP(S) origin without credentials, path, query, or fragment"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret",
+        "CERNERE_FRONTEND_URL": "https://login.example/?"
+      },
+      "output": {
+        "port": 17590,
+        "lanId": "lan-test-1",
+        "facilityId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+        "facilityLocation": null,
+        "cernereBaseUrl": "https://cernere.example/api",
+        "cernereFrontendUrl": "https://login.example",
+        "cernereServiceToken": "",
+        "rpId": "kiosk.lan",
+        "pwaOrigin": "https://pwa.example",
+        "tls": {
+          "enabled": false
+        },
+        "lanHostname": "",
+        "keyPath": "/srv/ostiarius/data/gateway.key",
+        "privateKeyPem": "",
+        "aedilisBaseUrl": "",
+        "aedilisAdminToken": "",
+        "label": "",
+        "dataDir": "/srv/ostiarius/data",
+        "dbPath": "/srv/ostiarius/data/ostiarius.db",
+        "syncIntervalMs": 900000,
+        "challengeTtlMs": 120000,
+        "wifiSsid": "",
+        "wifiPassword": "",
+        "cernereProjectClientId": "client",
+        "cernereProjectClientSecret": "secret",
+        "legacyMethods": [],
+        "kioskToken": "kiosk-token",
+        "faceSidecarUrl": "http://127.0.0.1:17591",
+        "faceMatchThreshold": 0.62,
+        "faceMargin": 0.08,
+        "livenessThreshold": 0.9,
+        "faceChallengeRequired": true,
+        "consentSource": "cernere",
+        "backupDir": "",
+        "aedilisGatewayToken": "",
+        "staffRoles": [
+          "staff",
+          "admin"
+        ],
+        "eventRetentionDays": 90,
+        "dailyOverrideLimit": 20
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret",
+        "CERNERE_FRONTEND_URL": "https://login.example/#"
+      },
+      "output": {
+        "port": 17590,
+        "lanId": "lan-test-1",
+        "facilityId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+        "facilityLocation": null,
+        "cernereBaseUrl": "https://cernere.example/api",
+        "cernereFrontendUrl": "https://login.example",
+        "cernereServiceToken": "",
+        "rpId": "kiosk.lan",
+        "pwaOrigin": "https://pwa.example",
+        "tls": {
+          "enabled": false
+        },
+        "lanHostname": "",
+        "keyPath": "/srv/ostiarius/data/gateway.key",
+        "privateKeyPem": "",
+        "aedilisBaseUrl": "",
+        "aedilisAdminToken": "",
+        "label": "",
+        "dataDir": "/srv/ostiarius/data",
+        "dbPath": "/srv/ostiarius/data/ostiarius.db",
+        "syncIntervalMs": 900000,
+        "challengeTtlMs": 120000,
+        "wifiSsid": "",
+        "wifiPassword": "",
+        "cernereProjectClientId": "client",
+        "cernereProjectClientSecret": "secret",
+        "legacyMethods": [],
+        "kioskToken": "kiosk-token",
+        "faceSidecarUrl": "http://127.0.0.1:17591",
+        "faceMatchThreshold": 0.62,
+        "faceMargin": 0.08,
+        "livenessThreshold": 0.9,
+        "faceChallengeRequired": true,
+        "consentSource": "cernere",
+        "backupDir": "",
+        "aedilisGatewayToken": "",
+        "staffRoles": [
+          "staff",
+          "admin"
+        ],
+        "eventRetentionDays": 90,
+        "dailyOverrideLimit": 20
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret",
+        "CERNERE_FRONTEND_URL": "https://login.example/./"
+      },
+      "output": {
+        "port": 17590,
+        "lanId": "lan-test-1",
+        "facilityId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+        "facilityLocation": null,
+        "cernereBaseUrl": "https://cernere.example/api",
+        "cernereFrontendUrl": "https://login.example",
+        "cernereServiceToken": "",
+        "rpId": "kiosk.lan",
+        "pwaOrigin": "https://pwa.example",
+        "tls": {
+          "enabled": false
+        },
+        "lanHostname": "",
+        "keyPath": "/srv/ostiarius/data/gateway.key",
+        "privateKeyPem": "",
+        "aedilisBaseUrl": "",
+        "aedilisAdminToken": "",
+        "label": "",
+        "dataDir": "/srv/ostiarius/data",
+        "dbPath": "/srv/ostiarius/data/ostiarius.db",
+        "syncIntervalMs": 900000,
+        "challengeTtlMs": 120000,
+        "wifiSsid": "",
+        "wifiPassword": "",
+        "cernereProjectClientId": "client",
+        "cernereProjectClientSecret": "secret",
+        "legacyMethods": [],
+        "kioskToken": "kiosk-token",
+        "faceSidecarUrl": "http://127.0.0.1:17591",
+        "faceMatchThreshold": 0.62,
+        "faceMargin": 0.08,
+        "livenessThreshold": 0.9,
+        "faceChallengeRequired": true,
+        "consentSource": "cernere",
+        "backupDir": "",
+        "aedilisGatewayToken": "",
+        "staffRoles": [
+          "staff",
+          "admin"
+        ],
+        "eventRetentionDays": 90,
+        "dailyOverrideLimit": 20
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret"
+      },
+      "exit": "[ostiarius] OSTIARIUS_LAN_ID が未設定です。 .env.secrets / .env / host env のいずれかで指定してください。"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret"
+      },
+      "exit": "[ostiarius] OSTIARIUS_LAN_ID が未設定です。 .env.secrets / .env / host env のいずれかで指定してください。"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": "glab-main",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret"
+      },
+      "error": "OSTIARIUS_FACILITY_ID は Cernere の組織 UUID (organizations.id) を指定してください。 UUID でない施設 ID (例: glab-main) では顔の同意記録と会場登録が Cernere に拒否されます。"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret"
+      },
+      "exit": "[ostiarius] OSTIARIUS_RP_ID が未設定です。 .env.secrets / .env / host env のいずれかで指定してください。"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret"
+      },
+      "exit": "[ostiarius] OSTIARIUS_PWA_ORIGIN が未設定です。 .env.secrets / .env / host env のいずれかで指定してください。"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://pwa.example/app",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret"
+      },
+      "error": "OSTIARIUS_PWA_ORIGIN must be an HTTP(S) origin without credentials, path, query, or fragment"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret",
+        "OSTIARIUS_TLS_MODE": "required"
+      },
+      "error": "Ostiarius TLS configuration is incomplete: missing OSTIARIUS_LAN_HOSTNAME, OSTIARIUS_TLS_CERTIFICATE_PEM, OSTIARIUS_TLS_PRIVATE_KEY_PEM"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret"
+      },
+      "exit": "[ostiarius] OSTIARIUS_KIOSK_TOKEN が未設定です。 .env.secrets / .env / host env のいずれかで指定してください。"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_PROJECT_CLIENT_ID": "client"
+      },
+      "error": "CERNERE_PROJECT_CLIENT_ID / CERNERE_PROJECT_CLIENT_SECRET (Excubitor が注入) か CERNERE_SERVICE_TOKEN のどちらかが必要です"
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "kiosk-token",
+        "CERNERE_SERVICE_TOKEN": " tok "
+      },
+      "output": {
+        "port": 17590,
+        "lanId": "lan-test-1",
+        "facilityId": "0b5f3c1e-6a3d-4c1f-9a3e-2f6b8e1d7c40",
+        "facilityLocation": null,
+        "cernereBaseUrl": "https://cernere.example/api",
+        "cernereFrontendUrl": "https://cernere.example",
+        "cernereServiceToken": "tok",
+        "rpId": "kiosk.lan",
+        "pwaOrigin": "https://pwa.example",
+        "tls": {
+          "enabled": false
+        },
+        "lanHostname": "",
+        "keyPath": "/srv/ostiarius/data/gateway.key",
+        "privateKeyPem": "",
+        "aedilisBaseUrl": "",
+        "aedilisAdminToken": "",
+        "label": "",
+        "dataDir": "/srv/ostiarius/data",
+        "dbPath": "/srv/ostiarius/data/ostiarius.db",
+        "syncIntervalMs": 900000,
+        "challengeTtlMs": 120000,
+        "wifiSsid": "",
+        "wifiPassword": "",
+        "cernereProjectClientId": "",
+        "cernereProjectClientSecret": "",
+        "legacyMethods": [],
+        "kioskToken": "kiosk-token",
+        "faceSidecarUrl": "http://127.0.0.1:17591",
+        "faceMatchThreshold": 0.62,
+        "faceMargin": 0.08,
+        "livenessThreshold": 0.9,
+        "faceChallengeRequired": true,
+        "consentSource": "cernere",
+        "backupDir": "",
+        "aedilisGatewayToken": "",
+        "staffRoles": [
+          "staff",
+          "admin"
+        ],
+        "eventRetentionDays": 90,
+        "dailyOverrideLimit": 20
+      }
+    },
+    {
+      "env": {
+        "OSTIARIUS_DATA": "/srv/ostiarius/data/",
+        "CERNERE_BASE_URL": "https://cernere.example/api//",
+        "OSTIARIUS_LAN_ID": "lan-test-1",
+        "OSTIARIUS_FACILITY_ID": " 0B5F3C1E-6A3D-4C1F-9A3E-2F6B8E1D7C40 ",
+        "OSTIARIUS_RP_ID": "kiosk.lan",
+        "OSTIARIUS_PWA_ORIGIN": "https://PWA.example:443/",
+        "OSTIARIUS_KIOSK_TOKEN": "",
+        "CERNERE_PROJECT_CLIENT_ID": "client",
+        "CERNERE_PROJECT_CLIENT_SECRET": "secret",
+        "OSTIARIUS_TLS_MODE": "bogus"
+      },
+      "error": "OSTIARIUS_TLS_MODE must be \"off\" or \"required\""
+    }
+  ]
+}

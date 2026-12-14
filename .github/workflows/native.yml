@@ -1,0 +1,71 @@
+# Ostiarius native (C++, native/): Windows (MSVC) と Linux でビルドと単体テスト。
+# 計画は spec/plan/native-migration.md。harness.yml (AIFormat から配信) とは別。
+name: native
+
+on:
+  push:
+    branches: [main]
+    paths: ['native/**', 'server/attestation*.ts', 'server/location-statement.ts', 'server/facility-*.ts', 'server/venue-registration/attestation.ts', 'server/http-security/**', 'server/loopback.ts', 'server/challenge-store.ts', 'server/config.ts', 'server/tls-config.ts', 'server/lan-https-port.ts', 'server/db.ts', 'server/face/**', 'contracts/**', 'scripts/native/**', 'lib/lapilli', '.github/workflows/native.yml']
+  pull_request:
+    paths: ['native/**', 'server/attestation*.ts', 'server/location-statement.ts', 'server/facility-*.ts', 'server/venue-registration/attestation.ts', 'server/http-security/**', 'server/loopback.ts', 'server/challenge-store.ts', 'server/config.ts', 'server/tls-config.ts', 'server/lan-https-port.ts', 'server/db.ts', 'server/face/**', 'contracts/**', 'scripts/native/**', 'lib/lapilli', '.github/workflows/native.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - name: OpenSSL (developer build)
+        shell: pwsh
+        run: |
+          choco install openssl --no-progress -y
+          # 4.x のパッケージは C:\Program Files\OpenSSL、3.x 以前は OpenSSL-Win64 に入る。
+          $root = @('C:\Program Files\OpenSSL', 'C:\Program Files\OpenSSL-Win64') |
+            Where-Object { Test-Path (Join-Path $_ 'include\openssl\evp.h') } | Select-Object -First 1
+          if (-not $root) { throw 'OpenSSL の開発用ヘッダが見つからない' }
+          "OPENSSL_ROOT_DIR=$root" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Configure
+        run: cmake -S native -B build-native -A x64
+      - name: Build
+        run: cmake --build build-native --config Release --parallel 3
+      - name: Test
+        run: ctest --test-dir build-native -C Release --output-on-failure
+
+  linux:
+    runs-on: ubuntu-24.04
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - name: Toolchain
+        # ランナーに入っている packages.microsoft.com の apt ソースは使わない。そこが 403 を返すと
+        # apt-get update ごと失敗するので外してから更新する。
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libssl-dev ninja-build
+      - name: Configure
+        run: cmake -S native -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build-native --parallel 3
+      - name: Test
+        run: ctest --test-dir build-native --output-on-failure
+      # 段2の往復: C++ が書いた DB・鍵ファイル・バックアップを Node 版が読み、同じ正規形になること。
+      # (Node が書いたものを C++ が読むほうは ctest の ostiarius.native.stage2 で確かめている。)
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24.14.1"
+          cache: npm
+      - run: npm ci
+      - name: Stage 2 round trip (C++ writes, Node reads)
+        run: |
+          OSTIARIUS_STAGE2_OUT="$RUNNER_TEMP/stage2-cpp" build-native/ostiarius_native_test_stage2
+          npx tsx scripts/native/stage2-roundtrip.ts dump "$RUNNER_TEMP/stage2-cpp" > "$RUNNER_TEMP/stage2-cpp.json"
+          diff -u native/tests/fixtures/stage2/expected-dump.json "$RUNNER_TEMP/stage2-cpp.json"

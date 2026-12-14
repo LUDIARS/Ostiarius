@@ -1,0 +1,106 @@
+# Ostiarius native (C++): Node 版 (server/) の C++ 移植。計画は spec/plan/native-migration.md。
+# Node 版は最終段まで残し、各段は Node 版との突き合わせで同じ答えを確かめてから使う。
+#
+# Targets:
+#   ostiarius_native_core   attestation (Ed25519 の compact 署名。CONTRACTS §1 と同形式)・位置の宣言・
+#                           会場登録・purpose guard (段0・段1)、設定 (config・TLS・施設 ID・会場位置、段1)、
+#                           HTTP の防御判定 (Host / Origin 許可リスト・レート制限・nonce・防御ヘッダ・転送路・経路表、段1)
+#   ostiarius-native        `version` (OpenSSL・SQLite・Lapilli の動作確認)
+#   ostiarius_native_test_* 単体テスト (ctest)
+cmake_minimum_required(VERSION 3.24)
+project(OstiariusNative VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+endif()
+
+option(OSTIARIUS_NATIVE_TESTS "Build the Ostiarius native tests" ON)
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/OstiariusNativeDependencies.cmake")
+
+function(ostiarius_configure_target target)
+  target_compile_features(${target} PUBLIC cxx_std_20)
+  target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+  if(MSVC)
+    # /wd4100: Augur の契約ランタイム (写し、手で直さない) の check_pre が述語なしの分岐で引数を使わず、
+    # MSVC が C4100 を出す。自前のコードの未使用引数は GCC の -Wextra (Linux CI) で拾う。
+    target_compile_options(${target} PRIVATE /utf-8 /W4 /permissive- /bigobj /wd4100)
+    target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 UNICODE _UNICODE)
+  else()
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+  endif()
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # Augur の契約ランタイム (src/contracts/contract_runtime.hpp、augur contracts runtime sync で同期する写し) の
+    # 日付書式に GCC が誤検知の -Wformat-truncation を出す。写しは手で直さない。
+    target_compile_options(${target} PRIVATE -Wno-format-truncation)
+  endif()
+  lorica_harden_target(${target})
+endfunction()
+
+add_library(ostiarius_native_core STATIC
+  src/attestation/attestation.cpp
+  src/attestation/location_statement.cpp
+  src/attestation/purpose_guard.cpp
+  src/attestation/venue_registration.cpp
+  src/config/env.cpp
+  src/config/facility_id.cpp
+  src/config/facility_location.cpp
+  src/config/config.cpp
+  src/config/tls_config.cpp
+  src/face/backup.cpp
+  src/face/local_key.cpp
+  src/face/local_store.cpp
+  src/http_security/host_allowlist.cpp
+  src/http_security/lan_routes.cpp
+  src/http_security/loopback.cpp
+  src/http_security/nonce.cpp
+  src/http_security/origin_allowlist.cpp
+  src/http_security/rate_limit.cpp
+  src/http_security/security_headers.cpp
+  src/http_security/transport.cpp
+  src/store/db.cpp)
+target_include_directories(ostiarius_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(ostiarius_native_core PUBLIC Lapilli::core Lapilli::crypto lapilli::sqlite OpenSSL::Crypto)
+if(WIN32)
+  target_link_libraries(ostiarius_native_core PUBLIC iphlpapi ws2_32)
+endif()
+ostiarius_configure_target(ostiarius_native_core)
+
+add_executable(ostiarius-native src/tools/ostiarius_native_main.cpp)
+target_link_libraries(ostiarius-native PRIVATE ostiarius_native_core ostiarius_sqlite Lapilli::net)
+ostiarius_configure_target(ostiarius-native)
+
+if(OSTIARIUS_NATIVE_TESTS)
+  enable_testing()
+  function(ostiarius_add_test name)
+    add_executable(ostiarius_native_test_${name} tests/${name}_test.cpp)
+    target_link_libraries(ostiarius_native_test_${name} PRIVATE Lapilli::test_main ostiarius_native_core ${ARGN})
+    target_compile_definitions(ostiarius_native_test_${name} PRIVATE
+      OSTIARIUS_NATIVE_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+    ostiarius_configure_target(ostiarius_native_test_${name})
+    add_test(NAME ostiarius.native.${name} COMMAND ostiarius_native_test_${name})
+    set_tests_properties(ostiarius.native.${name} PROPERTIES TIMEOUT 120)
+  endfunction()
+  ostiarius_add_test(attestation)
+  ostiarius_add_test(stage1)
+  ostiarius_add_test(http_security)
+  ostiarius_add_test(config)
+  ostiarius_add_test(stage2)
+  # 指示付き初期化子で省いた optional メンバーは既定値 (nullopt) でよい。
+  if(NOT MSVC)
+    target_compile_options(ostiarius_native_test_stage2 PRIVATE -Wno-missing-field-initializers)
+  endif()
+  # 契約 (Augur、native/augur.contracts.json): 単体テストの全入力で違反ゼロ・全契約を観測。
+  add_test(NAME ostiarius.native.contracts COMMAND "${CMAKE_COMMAND}"
+    "-DLOG_DIR=${CMAKE_CURRENT_BINARY_DIR}/contract-logs"
+    "-DTESTS=$<TARGET_FILE:ostiarius_native_test_attestation>;$<TARGET_FILE:ostiarius_native_test_stage1>;$<TARGET_FILE:ostiarius_native_test_http_security>;$<TARGET_FILE:ostiarius_native_test_config>;$<TARGET_FILE:ostiarius_native_test_stage2>"
+    "-DCONTRACTS=C-1;C-2;C-3;C-4;C-5;C-6;C-7;C-10;C-11;C-15;C-16;C-17;C-18;C-19;C-20;C-22;C-23;C-24;C-27;C-28"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_contract_log.cmake")
+  set_tests_properties(ostiarius.native.contracts PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
+  add_test(NAME ostiarius.native.version COMMAND ostiarius-native version)
+  set_tests_properties(ostiarius.native.version PROPERTIES
+    PASS_REGULAR_EXPRESSION "\"sqlite\":\"3\\.53\\.4\"")
+endif()

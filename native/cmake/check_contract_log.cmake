@@ -1,0 +1,28 @@
+# ctest から `cmake -P` で呼ぶ: 単体テストを契約ログ付きで走らせ、違反・述語の例外が 1 件も無く、
+# 全契約が少なくとも 1 回観測されたことを確かめる (契約の注入が外れていないことの確認も兼ねる)。
+#   -DLOG_DIR=<dir> -DTESTS=<exe;exe;...> -DCONTRACTS=<C-1;C-2;...>
+file(REMOVE_RECURSE "${LOG_DIR}")
+foreach(test IN LISTS TESTS)
+  execute_process(COMMAND "${CMAKE_COMMAND}" -E env "VESTIGIUM_LOGS_DIR=${LOG_DIR}" "${test}"
+                  RESULT_VARIABLE result OUTPUT_QUIET ERROR_QUIET)
+  if(NOT result EQUAL 0)
+    message(FATAL_ERROR "${test} failed (${result})")
+  endif()
+endforeach()
+if(NOT EXISTS "${LOG_DIR}/contracts.jsonl")
+  message(FATAL_ERROR "no contract observation was written (contracts not injected?)")
+endif()
+file(STRINGS "${LOG_DIR}/contracts.jsonl" lines)
+foreach(line IN LISTS lines)
+  if(line MATCHES "\"msg\":\"contract (violated|predicate threw)\"")
+    message(FATAL_ERROR "contract failure: ${line}")
+  endif()
+endforeach()
+foreach(id IN LISTS CONTRACTS)
+  string(FIND "${lines}" "\"contract\":\"${id}\"" at)
+  if(at EQUAL -1)
+    message(FATAL_ERROR "contract ${id} was never observed")
+  endif()
+endforeach()
+list(LENGTH lines count)
+message(STATUS "${count} contract observations, no violation")

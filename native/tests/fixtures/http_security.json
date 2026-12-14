@@ -1,0 +1,1644 @@
+{
+  "loopback": [
+    {
+      "input": null,
+      "output": false
+    },
+    {
+      "input": "",
+      "output": false
+    },
+    {
+      "input": "127.0.0.1",
+      "output": true
+    },
+    {
+      "input": " 127.255.0.1 ",
+      "output": true
+    },
+    {
+      "input": "127.0.0.256",
+      "output": false
+    },
+    {
+      "input": "127.0.0",
+      "output": false
+    },
+    {
+      "input": "127.0.0.1.1",
+      "output": false
+    },
+    {
+      "input": "0127.0.0.1",
+      "output": false
+    },
+    {
+      "input": "127.00.000.1",
+      "output": true
+    },
+    {
+      "input": "::1",
+      "output": true
+    },
+    {
+      "input": "[::1]",
+      "output": true
+    },
+    {
+      "input": "[::1%lo0]",
+      "output": true
+    },
+    {
+      "input": "::1%eth0",
+      "output": true
+    },
+    {
+      "input": "::ffff:127.0.0.1",
+      "output": true
+    },
+    {
+      "input": "::FFFF:127.1.2.3",
+      "output": true
+    },
+    {
+      "input": "[::ffff:127.0.0.1]",
+      "output": true
+    },
+    {
+      "input": "::ffff:10.0.0.1",
+      "output": false
+    },
+    {
+      "input": "10.0.0.1",
+      "output": false
+    },
+    {
+      "input": "192.168.1.5",
+      "output": false
+    },
+    {
+      "input": "0:0:0:0:0:0:0:1",
+      "output": false
+    },
+    {
+      "input": "localhost",
+      "output": false
+    },
+    {
+      "input": "127.0.0.1 ",
+      "output": true
+    },
+    {
+      "input": " 127.0.0.1",
+      "output": true
+    },
+    {
+      "input": "１２７.0.0.1",
+      "output": false
+    },
+    {
+      "input": "127.0.0.-1",
+      "output": false
+    },
+    {
+      "input": "127.0.0.+1",
+      "output": false
+    },
+    {
+      "input": "127..0.1",
+      "output": false
+    }
+  ],
+  "hostAllowed": {
+    "names": [
+      "localhost",
+      "127.0.0.1",
+      "[::1]",
+      "192.168.1.5",
+      "kiosk.lan",
+      "école.lan"
+    ],
+    "port": 17590,
+    "additionalPorts": [
+      17643
+    ]
+  },
+  "hosts": [
+    {
+      "input": null,
+      "output": false
+    },
+    {
+      "input": "",
+      "output": false
+    },
+    {
+      "input": "localhost",
+      "output": true
+    },
+    {
+      "input": "LOCALHOST:17590",
+      "output": true
+    },
+    {
+      "input": "localhost:17591",
+      "output": false
+    },
+    {
+      "input": "localhost:17643",
+      "output": true
+    },
+    {
+      "input": "localhost:",
+      "output": false
+    },
+    {
+      "input": "localhost:017590",
+      "output": false
+    },
+    {
+      "input": " localhost ",
+      "output": true
+    },
+    {
+      "input": " localhost",
+      "output": true
+    },
+    {
+      "input": "\tlocalhost:17590\n",
+      "output": true
+    },
+    {
+      "input": "127.0.0.1:17590",
+      "output": true
+    },
+    {
+      "input": "[::1]",
+      "output": true
+    },
+    {
+      "input": "[::1]:17590",
+      "output": true
+    },
+    {
+      "input": "[::1]:x",
+      "output": false
+    },
+    {
+      "input": "[::1",
+      "output": false
+    },
+    {
+      "input": "::1",
+      "output": false
+    },
+    {
+      "input": "[]",
+      "output": false
+    },
+    {
+      "input": "[::1]]",
+      "output": false
+    },
+    {
+      "input": "192.168.1.5:17643",
+      "output": true
+    },
+    {
+      "input": "192.168.1.6",
+      "output": false
+    },
+    {
+      "input": "kiosk.lan",
+      "output": true
+    },
+    {
+      "input": "KIOSK.LAN:17590",
+      "output": true
+    },
+    {
+      "input": "kiosk.lan:80",
+      "output": false
+    },
+    {
+      "input": "evil.example",
+      "output": false
+    },
+    {
+      "input": "localhost.evil.example",
+      "output": false
+    },
+    {
+      "input": "local host",
+      "output": false
+    },
+    {
+      "input": "localhost:17590:1",
+      "output": false
+    },
+    {
+      "input": "ÉCOLE.lan",
+      "output": true
+    },
+    {
+      "input": "école.lan",
+      "output": true
+    },
+    {
+      "input": "École.lan:17590",
+      "output": true
+    },
+    {
+      "input": "localhost :17590",
+      "output": false
+    }
+  ],
+  "resolvedHosts": {
+    "names": [
+      "10.0.0.7",
+      "127.0.0.1",
+      "192.168.1.5",
+      "[::1]",
+      "kiosk.lan",
+      "localhost"
+    ],
+    "port": 17590,
+    "additionalPorts": [
+      17643
+    ]
+  },
+  "originAllowlist": [
+    "https://pwa.example",
+    "http://localhost:5173"
+  ],
+  "origins": [
+    {
+      "input": null,
+      "output": null
+    },
+    {
+      "input": "",
+      "output": null
+    },
+    {
+      "input": "*",
+      "output": null
+    },
+    {
+      "input": "null",
+      "output": null
+    },
+    {
+      "input": "https://pwa.example",
+      "output": "https://pwa.example"
+    },
+    {
+      "input": "https://pwa.example/",
+      "output": null
+    },
+    {
+      "input": "HTTPS://pwa.example",
+      "output": null
+    },
+    {
+      "input": "http://localhost:5173",
+      "output": "http://localhost:5173"
+    },
+    {
+      "input": "https://evil.example",
+      "output": null
+    }
+  ],
+  "originEntries": [
+    {
+      "entry": "https://pwa.example",
+      "output": true
+    },
+    {
+      "entry": "http://localhost:5173",
+      "output": true
+    },
+    {
+      "entry": "https://*.example",
+      "error": "CORS allowlist must not contain a wildcard"
+    },
+    {
+      "entry": "*",
+      "error": "CORS allowlist must not contain a wildcard"
+    },
+    {
+      "entry": "pwa.example",
+      "error": "CORS allowlist entry is not an origin: pwa.example"
+    },
+    {
+      "entry": "",
+      "error": "CORS allowlist entry is not an origin: "
+    },
+    {
+      "entry": "https://pwa.example/",
+      "error": "CORS allowlist entry must be a bare origin: https://pwa.example/"
+    },
+    {
+      "entry": "HTTPS://PWA.example",
+      "error": "CORS allowlist entry must be a bare origin: HTTPS://PWA.example"
+    },
+    {
+      "entry": "https://pwa.example:443",
+      "error": "CORS allowlist entry must be a bare origin: https://pwa.example:443"
+    },
+    {
+      "entry": "https://pwa.example:8443",
+      "output": true
+    },
+    {
+      "entry": "http://user@pwa.example",
+      "error": "CORS allowlist entry must be a bare origin: http://user@pwa.example"
+    },
+    {
+      "entry": "https://pwa.example?x",
+      "error": "CORS allowlist entry must be a bare origin: https://pwa.example?x"
+    },
+    {
+      "entry": "http://0x7f.1",
+      "error": "CORS allowlist entry must be a bare origin: http://0x7f.1"
+    },
+    {
+      "entry": "http://127.0.0.1",
+      "output": true
+    },
+    {
+      "entry": "http://[::1]",
+      "output": true
+    },
+    {
+      "entry": "http://[0:0::1]",
+      "error": "CORS allowlist entry must be a bare origin: http://[0:0::1]"
+    },
+    {
+      "entry": "mailto:x@example",
+      "error": "CORS allowlist entry must be a bare origin: mailto:x@example"
+    },
+    {
+      "entry": "file:///tmp",
+      "error": "CORS allowlist entry must be a bare origin: file:///tmp"
+    },
+    {
+      "entry": "https://",
+      "error": "CORS allowlist entry is not an origin: https://"
+    },
+    {
+      "entry": "http://pwa.example:99999",
+      "error": "CORS allowlist entry is not an origin: http://pwa.example:99999"
+    },
+    {
+      "entry": "null",
+      "error": "CORS allowlist entry is not an origin: null"
+    },
+    {
+      "entry": "https://pwa.example#f",
+      "error": "CORS allowlist entry must be a bare origin: https://pwa.example#f"
+    },
+    {
+      "entry": "ws://pwa.example",
+      "output": true
+    }
+  ],
+  "rateLimit": {
+    "policy": {
+      "limit": 3,
+      "windowMs": 10000
+    },
+    "steps": [
+      {
+        "key": "a",
+        "now": 1000,
+        "output": {
+          "allowed": true,
+          "retryAfterSec": 0
+        }
+      },
+      {
+        "key": "a",
+        "now": 1001,
+        "output": {
+          "allowed": true,
+          "retryAfterSec": 0
+        }
+      },
+      {
+        "key": "a",
+        "now": 2000,
+        "output": {
+          "allowed": true,
+          "retryAfterSec": 0
+        }
+      },
+      {
+        "key": "a",
+        "now": 2500,
+        "output": {
+          "allowed": false,
+          "retryAfterSec": 9
+        }
+      },
+      {
+        "key": "b",
+        "now": 2600,
+        "output": {
+          "allowed": true,
+          "retryAfterSec": 0
+        }
+      },
+      {
+        "key": "a",
+        "now": 9999,
+        "output": {
+          "allowed": false,
+          "retryAfterSec": 2
+        }
+      },
+      {
+        "key": "a",
+        "now": 10999,
+        "output": {
+          "allowed": false,
+          "retryAfterSec": 1
+        }
+      },
+      {
+        "key": "a",
+        "now": 11000,
+        "output": {
+          "allowed": true,
+          "retryAfterSec": 0
+        }
+      },
+      {
+        "key": "a",
+        "now": 11001,
+        "output": {
+          "allowed": true,
+          "retryAfterSec": 0
+        }
+      },
+      {
+        "key": "a",
+        "now": 500,
+        "output": {
+          "allowed": true,
+          "retryAfterSec": 0
+        }
+      },
+      {
+        "key": "a",
+        "now": 600,
+        "output": {
+          "allowed": true,
+          "retryAfterSec": 0
+        }
+      },
+      {
+        "key": "a",
+        "now": 700,
+        "output": {
+          "allowed": true,
+          "retryAfterSec": 0
+        }
+      },
+      {
+        "key": "a",
+        "now": 800,
+        "output": {
+          "allowed": false,
+          "retryAfterSec": 10
+        }
+      },
+      {
+        "key": "a",
+        "now": 10499,
+        "output": {
+          "allowed": false,
+          "retryAfterSec": 1
+        }
+      },
+      {
+        "key": "a",
+        "now": 10500,
+        "output": {
+          "allowed": true,
+          "retryAfterSec": 0
+        }
+      }
+    ]
+  },
+  "securityHeaders": {
+    "nonce": "AbC+/9==",
+    "output": [
+      [
+        "content-security-policy",
+        "default-src 'self'; script-src 'self' 'nonce-AbC+/9=='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: mediastream:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+      ],
+      [
+        "x-frame-options",
+        "DENY"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "referrer-policy",
+        "no-referrer"
+      ]
+    ]
+  },
+  "secureContextScript": "(() => {\n  if (window.isSecureContext) return;\n  document.querySelectorAll('[data-requires-secure-context]').forEach((element) => { element.hidden = true; });\n  document.querySelectorAll('[data-insecure-context-guidance]').forEach((element) => {\n    element.hidden = false;\n    element.textContent = \"この画面ではパスキーとカメラを使えません。会場 kiosk での顔認証、Cocoiru、または GLAB 経由のチェックインをご利用ください。\";\n  });\n})();",
+  "transports": [
+    {
+      "facts": {
+        "tls": false,
+        "forwarded": false,
+        "remoteAddress": null
+      },
+      "output": "insecure"
+    },
+    {
+      "facts": {
+        "tls": false,
+        "forwarded": false,
+        "remoteAddress": "127.0.0.1"
+      },
+      "output": "loopback"
+    },
+    {
+      "facts": {
+        "tls": false,
+        "forwarded": false,
+        "remoteAddress": "::1"
+      },
+      "output": "loopback"
+    },
+    {
+      "facts": {
+        "tls": false,
+        "forwarded": false,
+        "remoteAddress": "192.168.1.9"
+      },
+      "output": "insecure"
+    },
+    {
+      "facts": {
+        "tls": false,
+        "forwarded": false,
+        "remoteAddress": "::ffff:127.0.0.1"
+      },
+      "output": "loopback"
+    },
+    {
+      "facts": {
+        "tls": false,
+        "forwarded": true,
+        "remoteAddress": null
+      },
+      "output": "insecure"
+    },
+    {
+      "facts": {
+        "tls": false,
+        "forwarded": true,
+        "remoteAddress": "127.0.0.1"
+      },
+      "output": "insecure"
+    },
+    {
+      "facts": {
+        "tls": false,
+        "forwarded": true,
+        "remoteAddress": "::1"
+      },
+      "output": "insecure"
+    },
+    {
+      "facts": {
+        "tls": false,
+        "forwarded": true,
+        "remoteAddress": "192.168.1.9"
+      },
+      "output": "insecure"
+    },
+    {
+      "facts": {
+        "tls": false,
+        "forwarded": true,
+        "remoteAddress": "::ffff:127.0.0.1"
+      },
+      "output": "insecure"
+    },
+    {
+      "facts": {
+        "tls": true,
+        "forwarded": false,
+        "remoteAddress": null
+      },
+      "output": "tls"
+    },
+    {
+      "facts": {
+        "tls": true,
+        "forwarded": false,
+        "remoteAddress": "127.0.0.1"
+      },
+      "output": "tls"
+    },
+    {
+      "facts": {
+        "tls": true,
+        "forwarded": false,
+        "remoteAddress": "::1"
+      },
+      "output": "tls"
+    },
+    {
+      "facts": {
+        "tls": true,
+        "forwarded": false,
+        "remoteAddress": "192.168.1.9"
+      },
+      "output": "tls"
+    },
+    {
+      "facts": {
+        "tls": true,
+        "forwarded": false,
+        "remoteAddress": "::ffff:127.0.0.1"
+      },
+      "output": "tls"
+    },
+    {
+      "facts": {
+        "tls": true,
+        "forwarded": true,
+        "remoteAddress": null
+      },
+      "output": "tls"
+    },
+    {
+      "facts": {
+        "tls": true,
+        "forwarded": true,
+        "remoteAddress": "127.0.0.1"
+      },
+      "output": "tls"
+    },
+    {
+      "facts": {
+        "tls": true,
+        "forwarded": true,
+        "remoteAddress": "::1"
+      },
+      "output": "tls"
+    },
+    {
+      "facts": {
+        "tls": true,
+        "forwarded": true,
+        "remoteAddress": "192.168.1.9"
+      },
+      "output": "tls"
+    },
+    {
+      "facts": {
+        "tls": true,
+        "forwarded": true,
+        "remoteAddress": "::ffff:127.0.0.1"
+      },
+      "output": "tls"
+    }
+  ],
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/native/exchange",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/native/logout",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/native/exchange/",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/kiosk/proximity",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/kiosk/proximity/",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/kiosk/proximity/abc/begin",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/kiosk/proximity/abc/finish",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/kiosk/proximity//begin",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/kiosk/proximityx",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/identity/face/frame",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/kiosk/identity/face/frame",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/kiosk/mfa/s1/face/frame",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/kiosk/mfa//face/frame",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/kiosk/mfa/a/b/face/frame",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/identity/enroll",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/identity/enroll/start",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/identity/enrollment",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/identity/face-photo/x",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/identity/review",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/identity/staff/begin",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/identity/staff/finish",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/identity/admin/users",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/checkin/mobile-login",
+      "sensitive": true,
+      "nonce": true,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/checkin/session",
+      "sensitive": true,
+      "nonce": true,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/checkin/cocoiru",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/checkin/automatic",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/checkin/begin",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/checkin/finish",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/checkin/session/",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/identity/session",
+      "sensitive": false,
+      "nonce": true,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/kiosk/identity/session",
+      "sensitive": false,
+      "nonce": true,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/x/identity/session",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/lan/nonce",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/mfa/onsite/sessions",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/venue-registration/sessions",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/identity/passkey/begin",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/kiosk/identity/passkey/finish",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/kiosk/mfa/s1/passkey/begin",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/kiosk/mfa/s1/passkey/finish",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": true
+    },
+    {
+      "method": "POST",
+      "path": "/kiosk/mfa/s1/passkey/other",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/health",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/Checkin/session",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "POST",
+      "path": "/checkin/session\n",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/native/exchange",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/native/logout",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/native/exchange/",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/kiosk/proximity",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/kiosk/proximity/",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/kiosk/proximity/abc/begin",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/kiosk/proximity/abc/finish",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/kiosk/proximity//begin",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/kiosk/proximityx",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/identity/face/frame",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/kiosk/identity/face/frame",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/kiosk/mfa/s1/face/frame",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/kiosk/mfa//face/frame",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/kiosk/mfa/a/b/face/frame",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/identity/enroll",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/identity/enroll/start",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/identity/enrollment",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/identity/face-photo/x",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/identity/review",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/identity/staff/begin",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/identity/staff/finish",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/identity/admin/users",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/checkin/mobile-login",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/checkin/session",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/checkin/cocoiru",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/checkin/automatic",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/checkin/begin",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/checkin/finish",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/checkin/session/",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/identity/session",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/kiosk/identity/session",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/x/identity/session",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/lan/nonce",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/mfa/onsite/sessions",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/venue-registration/sessions",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/identity/passkey/begin",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/kiosk/identity/passkey/finish",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/kiosk/mfa/s1/passkey/begin",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/kiosk/mfa/s1/passkey/finish",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/kiosk/mfa/s1/passkey/other",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/Checkin/session",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "GET",
+      "path": "/checkin/session\n",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/api/auth/native/exchange",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/api/auth/native/logout",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/api/auth/native/exchange/",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/kiosk/proximity",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/kiosk/proximity/",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/kiosk/proximity/abc/begin",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/kiosk/proximity/abc/finish",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/kiosk/proximity//begin",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/kiosk/proximityx",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/identity/face/frame",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/kiosk/identity/face/frame",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/kiosk/mfa/s1/face/frame",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/kiosk/mfa//face/frame",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/kiosk/mfa/a/b/face/frame",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/identity/enroll",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/identity/enroll/start",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/identity/enrollment",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/identity/face-photo/x",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/identity/review",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/identity/staff/begin",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/identity/staff/finish",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/identity/admin/users",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/checkin/mobile-login",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/checkin/session",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/checkin/cocoiru",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/checkin/automatic",
+      "sensitive": true,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/checkin/begin",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/checkin/finish",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/checkin/session/",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/identity/session",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/kiosk/identity/session",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/x/identity/session",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/api/lan/nonce",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/api/mfa/onsite/sessions",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/api/venue-registration/sessions",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/identity/passkey/begin",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/kiosk/identity/passkey/finish",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/kiosk/mfa/s1/passkey/begin",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/kiosk/mfa/s1/passkey/finish",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/kiosk/mfa/s1/passkey/other",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/api/health",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/Checkin/session",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    },
+    {
+      "method": "post",
+      "path": "/checkin/session\n",
+      "sensitive": false,
+      "nonce": false,
+      "rateLimited": false
+    }
+  ]
+}
