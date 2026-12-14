@@ -7,7 +7,6 @@
 // 渡してこのテストを走らせ、`stage2-roundtrip.ts dump` で同じ JSON になることを CI で確かめる。
 #include <algorithm>
 #include <cstdint>
-#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 #include <regex>
@@ -15,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include "config/env.hpp"
 #include "face/backup.hpp"
 #include "face/local_key.hpp"
 #include "face/local_store.hpp"
@@ -393,12 +393,14 @@ LAPILLI_TEST("C++ reads the DB and key file Node wrote") {
 }
 
 LAPILLI_TEST("C++ writes the same scenario Node does") {
-    const char* out = std::getenv("OSTIARIUS_STAGE2_OUT");
-    const auto dir = out && *out ? fs::path(out) : fresh_dir("cpp");
-    if (out && *out) fs::remove_all(dir);
+    // 環境変数は config::process_env で読む (MSVC は std::getenv を C4996 で止める)。
+    const auto out = ostiarius::config::process_env()("OSTIARIUS_STAGE2_OUT");
+    const bool keep = out && !out->empty();
+    const auto dir = keep ? fs::path(std::u8string(out->begin(), out->end())) : fresh_dir("cpp");
+    if (keep) fs::remove_all(dir);
     write_scenario(dir);
     check_dump(dir, "cpp");
-    if (!(out && *out)) {
+    if (!keep) {
         std::error_code ignored;
         fs::remove_all(dir, ignored);
     }
