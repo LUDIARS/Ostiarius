@@ -8,12 +8,16 @@ C++ 移行と同じ流儀で進める前提で、Ostiarius 固有の論点を洗
 
 1. **Portus と Lorica は各サービスが必要に応じて使う。** Ostiarius では:
    - Lorica: 全ビルド単位に `lorica_harden_target` を掛ける (Lapilli 経由で取得。段0から適用済み)。
-   - Portus (`cpp/`, a3cf046 で確認): いまは使わない。Ostiarius に要る HTTPS の待受と `wss://` のクライアント
-     (`Sec-WebSocket-Protocol` 付き) を Portus は持たない (`ws/client.cpp` は wss を拒否、HTTP サーバーは平文のみ)。
-     HTTP は Lapilli `net` (Beast) に揃える。Portus に wss / TLS 待受が入れば、WebSocket は段5で見直す。
+   - Portus (`cpp/`): **HTTP / HTTPS の待受は Portus を使う** (2026-12-14 決定、下の 4)。`wss://` のクライアント
+     (`Sec-WebSocket-Protocol` 付き) は Portus に無い (`ws/client.cpp` は wss を拒否) ので、WebSocket は段5で決める。
 2. **UI は作らない。** Os (と Gn) は C++ 移行で UI を使わなかったので、UI の作り直し・UI 基盤の導入はしない。
    kiosk・モバイルチェックインの既存画面 (HTML とブラウザ JS) は手を入れずにファイルへ出して配信するだけにする (段4)。
 3. 移行作業はこの計画のまま続ける。
+4. **HTTPS の待受は Portus でカバーし、それを使う** (2026-12-14)。Portus に TLS の待受を足した
+   (LUDIARS/Portus#7: `TlsServerContext::from_pem` と `HttpServerOptions::tls`)。Ostiarius の HTTP サーバーは
+   Lapilli `net` ではなく Portus の `HttpServer` にする (段4)。
+5. **QR コードは自前で書く** (2026-12-14)。外部のエンコーダは取らない。PNG も自前 (無圧縮 deflate + CRC32 / Adler-32)。
+6. **arm64 (Raspberry Pi) は CI で保証しない** (2026-12-14)。CI は Windows (MSVC) と Linux (x64) のまま。
 
 ## 1. 結論
 
@@ -40,7 +44,7 @@ better-sqlite3 13.0.3 + tsx。
 | 顔データの正本 | `face/local-key.ts` `local-store.ts` `backup.ts` `revocation-sync.ts` `template-roster.ts` `matcher.ts` | AES-256-GCM、`fs` | OpenSSL EVP、Lapilli fs | 中 (鍵ファイル・封緘 blob の形を変えない) |
 | 顔の照合フロー | `face/verification-flow.ts` `sidecar-client.ts` `challenge.ts` `enrollment-session.ts` `staff-session.ts` `review-*.ts` | fetch (localhost sidecar) | `lapilli::http::fetch` (loopback 許可) | 中 |
 | HTTP の守り | `http-security/*` (host / origin 許可、nonce、rate limit、security headers、PNA、transport 判定) | Hono middleware | ルーター前段の関数 | 中 (挙動を弱めない) |
-| 経路 | `routes/*.ts` (40 余りの経路) | Hono、`hono/cookie` `hono/cors` `hono/body-limit` | 自前の薄いルーター (Discutere の `Router` 相当) | 中 (量) |
+| 経路 | `routes/*.ts` (40 余りの経路) | Hono、`hono/cookie` `hono/cors` `hono/body-limit` | Portus の表駆動 `Router` と `HttpServer` (§0-4) | 中 (量) |
 | 画面 | `routes/kiosk*.ts` `routes/mobile-checkin.ts` (HTML とブラウザ JS を TS 文字列で持つ) | — | UI は作らない (§0)。既存の HTML / JS をそのまま `native/web/` のファイルに出して配信するだけ | 低 |
 | QR | `routes/kiosk.ts` (SVG)、`mobile-checkin.ts` (PNG) | `qrcode` | **自前** (§4) | 低〜中 |
 | 外部 HTTP | `cernere-sync.ts` `cernere-service-token.ts` `cernere-attestation-submit.ts` `aedilis-register.ts` `attendance-delivery.ts` `face/aedilis-outbox.ts` `face/cernere-consent-client.ts` `onsite-mfa/cernere-submit.ts` `venue-registration/cernere-submit.ts` `vendor/cernere-composite/*` | fetch、multipart | `lapilli::http::fetch` (multipart あり) | 中 |
@@ -62,10 +66,19 @@ better-sqlite3 13.0.3 + tsx。
 | 足りないもの | Ostiarius での用途 | 方針 |
 |---|---|---|
 | **WebAuthn 検証** (CBOR デコーダ、COSE_Key → EVP_PKEY、authenticatorData、clientDataJSON) | `/checkin/*` `/identity/passkey/*` `/kiosk/mfa/:id/passkey/*` | `native/src/webauthn/` に自前で書く。対応アルゴリズムは Cernere の登録設定から **ES256 (-7)・RS256 (-257)・EdDSA (-8)** (`passkey-recovery-handler.ts` は -7/-257、他は simplewebauthn 既定の -8/-7/-257)。CBOR は上限つき (Lorica の budget) の最小実装。正解は Node 版の `test/webauthn-soft-authenticator.ts` で作った assertion と simplewebauthn の判定を fixture に固定する |
-| **HTTPS の待受** | `OSTIARIUS_TLS_MODE=required` の LAN HTTPS リスナー (`index.ts`) | Lapilli の `Server` は平文のみ。Lapilli に TLS 待受を足す (他サービスにも効く) のが本筋。急ぐなら Ostiarius 側で Beast の `ssl_stream` を持つ |
+| **HTTPS の待受** | `OSTIARIUS_TLS_MODE=required` の LAN HTTPS リスナー (`index.ts`) | **Portus に足した** (LUDIARS/Portus#7)。HTTP サーバーごと Portus の `HttpServer` を使う (§0-4)。取り込み方は下の「Portus の取り込み」 |
 | **WebSocket クライアント** | `vantan-user-client.ts` | Lapilli の follow-up に既にある項目。Beast websocket で Ostiarius 側に置き、動いてから Lapilli へ移す (Excubitor の決まり 3 と同じ) |
-| **QR エンコーダと PNG** | kiosk の SVG、Wi-Fi QR の PNG | QR 本体は Nayuki の QR-Code-generator (MIT、1 ファイル) を SHA-256 固定で取る案と自前案。PNG は無圧縮 deflate (stored block) + CRC32 / Adler-32 で足りる (zlib 不要) |
+| **QR エンコーダと PNG** | kiosk の SVG、Wi-Fi QR の PNG | **自前で書く** (§0-5)。`qrcode` (npm) と同じ版・誤り訂正レベル・マスクを選び、Node 版の出力 (SVG 文字列・PNG のバイト列) と突き合わせる。PNG は無圧縮 deflate (stored block) + CRC32 / Adler-32 (zlib 不要) |
 | **AES-256-GCM・Ed25519・X.509** | 顔データの封緘、attestation、TLS 証明書の検査 | Lapilli `crypto` は hash / HMAC / 乱数 / base64 だけ。OpenSSL EVP を Ostiarius 側で直接使う (段0の attestation と同じ) |
+
+### Portus の取り込み (段4で解く)
+
+- Portus は Lorica を `find_package(Lorica 0.1 CONFIG)` で探す (セットアップ済みのパッケージ前提、取得しない)。
+  Ostiarius は Lapilli 経由で Lorica を `add_subdirectory` しているので、どちらかに揃える。Actio は `PORTUS_SOURCE_DIR` で
+  Portus を `add_subdirectory` している (`actio/cpp/CMakeLists.txt`)。
+- Portus は独自の `portus::Json` を持つ。Lapilli の `lapilli::Json` (nlohmann、JS 互換の文字列化) との境目は
+  経路のハンドラで変換する。attestation など JSON の書式が契約になる部分は Lapilli 側のまま。
+- Portus の C++ は C++17 (ライブラリ本体は C++23 でビルド)。Ostiarius の C++20 から使えることを段4の最初に確かめる。
 
 ## 5. 変えない外部契約
 
@@ -90,19 +103,19 @@ Node 版は最終段まで消さない。各段は別 PR。Excubitor と同じ�
 | 1 純粋ロジック | 位置の宣言・会場登録 attestation・purpose guard、`http-security/*` の判定関数、`config`・`facility-id`・`facility-location`・`tls-config`・`lan-https-port` | 各 TS テストを ctest に移して緑、Augur 契約の対象関数を C++ 契約に置き直す | **一部済**: 位置の宣言・会場登録・purpose guard・施設 ID・会場位置 (`native/tests/stage1_test.cpp`、Node 版から作った 79 件と一致)。残りは `http-security/*`・`config`・`tls-config`・`lan-https-port` と Augur 契約 |
 | 2 DB と顔データの正本 | SQLite の 7 表、`face/local-key` `local-store` `backup` `revocation-sync` `template-roster` | **Node 版が作った DB と `face-keys.json` を C++ が読み、C++ が書いたものを Node 版が読める** (往復)。封緘 blob の互換 | 未着手 |
 | 3 WebAuthn | `native/src/webauthn/` (CBOR・COSE・assertion 検証)、challenge ストア | soft authenticator で作った成功・失敗の全パターン (rpIdHash 違い・origin 違い・UP/UV・counter 後退・署名改ざん・3 アルゴリズム) で simplewebauthn と同じ判定。fuzz の入口 | 未着手 |
-| 4 HTTP サーバーと経路 | ルーター・守り・全経路・画面の `native/web/` 化・QR | 経路ごとに Node 版と応答が一致 (ダンプ比較、時刻と乱数を除く)。`test/*.test.ts` の HTTP 観点を移す | 未着手 |
+| 4 HTTP サーバーと経路 | Portus の `HttpServer` (§0-4)、ルーター・守り・全経路・画面の `native/web/` 化・QR (自前) | 経路ごとに Node 版と応答が一致 (ダンプ比較、時刻と乱数を除く)。`test/*.test.ts` の HTTP 観点を移す | 未着手 |
 | 5 外部連携 | Cernere sync / service token / 同意 / MFA 送信 / composite upload、Aedilis 自己登録・outbox、face-sidecar クライアント、vantan WS | 偽サーバー相手の黒箱テスト、再試行・失敗時の縮退が Node 版と同じ | 未着手 |
-| 6 LAN と TLS | LAN HTTPS 待受、`lan-route` (UDP)、`lan-dns` (Cloudflare)、Cocoiru LAN 判定 | Windows と Linux の会場端末で LAN URL 検出が一致、TLS 必須時に平文へ落ちない | 未着手 |
+| 6 LAN と TLS | LAN HTTPS 待受 (Portus の `tls`)、`lan-route` (UDP)、`lan-dns` (Cloudflare)、Cocoiru LAN 判定 | Windows と Linux の会場端末で LAN URL 検出が一致、TLS 必須時に平文へ落ちない | 未着手 |
 | 7 切り替え | catalog の `ostiarius` を C++ の実行ファイルへ (`runtime` / `command`)、会場で並走 | 会場 1 か所で 1 週間エラーなし、Aedilis / Cernere 側の検証失敗ゼロ | 未着手 |
 | 8 Node 版の退役 | `server/` の撤去 (ACME CLI と face-sidecar 起動スクリプトは残す)、`package.json` の整理 | — | 未着手 |
 
 ## 7. 判断が要ること
 
-1. **段の順番と範囲** (§6) でよいか。特に ACME CLI を Node に残す判断 (§3)。
-2. **HTTPS 待受を Lapilli に足すか** (他リポにも影響、Lapilli 側の PR) / Ostiarius 側に持つか。
-3. **QR エンコーダ**: 外部 1 ファイル (Nayuki、MIT) を固定で取るか、自前で書くか。
-4. **会場端末の OS**: Windows (kiosk PC) と Raspberry Pi (Linux arm64) の両方を CI で保証するか。arm64 は今の CI に無い。
-5. **切り替え時の catalog**: `runtime: node` → 実行ファイル起動の書き方は Excubitor 側の対応 (段4以降) と揃える必要がある。
+決まったもの (§0): 段の順番と範囲 (この計画のまま)、HTTPS の待受 (Portus)、QR (自前)、arm64 の CI (保証しない)。
+
+1. **ACME CLI を Node に残す判断** (§3)。
+2. **切り替え時の catalog**: `runtime: node` → 実行ファイル起動の書き方は Excubitor 側の対応 (段4以降) と揃える必要がある。
+3. **Cernere への `wss://` (段5)**: Portus の WebSocket クライアントに wss を足すか、Lapilli / Ostiarius 側に持つか。
 
 ## 8. 運用の決まり (Excubitor と同じ)
 
