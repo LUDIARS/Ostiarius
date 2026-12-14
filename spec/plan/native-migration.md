@@ -80,6 +80,17 @@ better-sqlite3 13.0.3 + tsx。
   経路のハンドラで変換する。attestation など JSON の書式が契約になる部分は Lapilli 側のまま。
 - Portus の C++ は C++17 (ライブラリ本体は C++23 でビルド)。Ostiarius の C++20 から使えることを段4の最初に確かめる。
 
+### 段1で決めた Node 版との差 (許可・拒否の結果は変えない)
+
+- Host ヘッダは Node (node:http) と同じく 1 バイト = 1 文字 (latin1) として読む。名前の小文字化は
+  `toLowerCase` のうち latin1 に落ちる文字 (ASCII・À–Þ・Ÿ・ẞ・K (U+212A)・Å (U+212B)) だけを再現する。
+  許可する名前と一致しうるのはそれだけなので、許可・拒否は Node 版と同じ。
+- URL の解析は Lapilli の WHATWG サブセット (`lapilli::url`)。非 ASCII のホスト名 (IDNA) は punycode に
+  変換せず不正として扱う。`CERNERE_*_URL`・`OSTIARIUS_PWA_ORIGIN`・CORS 許可リストに国際化ドメインを
+  書くと、Node 版は起動し C++ 版は設定エラーで止まる (安全側)。
+- 数値の設定 (`OSTIARIUS_PORT` など) は Node 版と同じく `Number(text)` の結果 (NaN もありうる) を持ち、
+  検査は使う側に任せる。`requireEnv` の失敗は `MissingEnvError` (main が文言を出して終了コード 1)。
+
 ## 5. 変えない外部契約
 
 - HTTP: 経路・メソッド・JSON の形とキー順・状態コード・Cookie 名と属性・security headers・CORS。
@@ -100,7 +111,7 @@ Node 版は最終段まで消さない。各段は別 PR。Excubitor と同じ�
 | 段 | 中身 | 完了条件 | 状態 |
 |---|---|---|---|
 | 0 土台と物差し | `native/` (CMake・C++20・Lapilli `f4aa7d5`・OpenSSL・SQLite 3.53.4)、`ostiarius-native version`、attestation の署名・検証、fixture 生成 `scripts/native/make-fixtures.ts`、CI `native.yml` | Linux でビルド・ctest 緑、Node 版と token が一致 | **済 (この PR)**。Linux (GCC 13・OpenSSL 3.0.13) で確認。Windows は CI で確認する |
-| 1 純粋ロジック | 位置の宣言・会場登録 attestation・purpose guard、`http-security/*` の判定関数、`config`・`facility-id`・`facility-location`・`tls-config`・`lan-https-port` | 各 TS テストを ctest に移して緑、Augur 契約の対象関数を C++ 契約に置き直す | **一部済**: 位置の宣言・会場登録・purpose guard・施設 ID・会場位置 (`native/tests/stage1_test.cpp`、Node 版から作った 79 件と一致)。残りは `http-security/*`・`config`・`tls-config`・`lan-https-port` と Augur 契約 |
+| 1 純粋ロジック | 位置の宣言・会場登録 attestation・purpose guard、`http-security/*` の判定関数、`config`・`facility-id`・`facility-location`・`tls-config`・`lan-https-port` | 各 TS テストを ctest に移して緑、Augur 契約の対象関数を C++ 契約に置き直す | **判定関数は済**: 位置の宣言・会場登録・purpose guard・施設 ID・会場位置 (`stage1_test`、79 件)、`http-security/*` の判定 (Host / Origin 許可リスト・レート制限・nonce・防御ヘッダ・転送路・経路表、`http_security_test`、261 件)、`config`・`tls-config`・`lan-https-port` (`config_test`、68 件)。いずれも Node 版の関数から作った答えと一致。middleware としての組み込みは段4 (Portus)。残りは Augur 契約 |
 | 2 DB と顔データの正本 | SQLite の 7 表、`face/local-key` `local-store` `backup` `revocation-sync` `template-roster` | **Node 版が作った DB と `face-keys.json` を C++ が読み、C++ が書いたものを Node 版が読める** (往復)。封緘 blob の互換 | 未着手 |
 | 3 WebAuthn | `native/src/webauthn/` (CBOR・COSE・assertion 検証)、challenge ストア | soft authenticator で作った成功・失敗の全パターン (rpIdHash 違い・origin 違い・UP/UV・counter 後退・署名改ざん・3 アルゴリズム) で simplewebauthn と同じ判定。fuzz の入口 | 未着手 |
 | 4 HTTP サーバーと経路 | Portus の `HttpServer` (§0-4)、ルーター・守り・全経路・画面の `native/web/` 化・QR (自前) | 経路ごとに Node 版と応答が一致 (ダンプ比較、時刻と乱数を除く)。`test/*.test.ts` の HTTP 観点を移す | 未着手 |

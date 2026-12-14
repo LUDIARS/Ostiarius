@@ -7,7 +7,8 @@ Ostiarius の Node 版 (`server/`) を C++ へ移すためのツリー。調査�
 | 物 | 段 | 中身 |
 |---|---|---|
 | `ostiarius_native_core` | 段0 | attestation の署名・検証 (`base64url(JSON) + "." + base64url(Ed25519)`、CONTRACTS §1) |
-| `ostiarius_native_core` (`attestation/` `config/`) | 段1 | 位置の宣言・会場登録 attestation・purpose guard、`OSTIARIUS_FACILITY_ID`・会場位置の設定 |
+| `ostiarius_native_core` (`attestation/` `config/`) | 段1 | 位置の宣言・会場登録 attestation・purpose guard、設定の読み込み (`config`・TLS・LAN HTTPS port・施設 ID・会場位置) |
+| `ostiarius_native_core` (`http_security/`) | 段1 | Host / Origin 許可リスト・レート制限・要求 nonce・防御ヘッダ・転送路の分類・LAN 経路表 (middleware への組み込みは段4) |
 | `ostiarius-native` | 段0 | `version` (OpenSSL・SQLite・Ed25519 の動作確認を JSON で出す) |
 
 ## 依存

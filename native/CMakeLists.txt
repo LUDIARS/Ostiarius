@@ -3,7 +3,8 @@
 #
 # Targets:
 #   ostiarius_native_core   attestation (Ed25519 の compact 署名。CONTRACTS §1 と同形式)・位置の宣言・
-#                           会場登録・purpose guard (段0・段1)、施設 ID・会場位置の設定 (段1)
+#                           会場登録・purpose guard (段0・段1)、設定 (config・TLS・施設 ID・会場位置、段1)、
+#                           HTTP の防御判定 (Host / Origin 許可リスト・レート制限・nonce・防御ヘッダ・転送路・経路表、段1)
 #   ostiarius-native        `version` (OpenSSL・SQLite・Lapilli の動作確認)
 #   ostiarius_native_test_* 単体テスト (ctest)
 cmake_minimum_required(VERSION 3.24)
@@ -39,9 +40,22 @@ add_library(ostiarius_native_core STATIC
   src/attestation/venue_registration.cpp
   src/config/env.cpp
   src/config/facility_id.cpp
-  src/config/facility_location.cpp)
+  src/config/facility_location.cpp
+  src/config/config.cpp
+  src/config/tls_config.cpp
+  src/http_security/host_allowlist.cpp
+  src/http_security/lan_routes.cpp
+  src/http_security/loopback.cpp
+  src/http_security/nonce.cpp
+  src/http_security/origin_allowlist.cpp
+  src/http_security/rate_limit.cpp
+  src/http_security/security_headers.cpp
+  src/http_security/transport.cpp)
 target_include_directories(ostiarius_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(ostiarius_native_core PUBLIC Lapilli::core Lapilli::crypto OpenSSL::Crypto)
+if(WIN32)
+  target_link_libraries(ostiarius_native_core PUBLIC iphlpapi ws2_32)
+endif()
 ostiarius_configure_target(ostiarius_native_core)
 
 add_executable(ostiarius-native src/tools/ostiarius_native_main.cpp)
@@ -61,6 +75,8 @@ if(OSTIARIUS_NATIVE_TESTS)
   endfunction()
   ostiarius_add_test(attestation)
   ostiarius_add_test(stage1)
+  ostiarius_add_test(http_security)
+  ostiarius_add_test(config)
   add_test(NAME ostiarius.native.version COMMAND ostiarius-native version)
   set_tests_properties(ostiarius.native.version PROPERTIES
     PASS_REGULAR_EXPRESSION "\"sqlite\":\"3\\.53\\.4\"")
