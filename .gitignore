@@ -21,3 +21,4 @@ __pycache__/
 
 # C++ (native/) のビルド出力
 /build-native/
+/native/logs/
