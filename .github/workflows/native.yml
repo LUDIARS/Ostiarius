@@ -45,7 +45,12 @@ jobs:
         with:
           submodules: true
       - name: Toolchain
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libssl-dev ninja-build
+        # ランナーに入っている packages.microsoft.com の apt ソースは使わない。そこが 403 を返すと
+        # apt-get update ごと失敗するので外してから更新する。
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libssl-dev ninja-build
       - name: Configure
         run: cmake -S native -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build
