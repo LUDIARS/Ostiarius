@@ -17,6 +17,7 @@
     "src/http_security/security_headers.cpp",
     "src/http_security/transport.cpp",
     "src/kiosk/authorization.cpp",
+    "src/net/lan_route.cpp",
     "src/onsite_mfa/completion.cpp",
     "src/onsite_mfa/session_store.cpp",
     "src/venue_registration/issue.cpp"

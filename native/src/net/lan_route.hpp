@@ -31,6 +31,9 @@ struct LanBaseUrlOptions {
     http_security::Clock now = http_security::system_now_ms;
 };
 
+/** 端末のブラウザに見せる URL。決められなければ nullopt。 */
+std::optional<std::string> detect_lan_base_url(const LanBaseUrlOptions& options);
+
 /** `/api/health` は定期的に叩かれるので、検出結果を 60 秒 cache する。複数スレッドから呼んでよい。 */
 class LanBaseUrlResolver {
 public:

@@ -15,6 +15,7 @@
 #include "http_security/host_allowlist.hpp"
 #include "http_security/security_headers.hpp"
 #include "http_security/venue_lan.hpp"
+#include "lan_dns/cloudflare.hpp"
 #include "lapilli/text.hpp"
 #include "net/lan_route.hpp"
 #include "routes/automatic_checkin_routes.hpp"
@@ -42,6 +43,7 @@ constexpr std::chrono::seconds kAttendanceRetryInterval{30};
 constexpr std::chrono::seconds kConsentRetryInterval{60};
 constexpr std::chrono::seconds kEnrollmentSweepInterval{60};
 constexpr std::chrono::hours kBackupInterval{24};
+constexpr std::int64_t kBackupGenerations = 7;
 constexpr std::chrono::milliseconds kRegistrationRetryDelay{5'000};
 constexpr const char* kFaceModelId = "insightface/glintr100@1";
 constexpr int kDrainTimeoutMs = 10'000;
@@ -56,13 +58,6 @@ std::int64_t listen_port(double port) {
 }
 
 std::int64_t to_ttl_ms(double value) { return value > 0 ? static_cast<std::int64_t>(value) : 0; }
-
-/** 設定してあれば LAN DNS の更新を先に済ませるのが Node 版の起動手順。C++ 版はまだ持たないので、黙って古い経路を案内しない。 */
-void require_lan_dns_off(const config::Env& env) {
-    if (env("OSTIARIUS_LAN_DNS_MODE").value_or("off") != "off") {
-        throw std::runtime_error("OSTIARIUS_LAN_DNS_MODE は C++ 版では未対応です (移行の段6)");
-    }
-}
 
 checkin::PasskeyCheckinDeps passkey_deps(const config::OstiariusConfig& config, store::Store& db, http_security::ChallengeStore& challenges,
                                          const attestation::GatewayKey& key, checkin::AttendanceSender send) {
@@ -104,6 +99,8 @@ Service::Service(config::OstiariusConfig config, const config::Env& env, LogLine
       log_(std::move(log)),
       automatic_attendance_(checkin::automatic_attendance_config(env, config_.tls.enabled)),
       lan_https_port_(config::resolve_lan_https_port(env("OSTIARIUS_LAN_HTTPS_PORT"), config_.port, config_.tls.enabled)),
+      startup_lan_dns_(lan_dns::update_at_startup(
+          env, [](const std::string& url, const portus::FetchRequest& request) { return portus::fetch(url, request); }, net::network_interfaces())),
       cocoiru_config_(cocoiru::native_config(env, config_.tls.enabled)),
       fetch_(make_fetch(turn_, cancel_)),
       db_(store::Store::open(config_.dbPath)),
@@ -126,7 +123,6 @@ Service::Service(config::OstiariusConfig config, const config::Env& env, LogLine
       face_flow_(db_, identity_sessions_, sidecar_, [this] { return face::build_face_roster(db_, face_keys_, kFaceModelId, db_.now()); },
                  face_options(config_)),
       service_token_(service_token(config_, fetch_, turn_)) {
-    require_lan_dns_off(env);
     if (key_.source == attestation::KeySource::generated) {
         log_("[ostiarius] 新規 Ed25519 鍵を生成して保存: " + config_.keyPath.string());
     }
@@ -196,7 +192,7 @@ void Service::add_status_routes() {
                          {"outbox", db_.count_outbox()},
                          {"methods", std::move(methods)},
                          {"lanTransport", config_.tls.enabled ? "https" : "http"},
-                         {"startupLanDns", "off"},
+                         {"startupLanDns", startup_lan_dns_},
                          {"secureContextMethods", http_security::kSecureContextMethods}};
         // 位置の宣言 (GLAB が probe で受け取り GPS チェックインへ中継する)。未設定の会場は省く。
         if (const auto statement = issue_location()) body["locationStatement"] = *statement;
@@ -305,7 +301,7 @@ void Service::start_backup() {
     const auto backup = [this] {
         try {
             auto snapshot = store::Store::open(config_.dbPath);
-            face::run_face_backup(snapshot, {config_.backupDir, config_.dataDir}, snapshot.now());
+            face::run_face_backup(snapshot, {config_.backupDir, config_.dataDir, kBackupGenerations, log_}, snapshot.now());
         } catch (const std::exception& error) {
             // 媒体が外れているときなど。次の日にまた試す。
             log_(std::string("[ostiarius] バックアップに失敗: ") + error.what());

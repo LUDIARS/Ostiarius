@@ -43,6 +43,12 @@ function(ostiarius_configure_target target)
 endfunction()
 
 add_library(ostiarius_native_core STATIC
+  src/acme/cli.cpp
+  src/acme/client.cpp
+  src/acme/cloudflare_txt.cpp
+  src/acme/excubitor_token.cpp
+  src/acme/keys.cpp
+  src/acme/order.cpp
   src/attestation/attestation.cpp
   src/attestation/key_store.cpp
   src/attestation/location_statement.cpp
@@ -91,6 +97,9 @@ add_library(ostiarius_native_core STATIC
   src/http_security/venue_lan.cpp
   src/kiosk/authorization.cpp
   src/kiosk/identity_sessions.cpp
+  src/lan_dns/cloudflare.cpp
+  src/lan_dns/config.cpp
+  src/net/dns_client.cpp
   src/net/interfaces.cpp
   src/net/lan_route.cpp
   src/onsite_mfa/completion.cpp
@@ -162,6 +171,10 @@ if(OSTIARIUS_NATIVE_TESTS)
     add_test(NAME ostiarius.native.${name} COMMAND ostiarius_native_test_${name})
     set_tests_properties(ostiarius.native.${name} PROPERTIES TIMEOUT 120)
   endfunction()
+  # scripts/native/acme-parity が Node 版と並べて動かす。
+  add_executable(ostiarius_native_acme_probe tests/acme_probe.cpp)
+  target_link_libraries(ostiarius_native_acme_probe PRIVATE ostiarius_native_core)
+  ostiarius_configure_target(ostiarius_native_acme_probe)
   ostiarius_add_test(attestation)
   ostiarius_add_test(stage1)
   ostiarius_add_test(http_security)
@@ -171,6 +184,7 @@ if(OSTIARIUS_NATIVE_TESTS)
   ostiarius_add_test(qr)
   ostiarius_add_test(server)
   ostiarius_add_test(identity)
+  ostiarius_add_test(stage6)
   ostiarius_add_test(webauthn_fuzz_smoke)
   target_sources(ostiarius_native_test_webauthn_fuzz_smoke PRIVATE fuzz/webauthn_fuzz.cpp)
   # 指示付き初期化子で省いた optional メンバーは既定値 (nullopt) でよい。
@@ -180,8 +194,8 @@ if(OSTIARIUS_NATIVE_TESTS)
   # 契約 (Augur、native/augur.contracts.json): 単体テストの全入力で違反ゼロ・全契約を観測。
   add_test(NAME ostiarius.native.contracts COMMAND "${CMAKE_COMMAND}"
     "-DLOG_DIR=${CMAKE_CURRENT_BINARY_DIR}/contract-logs"
-    "-DTESTS=$<TARGET_FILE:ostiarius_native_test_attestation>;$<TARGET_FILE:ostiarius_native_test_stage1>;$<TARGET_FILE:ostiarius_native_test_http_security>;$<TARGET_FILE:ostiarius_native_test_config>;$<TARGET_FILE:ostiarius_native_test_stage2>;$<TARGET_FILE:ostiarius_native_test_server>;$<TARGET_FILE:ostiarius_native_test_identity>"
-    "-DCONTRACTS=C-1;C-2;C-3;C-4;C-5;C-6;C-7;C-9;C-10;C-11;C-12;C-13;C-14;C-15;C-16;C-17;C-18;C-19;C-20;C-21;C-22;C-23;C-24;C-25;C-26;C-27;C-28"
+    "-DTESTS=$<TARGET_FILE:ostiarius_native_test_attestation>;$<TARGET_FILE:ostiarius_native_test_stage1>;$<TARGET_FILE:ostiarius_native_test_http_security>;$<TARGET_FILE:ostiarius_native_test_config>;$<TARGET_FILE:ostiarius_native_test_stage2>;$<TARGET_FILE:ostiarius_native_test_server>;$<TARGET_FILE:ostiarius_native_test_identity>;$<TARGET_FILE:ostiarius_native_test_stage6>"
+    "-DCONTRACTS=C-1;C-2;C-3;C-4;C-5;C-6;C-7;C-8;C-9;C-10;C-11;C-12;C-13;C-14;C-15;C-16;C-17;C-18;C-19;C-20;C-21;C-22;C-23;C-24;C-25;C-26;C-27;C-28"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_contract_log.cmake")
   set_tests_properties(ostiarius.native.contracts PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
   add_test(NAME ostiarius.native.version COMMAND ostiarius-native version)

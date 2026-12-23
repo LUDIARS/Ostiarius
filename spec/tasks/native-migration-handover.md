@@ -1,6 +1,6 @@
-# Ostiarius の C++ 移行 — 引き継ぎ書 (段6から)
+# Ostiarius の C++ 移行 — 引き継ぎ書 (段7から)
 
-作成: 2026-12-15、更新: 2026-12-24 (段5まで)。計画の正本は [`../plan/native-migration.md`](../plan/native-migration.md)。
+作成: 2026-12-15、更新: 2026-12-24 (段6まで)。計画の正本は [`../plan/native-migration.md`](../plan/native-migration.md)。
 この文書はその計画を進めるための現状と手順・注意点だけを書く。計画と食い違ったら計画を直す。
 
 ## 1. いまの状態
@@ -15,12 +15,14 @@
 | 4b 顔照合・職員・登録・審査・写真 | 済 | `claude/native-stage4b-identity` の PR |
 | 4c 現地確認 MFA・会場登録・Cocoiru・自動出席 | 済 | 同上 |
 | 5 外部連携の残り (学生プロフィールの WS・自己登録・バックアップ) | 済 | `claude/native-stage5-external` の PR |
-| 6〜8 | 未着手 | 計画 §6 |
+| 6 LAN DNS・ACME CLI + 契約 C-8 | 済 | `claude/native-stage6-lan-tls` の PR |
+| 7〜8 | 未着手 | 計画 §6 |
 
 - 旧ブランチ `claude/wonderful-lovelace-yebkhm` はマージ済み。触らない。
 - 他リポジトリ: LUDIARS/Portus#7 (TLS の待受 = HTTPS / wss のサーバ側) は Portus の main に入った (`39e23a1`)、Portus#10 (接続を受けた側のアドレス) も入った (`47a523a`)。
-- CI (`.github/workflows/native.yml`): windows (MSVC) と linux (GCC・Ninja) でビルドと ctest 12 件、
-  Node 版と C++ 版を並べた比較 (`scripts/native/parity/`。Windows は LAN の端末役・会場の口の役が要る手順を飛ばす)。linux では加えて
+- CI (`.github/workflows/native.yml`): windows (MSVC) と linux (GCC・Ninja) でビルドと ctest 13 件、
+  Node 版と C++ 版を並べた比較 (`scripts/native/parity/`。Windows は LAN の端末役・会場の口の役が要る手順を飛ばす)。どちらでも ACME の CLI と LAN DNS の
+  比較 (`scripts/native/acme-parity/`。外へは出ない) を走らせる。linux では加えて
   「C++ が書いた DB を Node が読む」往復、段3・4の fixture の Node 版への掛け直し、乱数の入力での比較を走らせる。
 
 ## 2. 利用者の決定 (計画 §0。蒸し返さない)
@@ -43,7 +45,7 @@
 git submodule update --init lib/lapilli
 LANG=C.UTF-8 LC_ALL=C.UTF-8 cmake -S native -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-native --parallel 3
-ctest --test-dir build-native --output-on-failure      # 12 件
+ctest --test-dir build-native --output-on-failure      # 13 件
 npm ci && npm run typecheck && npx vitest run            # Node 版 (304 件)
 ```
 
@@ -62,23 +64,33 @@ npm ci && npm run typecheck && npx vitest run            # Node 版 (304 件)
 - **Augur 契約**: `native/augur.contracts.json` に登録し、述語ヘッダ `native/src/contracts/<symbol>.hpp`
   (`augur::predicates(pre, post)` / `post_only`。戻り値 void の関数の post は引数だけを受ける)。本体は
   `augur inject apply --project native --rule contract-wrap` で包む (手で書かない)。ctest `contracts` に test バイナリと契約 ID を足す。
-  未移植は C-8 (段6) だけ。
+  28 件すべて移した。
   - Augur はこのリポジトリに無い。`LUDIARS/augur` を clone し、その中で `git submodule update --init lib/lapilli && npm ci`、
     `node <augur>/bin/augur.mjs ...` で使う。ランタイム `native/src/contracts/contract_runtime.hpp` は写しなので手で直さず
     `augur contracts runtime sync --project native`。
 - 計画書 §6 の表の「状態」と、§4 の「段Nで決めた Node 版との差」を段ごとに更新する。`native/README.md` の表も。
 - 各段は別 PR。PR 本文に段の中身・確認したこと・判断事項を書く。リポジトリのマージはスカッシュ。
 
-## 5. 段6 でやること
+## 5. 直すとき・足すときの場所
 
-- 経路を足す場所: `native/src/routes/*_routes.{hpp,cpp}` に `add_…_routes(router, deps)` を書き、`server/service.cpp` の
+- 経路: `native/src/routes/*_routes.{hpp,cpp}` に `add_…_routes(router, deps)` を書き、`server/service.cpp` の
   `add_routes` から呼ぶ。部品の寿命は `Service` が持つ。ハンドラは実行権を持って呼ばれるので、状態に mutex は要らない。
 - 外部への HTTP は注入された `server::Fetch` を使う (待つ間だけ実行権を手放す)。外部を待ったあとは、セッションがまだ有効かを
   Node 版と同じ場所で見直す。定期処理は `server/periodic` (前の回が終わるまで次を始めない)。
 - 並走の手順は `scripts/native/parity/scenarios-*.ts` に足す。手順は片側ずつの関数で、どちらの側かを見ない。
   乱数・時刻・port は `normalize.ts` が目印に置き換える。`lan(n)` は LAN の n 台目の端末。1 台あたり毎分 30 回で 429 になる。
 - 手元で全部の手順を走らせるには、LAN の端末役と会場の口の役を作る (`native.yml` の "Same answers as the Node server" と同じ)。
-- 段6: `lan-dns` (Cloudflare)、ACME CLI、契約 C-8。
+- ACME と LAN DNS の手順は `scripts/native/acme-parity/scenarios.ts`。答えの差し替えは経路ごと、待ち時間は実際には待たずに記録する。
+
+## 5b. 段7 (切り替え) の前に要ること
+
+どれも利用者の指示があるまで始めない。
+
+- catalog の `ostiarius` を C++ の実行ファイルにする形式を決める (Excubitor に常駐の実行ファイル用の書き方がまだ無い。§2-7)。
+- 環境変数・DB・鍵ファイル・バックアップの置き場は Node 版と同じものをそのまま使う (足す設定は無い)。実行ファイルは OpenSSL 3 の
+  ライブラリと一緒に置く。証明書の更新を `npm run tls:renew` で回しているなら `ostiarius-native tls renew` に替える。
+- まだ確かめていないこと: 会場の Windows 機での起動と LAN URL の検出、本物の Cernere・Aedilis・Excubitor・Cloudflare・Let's Encrypt・
+  face-sidecar との通し、長時間の稼働。Windows の CI は LAN の端末役・会場の口の役が要る手順を飛ばしている。
 
 ## 6. これまでに踏んだ落とし穴
 

@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
 
@@ -23,6 +24,8 @@ struct FaceBackupOptions {
     std::filesystem::path dataDir;
     /** 残す世代数 (既定 7)。 */
     std::int64_t generations = 7;
+    /** 運用者向けの 1 行を書く。無ければ標準エラーへ。 */
+    std::function<void(const std::string& line)> log;
 };
 
 struct FaceBackupResult {

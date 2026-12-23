@@ -1,7 +1,6 @@
 #include "attestation/key_store.hpp"
 
-#include <system_error>
-
+#include "config/private_file.hpp"
 #include "lapilli/fs.hpp"
 #include "lapilli/text.hpp"
 
@@ -14,15 +13,6 @@ constexpr std::size_t kMaxKeyFileBytes = 16 * 1024;
 GatewayKeyPair pair_of(GatewayKey key, KeySource source) {
     std::string pem = key.public_key_pem();
     return {std::move(key), std::move(pem), source};
-}
-
-/** 所有者だけが読める形で書く (Windows では属性がほぼ効かない。Node 版と同じ best-effort)。 */
-void write_private_file(const std::filesystem::path& path, std::string_view text) {
-    using std::filesystem::perms;
-    lapilli::fs::write_file(path, {});
-    std::error_code ignored;
-    std::filesystem::permissions(path, perms::owner_read | perms::owner_write, ignored);
-    lapilli::fs::write_file(path, text);
 }
 
 } // namespace
@@ -43,7 +33,7 @@ GatewayKeyPair load_or_create_key_pair(std::string_view private_key_pem, const s
         return pair_of(GatewayKey::from_private_pem(lapilli::fs::read_file_or_throw(key_path, kMaxKeyFileBytes)), KeySource::file);
     }
     auto key = GatewayKey::generate();
-    write_private_file(key_path, key.private_key_pem());
+    config::write_private_file(key_path, key.private_key_pem());
     return pair_of(std::move(key), KeySource::generated);
 }
 
