@@ -123,6 +123,8 @@ export class Side {
     this.lanHttpsPort = await freePort();
     const db = openDb(join(this.dataDir, 'ostiarius.db'));
     this.world.seed(db, this.dataDir);
+    // passkey の一覧は synced_at の新しい順。同じ ms に入れた行の並びは決まらないので、1 ms ずつずらす。
+    db.exec('UPDATE credentials SET synced_at = synced_at + rowid');
     db.close();
     const fill = (value: string) => value.replaceAll('{port}', String(this.port)).replaceAll('{lanHttpsPort}', String(this.lanHttpsPort))
       .replaceAll('{upstream}', `http://127.0.0.1:${this.upstream.port}`).replaceAll('{data}', this.dataDir);
@@ -271,7 +273,8 @@ export interface Scenario {
 /** 片方だけにある行 (- が Node 版、+ が C++ 版)。 */
 function lineDifference(expected = '', actual = ''): string {
   const [left, right] = [expected.split('\n'), actual.split('\n')];
-  return [...left.filter((line) => !right.includes(line)).map((line) => `- ${line}`), ...right.filter((line) => !left.includes(line)).map((line) => `+ ${line}`)].join('\n');
+  const lines = [...left.filter((line) => !right.includes(line)).map((line) => `- ${line}`), ...right.filter((line) => !left.includes(line)).map((line) => `+ ${line}`)];
+  return lines.length > 0 ? lines.join('\n') : `行の並びか数だけが違う\n- ${left.join(' ')}\n+ ${right.join(' ')}`;
 }
 
 /** 1 つの手順を両方の側で同時に動かし、違いを返す。 */
