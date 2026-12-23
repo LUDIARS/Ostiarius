@@ -91,7 +91,7 @@ npm ci && npm run typecheck && npx vitest run            # Node 版 (304 件)
   Excubitor (`efcba3e`) の読み込みと起動前の検査に掛けて確かめてある。catalog を直したら patch も作り直す (CI が当たることを見る)。
 - 配る一式は `scripts/native/bundle-windows.ps1` が作り、`bundle-smoke.ts` が PATH に頼らず動くことと OS の証明書ストアでの検証を確かめる。
 - まだ確かめていないこと: 会場の Windows 機での起動、本物の Cernere・Aedilis・Excubitor・Cloudflare・Let's Encrypt・face-sidecar・
-  本物の端末との通し、長時間の稼働。どれも手順書 §4 の項目に入れた。
+  本物の端末との通し、長時間の稼働。どれも手順書 §4 の項目に入れた。手元 (Linux) では 40 万回の要求と 400 回の同期でメモリが増えないことまで見た。
 
 ## 6. これまでに踏んだ落とし穴
 
@@ -106,6 +106,8 @@ npm ci && npm run typecheck && npx vitest run            # Node 版 (304 件)
 - **Augur CLI が書くログ** `native/logs/` は .gitignore 済み。コミットしない。
 - `Store` は WAL を使うので `:memory:` では開けない。テストは一時ディレクトリに作る (webauthn_test 参照)。
 - **OpenSSL の版**: Linux の CI は 3.0、Windows は choco の 4.x。4.x では `X509_REQ_get_subject_name` などが const を返すので、中を書き換えずに作って渡す。
+- **Windows のパスを文字列にするとき**は `path.string()` を使わない。Windows の文字コードに無い字を含むフォルダで例外になり、
+  ログにも UTF-8 でない文字が混ざる。`lapilli::fs::to_utf8` を使う (`bundle-smoke.ts` が日本語のフォルダで起動して見張る)。
 - 時刻は `Store` に関数で渡す (`Clock`)。テストでは固定し、Node 側は `Date.now` を差し替える。
 - TS 側の契約にも誤りがありうる (段1で C-16 が追加の待受 port を見ていなかったのを直した)。C++ と食い違ったらまず Node 版の挙動を確かめる。
 

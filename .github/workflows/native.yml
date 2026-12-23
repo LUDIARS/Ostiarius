@@ -41,13 +41,16 @@ jobs:
       - run: npm ci
       # 会場へ配る一式 (exe・OpenSSL と VC ランタイムの DLL・控え)。ここから下は、配るものそのものを確かめる。
       - name: Bundle
+        id: bundle
         shell: pwsh
         run: scripts/native/bundle-windows.ps1 -Executable build-native/Release/ostiarius-native.exe -Output native-bundle
       - name: Bundle runs on its own
         run: npx tsx scripts/native/bundle-smoke.ts native-bundle --trust-store
       # Node 版と C++ 版を並べて起動し、同じ要求への応答を比べる。切り替えと戻しの通し稽古もここ。
       # 施設 LAN の端末役は loopback に足したアドレス、会場の LAN の口の役は使い捨ての仮想スイッチの口。
+      # 前の確認が落ちても残りの結果を 1 回で見る (どれか落ちれば job は赤く、一式は残さない)。
       - name: LAN addresses for the comparison
+        if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}
         shell: pwsh
         run: |
           1..12 | ForEach-Object { New-NetIPAddress -InterfaceAlias 'Loopback Pseudo-Interface 1' -IPAddress "10.77.0.$_" -PrefixLength 32 -SkipAsSource $true | Out-Null }
@@ -61,9 +64,11 @@ jobs:
           "OSTIARIUS_PARITY_LAN_ADDRESSES=$((1..12 | ForEach-Object { "10.77.0.$_" }) -join ',')" | Out-File $env:GITHUB_ENV -Append
           "OSTIARIUS_PARITY_VENUE=$venue,10.78.0.1,10.78.0.2" | Out-File $env:GITHUB_ENV -Append
       - name: Same answers as the Node server
+        if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}
         run: npx tsx scripts/native/parity/main.ts native-bundle/ostiarius-native.exe
       # 段6: ACME の CLI と LAN DNS の更新。相手は偽の ACME サーバー・Cloudflare・DNS で、外へは出ない。
       - name: Same ACME and LAN DNS requests as the Node version
+        if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}
         run: npx tsx scripts/native/acme-parity/main.ts build-native/Release/ostiarius_native_acme_probe.exe
       # ここまで全部通ったものだけを残す。取り出し方は docs/native-switch.md。
       - uses: actions/upload-artifact@v6
