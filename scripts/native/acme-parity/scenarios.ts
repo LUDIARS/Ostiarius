@@ -40,6 +40,7 @@ const issuing = (): Scenario[] => [
     'POST /acme/order': once({ status: 429, json: { detail: 'slow down' }, headers: { 'retry-after': '7' } }),
     'HEAD /acme/nonce': (count) => (count === 2 ? { status: 500, headers: { 'retry-after': 'x' } } : undefined),
   } }),
+  issue('Retry-After が日付', { routes: { 'POST /acme/order': (count) => (count === 1 ? { status: 429, json: {}, headers: { 'retry-after': new Date(Date.now() - 60_000).toUTCString() } } : undefined) } }),
   issue('503 が続く', { routes: { 'POST /acme/account': always({ status: 503, json: { detail: 'maintenance' } }) } }),
   issue('ディレクトリに届かない', { routes: { 'GET /acme/directory': always('drop') }, ignoresError: true }),
   issue('ディレクトリが 404', { routes: { 'GET /acme/directory': always({ status: 404, json: {} }) } }),
@@ -92,6 +93,7 @@ const commandLine = (): Scenario[] => [
   cli('日数が負', ['renew', '--renew-before-days', '-1']), cli('日数が数でない', ['renew'], { OSTIARIUS_ACME_RENEW_BEFORE_DAYS: 'soon' }),
   { ...cli('必要な設定が無い', ['issue']), env: withoutNames }, cli('空白だけの設定', ['issue'], { OSTIARIUS_ACME_EMAIL: ' ' }),
   cli('ラベル 1 つのホスト名', ['issue', '--hostname', 'localhost']),
+  cli('日本語の出力先', ['renew', '--output-dir', '{dir}/出力']),
   cli('引数が環境変数に勝つ', ['issue', '--email', 'other@venue.test', '--token', 'other-token', '--hostname', `b.${ZONE}`]),
 ];
 

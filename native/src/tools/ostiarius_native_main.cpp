@@ -67,11 +67,12 @@ int run_tls(const std::vector<std::string>& args) {
 } // namespace
 
 int main(int argc, char** argv) {
-    const std::string_view command = argc > 1 ? argv[1] : "";
+    const auto args = ostiarius::config::process_args(argc, argv);
+    const std::string_view command = args.empty() ? std::string_view() : std::string_view(args.front());
     try {
         if (command == "version") return run_version();
         if (command == "serve") return run_server();
-        if (command == "tls") return run_tls({argv + 2, argv + argc});
+        if (command == "tls") return run_tls({args.begin() + 1, args.end()});
     } catch (const std::exception& error) {
         std::cerr << error.what() << "\n";
         return 1;

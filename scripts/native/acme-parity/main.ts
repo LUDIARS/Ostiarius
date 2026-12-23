@@ -36,7 +36,7 @@ function run(command: string[], env: Record<string, string>): Promise<{ stdout: 
 function describeFiles(dir: string, requestedKey: Buffer | null): unknown {
   const path = (name: string) => join(dir, name);
   const mode = (name: string) => (process.platform === 'win32' ? null : (statSync(path(name)).mode & 0o777).toString(8));
-  const files = ['account.key', 'out/fullchain.pem', 'out/privkey.pem'].filter((name) => existsSync(path(name)));
+  const files = ['account.key', 'out/fullchain.pem', 'out/privkey.pem', '出力/fullchain.pem'].filter((name) => existsSync(path(name)));
   const isRequestedKey = files.includes('out/privkey.pem') && requestedKey !== null
     && createPublicKey(readFileSync(path('out/privkey.pem'))).export({ type: 'spki', format: 'der' }).equals(requestedKey);
   const { asymmetricKeyType, asymmetricKeyDetails } = files.includes('account.key') ? createPrivateKey(readFileSync(path('account.key'))) : {} as Partial<ReturnType<typeof createPrivateKey>>;

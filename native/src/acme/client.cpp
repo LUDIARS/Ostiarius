@@ -1,9 +1,9 @@
 #include "acme/client.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <chrono>
-#include <cstdio>
-#include <ctime>
+#include <string_view>
 
 #include "lapilli/crypto.hpp"
 #include "lapilli/text.hpp"
@@ -32,24 +32,35 @@ public:
     using AcmeError::AcmeError;
 };
 
-/** HTTP の日付 (IMF-fixdate) を epoch 秒にする。 */
-std::optional<std::int64_t> parse_http_date(const std::string& text) {
+/** at から始まる数字の並び。無ければ nullopt。長すぎる分は読まない。 */
+std::optional<std::int64_t> digits_at(std::string_view text, std::size_t at, std::size_t max_digits) {
+    if (at >= text.size()) return std::nullopt;
+    std::int64_t value = 0;
+    const char* first = text.data() + at;
+    const auto result = std::from_chars(first, first + std::min(max_digits, text.size() - at), value);
+    return result.ec == std::errc() && value >= 0 ? std::optional(value) : std::nullopt;
+}
+
+/** HTTP の日付 (`Wed, 21 Oct 2026 07:28:00 GMT`) を epoch 秒にする。 */
+std::optional<std::int64_t> parse_http_date(std::string_view text) {
     static constexpr std::string_view kMonths = "JanFebMarAprMayJunJulAugSepOctNovDec";
-    std::tm time{};
-    char month[4] = {};
-    if (std::sscanf(text.c_str(), "%*3s, %2d %3s %4d %2d:%2d:%2d GMT", &time.tm_mday, month, &time.tm_year, &time.tm_hour, &time.tm_min, &time.tm_sec) != 6) return std::nullopt;
-    const auto at = kMonths.find(month);
-    if (at == std::string_view::npos) return std::nullopt;
-    const std::chrono::year_month_day date{std::chrono::year(time.tm_year), std::chrono::month(static_cast<unsigned>(at / 3 + 1)),
-                                           std::chrono::day(static_cast<unsigned>(time.tm_mday))};
+    const auto month = text.size() < 29 ? std::string_view::npos : kMonths.find(text.substr(8, 3));
+    const auto day = digits_at(text, 5, 2);
+    const auto year = digits_at(text, 12, 4);
+    const auto hour = digits_at(text, 17, 2);
+    const auto minute = digits_at(text, 20, 2);
+    const auto second = digits_at(text, 23, 2);
+    if (month == std::string_view::npos || month % 3 != 0 || !day || !year || !hour || !minute || !second) return std::nullopt;
+    const std::chrono::year_month_day date{std::chrono::year(static_cast<int>(*year)), std::chrono::month(static_cast<unsigned>(month / 3 + 1)),
+                                           std::chrono::day(static_cast<unsigned>(*day))};
     const auto days = std::chrono::sys_days(date).time_since_epoch().count();
-    return days * std::int64_t{86'400} + time.tm_hour * 3600 + time.tm_min * 60 + time.tm_sec;
+    return days * std::int64_t{86'400} + *hour * 3600 + *minute * 60 + *second;
 }
 
 /** Retry-After の秒数。無い・過去・読めないなら 0。 */
 std::int64_t retry_after_seconds(const std::string& header, std::int64_t now_ms) {
-    long long seconds = 0;
-    if (std::sscanf(header.c_str(), "%9lld", &seconds) == 1) return std::max(seconds, 0LL);
+    constexpr std::size_t kMaxDigits = 9;
+    if (const auto seconds = digits_at(header, 0, kMaxDigits)) return *seconds;
     const auto at = parse_http_date(header);
     return at ? std::max<std::int64_t>((*at * 1000 - now_ms + 999) / 1000, 0) : 0;
 }

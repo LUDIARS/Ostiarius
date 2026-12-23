@@ -30,7 +30,7 @@ std::vector<net::InterfaceAddress> read_interfaces(const std::string& text) {
 } // namespace
 
 int main(int argc, char** argv) {
-    const std::vector<std::string> args(argv + 1, argv + argc);
+    const auto args = ostiarius::config::process_args(argc, argv);
     const auto env = ostiarius::config::process_env();
     const std::string base = env("PROBE_BASE").value_or("");
     const int dns_port = std::stoi(env("PROBE_DNS_PORT").value_or("0"));
