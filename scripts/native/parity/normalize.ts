@@ -37,6 +37,7 @@ export class Normalizer {
     let out = value;
     for (const [from, to] of this.literals()) out = out.replaceAll(from, to);
     return out
+      .replace(/\b\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g, (iso) => this.time(Date.parse(iso), at) ?? iso)
       .replace(/\b1\d{12}\b/g, (digits) => this.time(Number(digits), at) ?? digits)
       .replace(/(nonce-|nonce=")([A-Za-z0-9+/]{22}==)/g, (_, before: string, nonce: string) => before + this.mark('csp', nonce))
       .replace(/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/g, (id) => this.mark('uuid', id))

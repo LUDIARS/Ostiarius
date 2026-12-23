@@ -94,8 +94,13 @@ jobs:
           OSTIARIUS_QR_FIXTURE="$RUNNER_TEMP/qr-random.json" OSTIARIUS_QR_PNG_OUT="$RUNNER_TEMP/qr.png" build-native/ostiarius_native_test_qr
           npx tsx scripts/native/qr-fixtures.ts pixels "$RUNNER_TEMP/qr.png" "WIFI:S:Venue;T:WPA;P:pass;;"
       # Node 版と C++ 版を並べて起動し、同じ要求への応答・外部への要求・DB の行を比べる。
-      # 10.77.0.x は施設 LAN の端末役 (loopback に足した private アドレス)。
+      # 10.77.0.x は施設 LAN の端末役 (loopback に足した private アドレス)。venue0 は会場の LAN の口の役で、
+      # 10.78.0.1 が会場機、10.78.0.2 が同じサブネットの端末。
       - name: Same answers as the Node server
         run: |
           for i in $(seq 1 12); do sudo ip addr add "10.77.0.$i/32" dev lo; done
-          OSTIARIUS_PARITY_LAN_ADDRESSES="$(seq -s, -f '10.77.0.%g' 1 12)" npx tsx scripts/native/parity/main.ts build-native/ostiarius-native
+          sudo ip link add venue0 type dummy
+          for i in 1 2; do sudo ip addr add "10.78.0.$i/24" dev venue0; done
+          sudo ip link set venue0 up
+          OSTIARIUS_PARITY_LAN_ADDRESSES="$(seq -s, -f '10.77.0.%g' 1 12)" OSTIARIUS_PARITY_VENUE=venue0,10.78.0.1,10.78.0.2 \
+            npx tsx scripts/native/parity/main.ts build-native/ostiarius-native

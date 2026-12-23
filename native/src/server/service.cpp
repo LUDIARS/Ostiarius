@@ -12,14 +12,19 @@
 #include "checkin/login_checkin.hpp"
 #include "http_security/host_allowlist.hpp"
 #include "http_security/security_headers.hpp"
+#include "http_security/venue_lan.hpp"
 #include "lapilli/text.hpp"
 #include "net/lan_route.hpp"
+#include "routes/automatic_checkin_routes.hpp"
+#include "routes/cocoiru_routes.hpp"
 #include "routes/enroll_routes.hpp"
 #include "routes/face_routes.hpp"
 #include "routes/mobile_checkin_routes.hpp"
+#include "routes/onsite_mfa_routes.hpp"
 #include "routes/passkey_routes.hpp"
 #include "routes/review_routes.hpp"
 #include "routes/staff_routes.hpp"
+#include "routes/venue_registration_routes.hpp"
 #include "server/portus_server.hpp"
 
 namespace ostiarius::server {
@@ -71,6 +76,13 @@ cernere::ServiceTokenProvider service_token(const config::OstiariusConfig& confi
     return cernere::make_service_token_provider({config.cernereBaseUrl, config.cernereProjectClientId, config.cernereProjectClientSecret}, fetch, turn);
 }
 
+/** 運用者が選んだ会場のインタフェースに、同じサブネットから届いた要求か。 */
+std::function<bool(const Request&)> venue_lan_guard(std::string interface_name) {
+    return [interface_name = std::move(interface_name)](const Request& request) {
+        return http_security::is_on_venue_lan({transport_facts(request).forwarded, request.remote_address, request.local_address}, interface_name);
+    };
+}
+
 bool has_method(const std::vector<std::string>& methods, std::string_view name) {
     return std::find(methods.begin(), methods.end(), name) != methods.end();
 }
@@ -81,7 +93,9 @@ Service::Service(config::OstiariusConfig config, const config::Env& env, LogLine
     : config_(std::move(config)),
       version_(env("npm_package_version").value_or(kDefaultVersion)),
       log_(std::move(log)),
+      automatic_attendance_(checkin::automatic_attendance_config(env, config_.tls.enabled)),
       lan_https_port_(config::resolve_lan_https_port(env("OSTIARIUS_LAN_HTTPS_PORT"), config_.port, config_.tls.enabled)),
+      cocoiru_config_(cocoiru::native_config(env, config_.tls.enabled)),
       fetch_(make_fetch(turn_, cancel_)),
       db_(store::Store::open(config_.dbPath)),
       key_(attestation::load_or_create_key_pair(config_.privateKeyPem, config_.keyPath)),
@@ -97,6 +111,7 @@ Service::Service(config::OstiariusConfig config, const config::Env& env, LogLine
                                       checkin::make_attendance_sender(config_.aedilisBaseUrl, config_.aedilisGatewayToken, fetch_)),
                          [this](const std::string& session_id) { identity_sessions_.issue(session_id); }),
       staff_passkey_(passkey_deps(config_, db_, challenges_, key_.key, {})),
+      mfa_passkey_(passkey_deps(config_, db_, challenges_, key_.key, {})),
       face_keys_(face::load_local_face_keys(config_.dataDir)),
       sidecar_(config_.faceSidecarUrl, fetch_),
       face_flow_(db_, identity_sessions_, sidecar_, [this] { return face::build_face_roster(db_, face_keys_, kFaceModelId, db_.now()); },
@@ -114,6 +129,9 @@ Service::Service(config::OstiariusConfig config, const config::Env& env, LogLine
 
     AppOptions options;
     options.cors_origins = {config_.pwaOrigin};
+    options.cors_scopes = {{std::string(routes::kOnsiteMfaApiPrefix), {config_.cernereFrontendUrl}, "GET,POST,OPTIONS"},
+                           {std::string(routes::kVenueRegistrationApiPrefix), {config_.cernereFrontendUrl}, "POST,OPTIONS"}};
+    if (automatic_attendance_) options.cors_scopes.push_back({"/checkin/automatic", {automatic_attendance_->origin}, ""});
     options.allowed_hosts = [resolver = std::make_shared<http_security::AllowedHostsResolver>(std::move(hosts))] { return (*resolver)(); };
     options.on_error = [this](std::string_view method, std::string_view path, std::string_view what) {
         log_("[ostiarius] " + std::string(method) + " " + std::string(path) + " で例外: " + std::string(what));
@@ -194,6 +212,38 @@ void Service::add_routes() {
                  has_method(config_.legacyMethods, "password"), std::move(login),
                  send_attendance});
     add_identity_routes(send_attendance);
+    add_lan_api_routes();
+    add_venue_lan_routes();
+}
+
+void Service::add_lan_api_routes() {
+    auto& router = app_->router();
+    const cernere::SubmitOptions submit{config_.cernereBaseUrl, service_token_, fetch_};
+    routes::add_onsite_mfa_routes(router, onsite_mfa_sessions_);
+    routes::add_onsite_mfa_kiosk_routes(
+        router, {kiosk_authorization_, face_flow_, mfa_passkey_,
+                 {onsite_mfa_sessions_, key_.key, config_.lanId, config_.facilityId,
+                  [submit](const std::string& attestation) { return cernere::submit_onsite_mfa_attestation(submit, attestation); }}});
+    routes::add_venue_registration_routes(
+        router, {venue_registration_nonces_, key_.key, config_.lanId, config_.facilityId,
+                 [submit](const std::string& attestation) { return cernere::submit_venue_registration_attestation(submit, attestation); }});
+}
+
+/** 会場のインタフェースを指定した会場だけの経路。 */
+void Service::add_venue_lan_routes() {
+    auto& router = app_->router();
+    if (cocoiru_config_) {
+        cocoiru_authority_ = std::make_unique<cernere::Composite>(
+            cernere::CompositeConfig{config_.cernereBaseUrl, cocoiru_config_->project_key, cocoiru_config_->client_id, cocoiru_config_->client_secret},
+            fetch_, turn_);
+        cocoiru_sessions_ = std::make_unique<cocoiru::SessionStore>(*cocoiru_authority_, cocoiru_config_->project_key);
+        routes::add_cocoiru_routes(router, {*cocoiru_sessions_, db_, challenges_, key_.key, cocoiru_config_->public_origin, config_.facilityId,
+                                            config_.lanId, venue_lan_guard(cocoiru_config_->interface_name)});
+    }
+    if (automatic_attendance_) {
+        routes::add_automatic_checkin_routes(router, {*automatic_attendance_, config_.facilityId, config_.lanId, key_.key,
+                                                      venue_lan_guard(automatic_attendance_->interface_name)});
+    }
 }
 
 void Service::add_identity_routes(const checkin::AttendanceSender& send_attendance) {

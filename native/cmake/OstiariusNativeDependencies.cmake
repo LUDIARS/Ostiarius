@@ -67,6 +67,6 @@ set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(PORTUS_WITH_POSTGRES OFF CACHE STRING "" FORCE)
 FetchContent_Declare(portus
   GIT_REPOSITORY https://github.com/LUDIARS/Portus.git
-  GIT_TAG 4db217d0001663c44a9a75243d57fb59940292a8
+  GIT_TAG 47a523a8e11207dbc1f47ea824a1eab083e29fbe
   SOURCE_SUBDIR cpp)
 FetchContent_MakeAvailable(portus)

@@ -1,6 +1,8 @@
 #pragma once
 // HTTP の要求と応答 (ソケットから離した形)。Portus の RequestContext / Reply との変換は portus_server.cpp だけが持つ。
 
+#include <atomic>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -25,6 +27,10 @@ struct Request {
     std::optional<std::string> local_address;
     /** TLS で受けた接続か (Host や URL の偽装を信じない)。 */
     bool tls = false;
+    /** 相手が切ったら立つ。取れない所 (テスト) では nullptr。 */
+    std::shared_ptr<const std::atomic<bool>> disconnected;
+
+    bool is_disconnected() const { return disconnected && disconnected->load(); }
 
     /** Fetch API の Headers.get (同名は ", " でつなぐ)。 */
     std::optional<std::string> header(std::string_view lower_name) const { return headers.combined(lower_name); }

@@ -22,7 +22,7 @@ const encoded = (embedding: Float32Array): string => Buffer.from(embedding.buffe
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 1, 2, 3, 0x0d, 0x0a, 0x2d, 0x2d, 0xff, 0xd9]);
 
 type Part = { name: string; value: string | Buffer; filename?: string; type?: string };
-function multipart(parts: readonly Part[], boundary = 'parity-boundary-0123456789abcdef'): RequestOptions {
+export function multipart(parts: readonly Part[], boundary = 'parity-boundary-0123456789abcdef'): RequestOptions {
   const chunks: Buffer[] = [];
   for (const part of parts) {
     const filename = part.filename === undefined ? '' : `; filename="${part.filename}"`;
@@ -32,14 +32,14 @@ function multipart(parts: readonly Part[], boundary = 'parity-boundary-012345678
   chunks.push(Buffer.from(`--${boundary}--\r\n`));
   return { method: 'POST', body: Buffer.concat(chunks), headers: { 'content-type': `multipart/form-data; boundary=${boundary}` } };
 }
-const image = (name: string, value: Buffer = JPEG, type = 'image/jpeg'): Part => ({ name, value, filename: 'frame.jpg', type });
+export const image = (name: string, value: Buffer = JPEG, type = 'image/jpeg'): Part => ({ name, value, filename: 'frame.jpg', type });
 
 interface Seen { quality?: unknown; liveness?: unknown; embedding?: unknown; blendshapes?: unknown; pose?: unknown }
 const good = { pass: true, fail: [] };
-const analyzed = (...faces: unknown[]): UpstreamHandler => () => ({ body: { faces } });
-const seen = (index: number, more: Seen = {}): Seen => ({ quality: good, liveness: 0.99, embedding: encoded(face(index, 0.05)), ...more });
+export const analyzed = (...faces: unknown[]): UpstreamHandler => () => ({ body: { faces } });
+export const seen = (index: number, more: Seen = {}): Seen => ({ quality: good, liveness: 0.99, embedding: encoded(face(index, 0.05)), ...more });
 
-function withFaces(base: World): World {
+export function withFaces(base: World): World {
   return {
     ...base,
     seed: (db: Database.Database, dataDir: string) => {
@@ -64,7 +64,7 @@ function withFaces(base: World): World {
   };
 }
 
-async function newSession(side: Side): Promise<string> {
+export async function newSession(side: Side): Promise<string> {
   const answer = await side.send('/kiosk/identity/session', { json: { purpose: 'verify' }, headers: { 'x-ostiarius-nonce': await nonce(side) } });
   return answer.json.sessionId as string;
 }
