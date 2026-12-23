@@ -18,6 +18,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(OSTIARIUS_NATIVE_TESTS "Build the Ostiarius native tests" ON)
+option(OSTIARIUS_NATIVE_FUZZ "Build the libFuzzer targets (Clang only)" OFF)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/OstiariusNativeDependencies.cmake")
 
@@ -50,6 +51,7 @@ add_library(ostiarius_native_core STATIC
   src/config/facility_location.cpp
   src/config/config.cpp
   src/config/tls_config.cpp
+  src/checkin/passkey_checkin.cpp
   src/face/backup.cpp
   src/face/local_key.cpp
   src/face/local_store.cpp
@@ -61,7 +63,12 @@ add_library(ostiarius_native_core STATIC
   src/http_security/rate_limit.cpp
   src/http_security/security_headers.cpp
   src/http_security/transport.cpp
-  src/store/db.cpp)
+  src/store/db.cpp
+  src/webauthn/assertion.cpp
+  src/webauthn/authenticator_data.cpp
+  src/webauthn/base64.cpp
+  src/webauthn/cbor.cpp
+  src/webauthn/cose.cpp)
 target_include_directories(ostiarius_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(ostiarius_native_core PUBLIC Lapilli::core Lapilli::crypto lapilli::sqlite OpenSSL::Crypto)
 if(WIN32)
@@ -72,6 +79,18 @@ ostiarius_configure_target(ostiarius_native_core)
 add_executable(ostiarius-native src/tools/ostiarius_native_main.cpp)
 target_link_libraries(ostiarius-native PRIVATE ostiarius_native_core ostiarius_sqlite Lapilli::net)
 ostiarius_configure_target(ostiarius-native)
+
+if(OSTIARIUS_NATIVE_FUZZ)
+  if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    message(FATAL_ERROR "OSTIARIUS_NATIVE_FUZZ needs Clang (libFuzzer)")
+  endif()
+  target_compile_options(ostiarius_native_core PRIVATE -fsanitize=fuzzer-no-link,address,undefined)
+  add_executable(ostiarius_native_fuzz_webauthn fuzz/webauthn_fuzz.cpp)
+  target_link_libraries(ostiarius_native_fuzz_webauthn PRIVATE ostiarius_native_core)
+  ostiarius_configure_target(ostiarius_native_fuzz_webauthn)
+  target_compile_options(ostiarius_native_fuzz_webauthn PRIVATE -fsanitize=fuzzer,address,undefined)
+  target_link_options(ostiarius_native_fuzz_webauthn PRIVATE -fsanitize=fuzzer,address,undefined)
+endif()
 
 if(OSTIARIUS_NATIVE_TESTS)
   enable_testing()
@@ -89,6 +108,9 @@ if(OSTIARIUS_NATIVE_TESTS)
   ostiarius_add_test(http_security)
   ostiarius_add_test(config)
   ostiarius_add_test(stage2)
+  ostiarius_add_test(webauthn)
+  ostiarius_add_test(webauthn_fuzz_smoke)
+  target_sources(ostiarius_native_test_webauthn_fuzz_smoke PRIVATE fuzz/webauthn_fuzz.cpp)
   # 指示付き初期化子で省いた optional メンバーは既定値 (nullopt) でよい。
   if(NOT MSVC)
     target_compile_options(ostiarius_native_test_stage2 PRIVATE -Wno-missing-field-initializers)

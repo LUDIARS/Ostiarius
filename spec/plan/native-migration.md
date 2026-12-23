@@ -110,6 +110,17 @@ better-sqlite3 13.0.3 + tsx。
   `apply_face_consents` `revocation_since`) まで。
 - `Store` は接続 1 本を mutex で守り、時刻 (`Date.now()`) を差し替えられる関数として持つ (往復テストで固定する)。
 
+### 段3で決めた Node 版との差 (受けてよいものを増やす向きの差は無い)
+
+- 受ける鍵は ES256 (EC2 / P-256 / -7)・RS256 (RSA / -257)・EdDSA (OKP / Ed25519 / -8) の組だけ。simplewebauthn は
+  P-384 や RSA-PSS、`alg` と鍵の種類が食い違う組も受けるが、Cernere の登録設定はどれも作らない。
+- ECDSA 署名は DER だけを受ける (OpenSSL の検査)。simplewebauthn は BER として読むので、後ろに余りがある署名や
+  長さを長い形で書いた署名も受ける。認証器は DER で返す決まり (WebAuthn §6.5.5)。
+- CBOR に上限を置いた (64 KiB・4096 項目・深さ 16)。Node 版には無い。
+- `clientDataJSON` が文字列でない要求は 400 (`clientDataJSON invalid`)。Node 版は数の配列だけ読めてしまい 401 になる。どちらも拒否。
+- signCount が保存値から進んでいない assertion は 401 `assertion_failed`。Node 版の `updateCounter` には「警告して続ける」枝が
+  あるが、その前に simplewebauthn が拒否するので通らない。C++ 版にはその枝を置いていない (両方 0 の passkey は受ける)。
+
 ## 5. 変えない外部契約
 
 - HTTP: 経路・メソッド・JSON の形とキー順・状態コード・Cookie 名と属性・security headers・CORS。
@@ -132,7 +143,7 @@ Node 版は最終段まで消さない。各段は別 PR。Excubitor と同じ�
 | 0 土台と物差し | `native/` (CMake・C++20・Lapilli `f4aa7d5`・OpenSSL・SQLite 3.53.4)、`ostiarius-native version`、attestation の署名・検証、fixture 生成 `scripts/native/make-fixtures.ts`、CI `native.yml` | Linux でビルド・ctest 緑、Node 版と token が一致 | **済 (この PR)**。Linux (GCC 13・OpenSSL 3.0.13) で確認。Windows は CI で確認する |
 | 1 純粋ロジック | 位置の宣言・会場登録 attestation・purpose guard、`http-security/*` の判定関数、`config`・`facility-id`・`facility-location`・`tls-config`・`lan-https-port` | 各 TS テストを ctest に移して緑、Augur 契約の対象関数を C++ 契約に置き直す | **判定関数は済**: 位置の宣言・会場登録・purpose guard・施設 ID・会場位置 (`stage1_test`、79 件)、`http-security/*` の判定 (Host / Origin 許可リスト・レート制限・nonce・防御ヘッダ・転送路・経路表、`http_security_test`、261 件)、`config`・`tls-config`・`lan-https-port` (`config_test`、68 件)。いずれも Node 版の関数から作った答えと一致。middleware としての組み込みは段4 (Portus)。**Augur 契約も済**: 移した関数に当たる 14 件 (C-7・10・11・15〜20・22〜24・27・28) を Discutere と同じ形 (`native/augur.contracts.json`、述語ヘッダ `native/src/contracts/*.hpp`、`augur inject apply` で本体を包む) に置き直し、ctest `contracts` で単体テストの全入力 238 回が違反ゼロ・全契約を観測することを確かめる。残りの 14 件は対象の関数を移す段で置き直す (C-1〜6 は段2 で済、C-21 は段4、C-9・12〜14・25・26 は段5、C-8 は段6) |
 | 2 DB と顔データの正本 | SQLite の 7 表、`face/local-key` `local-store` `backup` `revocation-sync` `template-roster` | **Node 版が作った DB と `face-keys.json` を C++ が読み、C++ が書いたものを Node 版が読める** (往復)。封緘 blob の互換 | **済**: `native/src/store/` (7 表・旧スキーマの移行・roles 列の追加を含む全関数)、`native/src/face/` (`local_key` `local_store` `backup`、roster・照合・連続一致・同意判定・失効と同意の適用)。物差しは `scripts/native/stage2-roundtrip.ts` の同じシナリオ (鍵の世代交代・生成鍵の書き戻し・過去鍵の行・失効・撤回・outbox・passkey・バックアップのローテート) を両方で書き、スキーマ文・全表の型付きの値・開いた平文の SHA-256・roster と照合スコア・バックアップの中身を正規形 JSON に落として比べる。Node が書いたものを C++ が読む / C++ が書いたものを C++ が読む (ctest `stage2`)、C++ が書いたものを Node が読む (CI `native.yml`) の 3 通りがすべて同じ JSON。変異 5 件 (撤回 0 の扱い・counter の後退防止・outbox の待ち上限・照合失敗の匿名化・バックアップ名) はすべてテストが落とす。**契約 C-1〜6 も C++ に置き直し**、ctest `contracts` で 20 件すべて観測・違反ゼロ (写真を テンプレート鍵で封緘する変異で C-5 が違反を出す) |
-| 3 WebAuthn | `native/src/webauthn/` (CBOR・COSE・assertion 検証)、challenge ストア | soft authenticator で作った成功・失敗の全パターン (rpIdHash 違い・origin 違い・UP/UV・counter 後退・署名改ざん・3 アルゴリズム) で simplewebauthn と同じ判定。fuzz の入口 | 未着手 |
+| 3 WebAuthn | `native/src/webauthn/` (CBOR・COSE・assertion 検証)、challenge ストア | soft authenticator で作った成功・失敗の全パターン (rpIdHash 違い・origin 違い・UP/UV・counter 後退・署名改ざん・3 アルゴリズム) で simplewebauthn と同じ判定。fuzz の入口 | **済**: `native/src/webauthn/` (`cbor` `cose` `authenticator_data` `assertion` `base64`) と、begin / finish の本体 `native/src/checkin/passkey_checkin` (HTTP に触れず、状態コードと JSON を返す。経路は段4)。challenge ストアは段1で移植済み。物差しは `scripts/native/webauthn-fixtures.ts` が Node 版に出させた答え約 900 件 (3 アルゴリズム × 成功・失敗、拒否の理由も比べる。`/checkin/finish` の応答・counter・challenge の消費・監査イベント、`/checkin/begin` の応答)。CI は fixture を Node 版へ掛け直し、さらに乱数の入力 6 万件で比べる。fuzz の入口は `native/fuzz/` (ctest `webauthn_fuzz_smoke` が短く回す)。Augur 契約の対象は無い |
 | 4 HTTP サーバーと経路 | Portus の `HttpServer` (§0-4)、ルーター・守り・全経路・画面の `native/web/` 化・QR (自前) | 経路ごとに Node 版と応答が一致 (ダンプ比較、時刻と乱数を除く)。`test/*.test.ts` の HTTP 観点を移す | 未着手 |
 | 5 外部連携 | Cernere sync / service token / 同意 / MFA 送信 / composite upload、Aedilis 自己登録・outbox、face-sidecar クライアント、vantan WS | 偽サーバー相手の黒箱テスト、再試行・失敗時の縮退が Node 版と同じ | 未着手 |
 | 6 LAN と TLS | LAN HTTPS 待受 (Portus の `tls`)、`lan-route` (UDP)、`lan-dns` (Cloudflare)、Cocoiru LAN 判定、ACME CLI (`ostiarius-native tls issue|renew`、§0-7) | Windows と Linux の会場端末で LAN URL 検出が一致、TLS 必須時に平文へ落ちない、偽 ACME サーバー相手に Node 版と同じ要求列で証明書を取れる | 未着手 |

@@ -10,6 +10,7 @@ Ostiarius の Node 版 (`server/`) を C++ へ移すためのツリー。調査�
 | `ostiarius_native_core` (`attestation/` `config/`) | 段1 | 位置の宣言・会場登録 attestation・purpose guard、設定の読み込み (`config`・TLS・LAN HTTPS port・施設 ID・会場位置) |
 | `ostiarius_native_core` (`http_security/`) | 段1 | Host / Origin 許可リスト・レート制限・要求 nonce・防御ヘッダ・転送路の分類・LAN 経路表 (middleware への組み込みは段4) |
 | `ostiarius_native_core` (`store/` `face/`) | 段2 | SQLite の永続層 (7 表)、顔鍵ファイルと AES-256-GCM の封緘、顔データの正本 (テンプレート・写真・同意の写し)、roster と照合、失効・同意の適用、施設内バックアップ |
+| `ostiarius_native_core` (`webauthn/` `checkin/`) | 段3 | passkey assertion の検証 (CBOR・COSE_Key・authenticatorData・clientDataJSON・署名)、begin / finish の本体 (経路は段4) |
 | `src/contracts/` | 段1・2 | Augur 契約の述語ヘッダ (20 件) と契約ランタイム (Augur のテンプレートの写し)。ctest `contracts` が違反ゼロを確かめる |
 | `ostiarius-native` | 段0 | `version` (OpenSSL・SQLite・Ed25519 の動作確認を JSON で出す) |
 
@@ -33,6 +34,14 @@ ctest --test-dir build-native --output-on-failure
 Linux で Boost の zip 展開が `Pathname cannot be converted from UTF-8` で止まるときは
 `LANG=C.UTF-8 LC_ALL=C.UTF-8` を付けて configure する。
 
+fuzz の入口は `fuzz/`。`webauthn_fuzz_smoke` (ctest) が決まった乱数で短く回す。長く回すときは Clang で:
+
+```sh
+cmake -S native -B build-fuzz -G Ninja -DOSTIARIUS_NATIVE_FUZZ=ON -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang
+cmake --build build-fuzz --target ostiarius_native_fuzz_webauthn
+build-fuzz/ostiarius_native_fuzz_webauthn -max_total_time=60
+```
+
 ## Node 版との突き合わせ
 
 ```sh
@@ -44,4 +53,11 @@ npx tsx scripts/native/stage2-roundtrip.ts fixture
 # C++ が書いたものを Node が読む (CI と同じ手順)
 OSTIARIUS_STAGE2_OUT=/tmp/stage2-cpp build-native/ostiarius_native_test_stage2
 npx tsx scripts/native/stage2-roundtrip.ts dump /tmp/stage2-cpp | diff -u native/tests/fixtures/stage2/expected-dump.json -
+
+# 段3 (WebAuthn)。fixture は Node 版の答え。check は同じ入力を Node 版へ掛け直す (CI と同じ手順)
+npx tsx scripts/native/webauthn-fixtures.ts fixture
+npx tsx scripts/native/webauthn-fixtures.ts check
+# 乱数の入力で大量に比べる
+npx tsx scripts/native/webauthn-fixtures.ts random 1 40000 > /tmp/webauthn-random.json
+OSTIARIUS_WEBAUTHN_FIXTURE=/tmp/webauthn-random.json build-native/ostiarius_native_test_webauthn
 ```
