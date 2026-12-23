@@ -16,7 +16,7 @@
 | 4c 現地確認 MFA・会場登録・Cocoiru・自動出席 | 済 | 同上 |
 | 5 外部連携の残り (学生プロフィールの WS・自己登録・バックアップ) | 済 | main (`70b84df`、PR #14) |
 | 6 LAN DNS・ACME CLI + 契約 C-8 | 済 | main (`c8c4d1f`、PR #15) |
-| 7 の準備 (配る一式・通し稽古・起動設定の案・手順書) | 済 | PR #16。手順は [`docs/native-switch.md`](../../docs/native-switch.md) |
+| 7 の準備 (配る一式・通し稽古・起動設定の案・手順書) | 済 | main (`b95bfea`、PR #16)。手順は [`docs/native-switch.md`](../../docs/native-switch.md) |
 | 7 切り替え・8 Node 版の削除 | 利用者の指示待ち | 計画 §6 |
 
 - 旧ブランチ `claude/wonderful-lovelace-yebkhm` はマージ済み。触らない。
