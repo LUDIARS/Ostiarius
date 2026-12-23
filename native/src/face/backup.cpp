@@ -22,6 +22,11 @@ std::string utf8(const std::filesystem::path& path) {
     return std::string(u8.begin(), u8.end());
 }
 
+void say(const FaceBackupOptions& options, const std::string& line) {
+    if (options.log) return options.log(line);
+    std::cerr << line << "\n";
+}
+
 std::filesystem::path from_utf8(std::string_view text) { return std::filesystem::path(std::u8string(text.begin(), text.end())); }
 
 std::vector<std::string> entries_of(const std::filesystem::path& dir) {
@@ -87,25 +92,25 @@ std::string backup_stamp(std::int64_t now) {
 FaceBackupResult run_face_backup(store::Store& db, const FaceBackupOptions& options, std::int64_t now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-6", "f4a82bc4", "src/face/backup.cpp:85"}, ostiarius::contracts::run_face_backup_checks, [&]() -> FaceBackupResult { /* augur-inject:contract-wrap:f4a82bc4 */
     const auto backup_dir = config::resolve_path(options.backupDir);
     if (backup_dir == config::resolve_path(options.dataDir)) {
-        std::cerr << "[ostiarius] OSTIARIUS_BACKUP_DIR が OSTIARIUS_DATA と同じです — 鍵と DB を同じ媒体に置かないでください\n";
+        say(options, "[ostiarius] OSTIARIUS_BACKUP_DIR が OSTIARIUS_DATA と同じです — 鍵と DB を同じ媒体に置かないでください");
         return {false, {}, 0, "backup_dir_equals_data_dir"};
     }
     std::filesystem::create_directories(backup_dir);
     const auto names = entries_of(backup_dir);
     if (std::find(names.begin(), names.end(), std::string(kFaceKeyFileName)) != names.end()) {
-        std::cerr << "[ostiarius] バックアップ先に鍵ファイルがあります — 鍵は別媒体へ移してください\n";
+        say(options, "[ostiarius] バックアップ先に鍵ファイルがあります — 鍵は別媒体へ移してください");
     }
     const auto path = backup_dir / from_utf8(std::string(kPrefix) + backup_stamp(now) + std::string(kSuffix));
     try {
         db.backup_to(path);
     } catch (const std::exception& error) {
-        std::cerr << "[ostiarius] バックアップに失敗: " << error.what() << "\n";
+        say(options, std::string("[ostiarius] バックアップに失敗: ") + error.what());
         return {false, {}, 0, "backup_failed"};
     }
     const auto rotated = rotate(backup_dir, options.generations);
     std::error_code ignored;
     const auto size = std::filesystem::file_size(path, ignored);
-    std::cout << "[ostiarius] バックアップを作成: " << utf8(path) << " (" << size << " bytes, 古い世代 " << rotated << " 件を削除)\n";
+    say(options, "[ostiarius] バックアップを作成: " + utf8(path) + " (" + std::to_string(size) + " bytes, 古い世代 " + std::to_string(rotated) + " 件を削除)");
     return {true, path, rotated, std::nullopt};
 }, db, options, now); /* augur-inject:contract-end:f4a82bc4 */ }
 

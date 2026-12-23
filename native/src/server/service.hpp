@@ -7,9 +7,11 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "attestation/key_store.hpp"
+#include "cernere/profile_client.hpp"
 #include "cernere/service_token.hpp"
 #include "checkin/automatic_attendance.hpp"
 #include "checkin/passkey_checkin.hpp"
@@ -59,6 +61,8 @@ private:
     void add_venue_lan_routes();
     void start_jobs();
     void start_cernere_sync();
+    void start_backup();
+    void provision_gateway_key();
     void log_startup();
 
     config::OstiariusConfig config_;
@@ -89,6 +93,8 @@ private:
     face::EnrollmentSessionStore enrollment_;
     face::FaceVerificationFlow face_flow_;
     cernere::ServiceTokenProvider service_token_;
+    /** project の資格情報がある会場だけ。 */
+    std::unique_ptr<cernere::ProfileClient> profiles_;
     onsite_mfa::SessionStore onsite_mfa_sessions_;
     venue_registration::NonceLedger venue_registration_nonces_;
     /** Cocoiru を使う会場だけ。 */
@@ -96,6 +102,7 @@ private:
     std::unique_ptr<cocoiru::SessionStore> cocoiru_sessions_;
     std::unique_ptr<App> app_;
     std::vector<std::unique_ptr<PeriodicJob>> jobs_;
+    std::jthread registration_;
     std::vector<std::unique_ptr<portus::HttpServer>> servers_;
 };
 

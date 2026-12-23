@@ -13,6 +13,7 @@ Ostiarius の Node 版 (`server/`) を C++ へ移すためのツリー。調査�
 | `ostiarius_native_core` (`webauthn/` `checkin/`) | 段3 | passkey assertion の検証 (CBOR・COSE_Key・authenticatorData・clientDataJSON・署名)、begin / finish の本体 |
 | `ostiarius_native_core` (`server/` `routes/` `kiosk/` `net/` `qr/`) | 段4 (前半) | 要求の守り (`server/app`)・経路表・Portus との接続・起動と停止 (`server/service`)、出席・kiosk 画面・スマホ近接・簡易チェックイン・health・位置の経路、LAN URL の検出、QR (SVG・PNG) |
 | `ostiarius_native_core` (`cernere/` `onsite_mfa/` `venue_registration/` `cocoiru/`、`face/` と `checkin/` の追加分) | 段4 (後半) | 顔の照合・登録・審査の流れ、face-sidecar、現地確認 MFA・会場登録・自動チェックイン・Cocoiru、Cernere と Aedilis への送信・再送・同期 |
+| `ostiarius_native_core` (`cernere/profile_client` `checkin/gateway_registration`) | 段5 | 学生プロフィールの WebSocket、Aedilis への公開鍵の自己登録、顔データの定期バックアップ |
 | `web/` | 段4 | Node 版の描画から書き出した画面。CMake が実行ファイルへ埋め込む |
 | `src/contracts/` | 段1・2・4 | Augur 契約の述語ヘッダ (27 件) と契約ランタイム (Augur のテンプレートの写し)。ctest `contracts` が違反ゼロを確かめる |
 | `ostiarius-native` | 段0・4 | `serve` (Node 版と同じ環境変数で待ち受ける。**移植の途中で、まだ会場では使わない**)、`version` (OpenSSL・SQLite・Ed25519 の動作確認を JSON で出す) |

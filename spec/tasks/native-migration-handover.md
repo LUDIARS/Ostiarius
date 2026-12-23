@@ -1,6 +1,6 @@
-# Ostiarius の C++ 移行 — 引き継ぎ書 (段5から)
+# Ostiarius の C++ 移行 — 引き継ぎ書 (段6から)
 
-作成: 2026-12-15、更新: 2026-12-24 (段4まで)。計画の正本は [`../plan/native-migration.md`](../plan/native-migration.md)。
+作成: 2026-12-15、更新: 2026-12-24 (段5まで)。計画の正本は [`../plan/native-migration.md`](../plan/native-migration.md)。
 この文書はその計画を進めるための現状と手順・注意点だけを書く。計画と食い違ったら計画を直す。
 
 ## 1. いまの状態
@@ -12,9 +12,10 @@
 | 2 SQLite と顔データの正本 + 契約 C-1〜6 | 済 (Node ⇄ C++ の往復が CI で一致) | 同上 |
 | 3 WebAuthn の検証と begin / finish の本体 | 済 | main (`34149b7`、PR #11) |
 | 4a 守り・経路表・出席・kiosk 画面・簡易チェックイン・QR | 済 | main (`6b58e89`、PR #12) |
-| 4b 顔照合・職員・登録・審査・写真 | 済 | `claude/native-stage4b-identity` の PR |
+| 4b 顔照合・職員・登録・審査・写真 | 済 | main (`049fbf3`、PR #13) |
 | 4c 現地確認 MFA・会場登録・Cocoiru・自動出席 | 済 | 同上 |
-| 5〜8 | 未着手 | 計画 §6 |
+| 5 外部連携の残り (学生プロフィールの WS・自己登録・バックアップ) | 済 | `claude/native-stage5-external` の PR |
+| 6〜8 | 未着手 | 計画 §6 |
 
 - 旧ブランチ `claude/wonderful-lovelace-yebkhm` はマージ済み。触らない。
 - 他リポジトリ: LUDIARS/Portus#7 (TLS の待受 = HTTPS / wss のサーバ側) は Portus の main に入った (`39e23a1`)、Portus#10 (接続を受けた側のアドレス) も入った (`47a523a`)。
@@ -68,7 +69,7 @@ npm ci && npm run typecheck && npx vitest run            # Node 版 (304 件)
 - 計画書 §6 の表の「状態」と、§4 の「段Nで決めた Node 版との差」を段ごとに更新する。`native/README.md` の表も。
 - 各段は別 PR。PR 本文に段の中身・確認したこと・判断事項を書く。リポジトリのマージはスカッシュ。
 
-## 5. 段5・段6 でやること
+## 5. 段6 でやること
 
 - 経路を足す場所: `native/src/routes/*_routes.{hpp,cpp}` に `add_…_routes(router, deps)` を書き、`server/service.cpp` の
   `add_routes` から呼ぶ。部品の寿命は `Service` が持つ。ハンドラは実行権を持って呼ばれるので、状態に mutex は要らない。
@@ -77,8 +78,6 @@ npm ci && npm run typecheck && npx vitest run            # Node 版 (304 件)
 - 並走の手順は `scripts/native/parity/scenarios-*.ts` に足す。手順は片側ずつの関数で、どちらの側かを見ない。
   乱数・時刻・port は `normalize.ts` が目印に置き換える。`lan(n)` は LAN の n 台目の端末。1 台あたり毎分 30 回で 429 になる。
 - 手元で全部の手順を走らせるには、LAN の端末役と会場の口の役を作る (`native.yml` の "Same answers as the Node server" と同じ)。
-- 段5 の残り: `vantan-user-client.ts` (Portus の `wss://`)、`aedilis-register.ts`、顔データの定期バックアップ、service token を
-  project の資格情報で取る設定での並走比較、outbox の再送の並走比較。
 - 段6: `lan-dns` (Cloudflare)、ACME CLI、契約 C-8。
 
 ## 6. これまでに踏んだ落とし穴

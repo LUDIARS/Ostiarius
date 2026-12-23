@@ -59,12 +59,14 @@ add_library(ostiarius_native_core STATIC
   src/cernere/consent_outbox.cpp
   src/cernere/credential_sync.cpp
   src/cernere/face_sync.cpp
+  src/cernere/profile_client.cpp
   src/cernere/service_token.cpp
   src/cernere/shared_token.cpp
   src/cernere/student_auth.cpp
   src/checkin/attendance_outbox.cpp
   src/checkin/attendance_sender.cpp
   src/checkin/automatic_attendance.cpp
+  src/checkin/gateway_registration.cpp
   src/checkin/login_checkin.cpp
   src/checkin/passkey_checkin.cpp
   src/cocoiru/session_store.cpp
