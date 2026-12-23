@@ -12,7 +12,7 @@
 | 2 SQLite と顔データの正本 + 契約 C-1〜6 | 済 (Node ⇄ C++ の往復が CI で一致) | 同上 |
 | 3 WebAuthn の検証と begin / finish の本体 | 済 | main (`34149b7`、PR #11) |
 | 4a 守り・経路表・出席・kiosk 画面・簡易チェックイン・QR | 済 | main (`6b58e89`、PR #12) |
-| 4b 顔照合・職員・登録・審査・写真 | 済 | `claude/native-stage4b-identity` の PR |
+| 4b 顔照合・職員・登録・審査・写真 | 済 | main (`049fbf3`、PR #13) |
 | 4c 現地確認 MFA・会場登録・Cocoiru・自動出席 | 済 | 同上 |
 | 5 外部連携の残り (学生プロフィールの WS・自己登録・バックアップ) | 済 | `claude/native-stage5-external` の PR |
 | 6 LAN DNS・ACME CLI + 契約 C-8 | 済 | `claude/native-stage6-lan-tls` の PR |
