@@ -1,0 +1,18 @@
+name: net-probe
+on: { push: { branches: [claude/tmp-win-net] } }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v6
+      - shell: pwsh
+        run: |
+          foreach ($n in 'venue0','lan0') { New-VMSwitch -Name $n -SwitchType Internal | Out-Null }
+          1..2 | % { New-NetIPAddress -InterfaceAlias 'vEthernet (venue0)' -IPAddress "10.78.0.$_" -PrefixLength 24 -PolicyStore ActiveStore | Out-Null }
+          1..2 | % { New-NetIPAddress -InterfaceAlias 'vEthernet (lan0)' -IPAddress "10.77.0.$_" -PrefixLength 32 -PolicyStore ActiveStore | Out-Null }
+          1..2 | % { New-NetIPAddress -InterfaceAlias 'Loopback Pseudo-Interface 1' -IPAddress "10.76.0.$_" -PrefixLength 32 -SkipAsSource $true -PolicyStore ActiveStore | Out-Null }
+          Start-Sleep 6
+          node probe.mjs plain
+          Get-NetIPInterface -AddressFamily IPv4 | Set-NetIPInterface -WeakHostSend Enabled -WeakHostReceive Enabled -ErrorAction Continue
+          node probe.mjs weak
