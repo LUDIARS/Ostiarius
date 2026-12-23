@@ -120,6 +120,8 @@ better-sqlite3 13.0.3 + tsx。
 - `clientDataJSON` が文字列でない要求は 400 (`clientDataJSON invalid`)。Node 版は数の配列だけ読めてしまい 401 になる。どちらも拒否。
 - signCount が保存値から進んでいない assertion は 401 `assertion_failed`。Node 版の `updateCounter` には「警告して続ける」枝が
   あるが、その前に simplewebauthn が拒否するので通らない。C++ 版にはその枝を置いていない (両方 0 の passkey は受ける)。
+- base64url の中の U+0100 以上の文字は読み飛ばす (Node 22.24・24.24 と同じ)。CI の Node 24.14.1 は下位 8 bit の文字として
+  読むので、fixture ではこの入力の `Buffer.from` の答えを比べない (`node: null`)。正しい要求には現れない文字。
 
 ## 5. 変えない外部契約
 

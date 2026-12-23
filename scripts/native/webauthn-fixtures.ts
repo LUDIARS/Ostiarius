@@ -41,8 +41,11 @@ interface Case<I, O> { name?: string; input: I; output: O; stricter?: string }
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString('hex');
 const unhex = (text: string) => new Uint8Array(Buffer.from(text, 'hex'));
 
+/** Buffer.from(…, 'base64url') は U+0100 以上の文字があると Node の版で答えが変わる (24.14.1 は下位 8 bit の文字として読み、
+ *  22.24・24.24 は読み飛ばす)。版に依らない答えだけを正解にするので、その入力の node は null。 */
 function answerBase64(text: string) {
-  return { node: hex(Buffer.from(text, 'base64url')), hexagon: hex(isoBase64URL.toBuffer(text)), valid: isoBase64URL.isBase64URL(text) };
+  const isVersionDependent = /[^\0-\xff]/.test(text);
+  return { node: isVersionDependent ? null : hex(Buffer.from(text, 'base64url')), hexagon: hex(isoBase64URL.toBuffer(text)), valid: isoBase64URL.isBase64URL(text) };
 }
 
 function answerCbor(input: string): { encoded: string } | { error: true } {

@@ -109,10 +109,19 @@ const Json& finish_case(const std::string& name) {
 LAPILLI_TEST("base64 decoders match Buffer.from and @hexagon/base64") {
     compare("base64", [](const Json& input) {
         const auto value = input.get<std::string>();
-        return Json{{"node", lapilli::crypto::to_hex(wa::node_base64_decode(value))},
+        // U+0100 以上 (UTF-8 の先頭バイトが 0xC4 以上) の文字があると Node の版で答えが変わるので、正解は null。
+        const bool is_version_dependent = std::any_of(value.begin(), value.end(), [](char ch) {
+            return static_cast<unsigned char>(ch) >= 0xC4;
+        });
+        return Json{{"node", is_version_dependent ? Json(nullptr) : Json(lapilli::crypto::to_hex(wa::node_base64_decode(value)))},
                     {"hexagon", lapilli::crypto::to_hex(wa::hexagon_base64url_decode(value))},
                     {"valid", wa::is_base64url(value)}};
     });
+}
+
+LAPILLI_TEST("base64 decoder skips characters outside the alphabet, as current Node does") {
+    LAPILLI_CHECK(wa::node_base64_decode("\xE3\x81\x82QU\xF0\x9F\x98\x80JD") == "ABC");
+    LAPILLI_CHECK(wa::node_base64_decode("Q\xC3\xA9U!J\nD=QUJD") == "ABC");
 }
 
 LAPILLI_TEST("CBOR decode and re-encode match tiny-cbor") {
