@@ -63,7 +63,7 @@ async function runSide(scenario: Scenario, command: string[]): Promise<unknown> 
     if (code !== 0 || !stdout) throw new Error(`${scenario.name}: 終了コード ${code}\n${stderr}`);
     const outcome = JSON.parse(stdout) as { error?: string };
     if (scenario.ignoresError && outcome.error !== undefined) outcome.error = '<error>';
-    const text = JSON.stringify({ outcome, stderr, requests: fakes.requests, queries: fakes.queries, files: describeFiles(dir, fakes.requestedKey) }, (key, value) =>
+    const text = JSON.stringify({ outcome, stderr: stderr.replaceAll('\r\n', '\n'), requests: fakes.requests, queries: fakes.queries, files: describeFiles(dir, fakes.requestedKey) }, (key, value) =>
       // TXT の値はアカウントの鍵で変わる。鍵から作った値かだけを残す。
       (key === 'content' && typeof value === 'string' && value.length === 43 ? `<matches key: ${fakes.txtMatchesKey(value)}>` : value), 1);
     return text.replaceAll(fakes.base, '<base>').replaceAll(JSON.stringify(dir).slice(1, -1), '<dir>');

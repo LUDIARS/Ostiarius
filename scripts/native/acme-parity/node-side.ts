@@ -40,4 +40,3 @@ try {
   outcome = { error: (error as Error).message };
 }
 process.stdout.write(`${JSON.stringify({ ...outcome, waits })}\n`);
-process.exit(0);
