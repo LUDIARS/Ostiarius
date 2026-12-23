@@ -10,7 +10,7 @@
 // (--trust-store はその確認)。Linux では SSL_CERT_FILE で代える (この script 自体の確認用)。
 
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:https';
 import { createServer as createTcpServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -32,7 +32,9 @@ function check(what: string, isOk: boolean, detail = ''): void {
 
 const work = mkdtempSync(join(tmpdir(), 'ostiarius-bundle-'));
 const home = join(work, '配布 テスト');
-cpSync(bundle, home, { recursive: true });
+mkdirSync(home);
+// cpSync は Windows で ASCII でない写し先を取り違えるので、1 つずつ写す。
+for (const name of readdirSync(bundle)) copyFileSync(join(bundle, name), join(home, name));
 const executable = join(home, isWindows ? 'ostiarius-native.exe' : 'ostiarius-native');
 const systemRoot = process.env.SystemRoot ?? '';
 const bareEnv: Record<string, string> = isWindows
@@ -70,6 +72,8 @@ async function startOnce(upstream: number, extra: Record<string, string>): Promi
     });
     const health = await fetch(`http://127.0.0.1:${port}/api/health`);
     check('/api/health が答える', health.ok, await health.text());
+    // 待ち受けは IPv4 だけ。localhost が先に ::1 へ引かれる機械でも、kiosk の画面は localhost で開く。
+    check('localhost の名前でも答える', (await fetch(`http://localhost:${port}/api/health`)).ok);
     const modules = isWindows
       ? execFileSync('powershell', ['-NoProfile', '-Command', `[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-Process -Id ${child.pid}).Modules.FileName`], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean)
       : [];
@@ -92,7 +96,6 @@ const cernere = createServer({ cert: certificate, key: privateKey }, (incoming, 
   outgoing.end(JSON.stringify({ credentials: incoming.url?.startsWith('/api/auth/passkey/export') ? [{ userId: 'u', credentialId: 'c', publicKey: 'k', counter: 0 }] : [] }));
 });
 try {
-  mkdirSync(home, { recursive: true });
   const version = JSON.parse(execFileSync(executable, ['version'], { cwd: home, env: bareEnv, encoding: 'utf8' })) as { ed25519: boolean };
   check('PATH に頼らず version が動く', version.ed25519, JSON.stringify(version));
   await new Promise<void>((resolve) => { cernere.listen(0, '127.0.0.1', resolve); });

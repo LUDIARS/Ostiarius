@@ -17,7 +17,7 @@ Ostiarius の Node 版 (`server/`) を C++ へ移すためのツリー。調査�
 | `ostiarius_native_core` (`acme/` `lan_dns/` `net/dns_client`) | 段6 | LAN 用の証明書の取得と更新 (ACME DNS-01)、起動時の LAN DNS の更新、権威サーバーへ直接聞く DNS クライアント |
 | `web/` | 段4 | Node 版の描画から書き出した画面。CMake が実行ファイルへ埋め込む |
 | `src/contracts/` | 段1・2・4・6 | Augur 契約の述語ヘッダ (28 件) と契約ランタイム (Augur のテンプレートの写し)。ctest `contracts` が違反ゼロを確かめる |
-| `ostiarius-native` | 段0・4・6 | `serve` (Node 版と同じ環境変数で待ち受ける。**切り替え (段7) までは会場で使わない**)、`tls issue` / `tls renew` (LAN 用の証明書。Node 版の `npm run tls:issue` / `tls:renew` と同じ環境変数と引数)、`version` (OpenSSL・SQLite・Ed25519 の動作確認を JSON で出す) |
+| `ostiarius-native` | 段0・4・6 | `serve` (Node 版と同じ環境変数で待ち受ける。**切り替え (段7) までは会場で使わない。手順は [`docs/native-switch.md`](../docs/native-switch.md)**)、`tls issue` / `tls renew` (LAN 用の証明書。Node 版の `npm run tls:issue` / `tls:renew` と同じ環境変数と引数)、`version` (OpenSSL・SQLite・Ed25519 の動作確認を JSON で出す) |
 
 ## 依存
 
