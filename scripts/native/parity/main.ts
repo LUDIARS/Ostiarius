@@ -6,6 +6,7 @@
 // `ip addr add 10.77.0.1/32 dev lo` のように loopback へ足したものでよい。
 
 import { checkinScenarios } from './scenarios-checkin.ts';
+import { identityScenarios } from './scenarios-identity.ts';
 import { lanAddresses, runScenario } from './harness.ts';
 
 const PARALLEL = 3;
@@ -14,7 +15,7 @@ if (!binary) {
   console.error('usage: main.ts <ostiarius-native> [filter]');
   process.exit(2);
 }
-const scenarios = checkinScenarios().filter((scenario) => scenario.name.includes(filter));
+const scenarios = [...checkinScenarios(), ...identityScenarios()].filter((scenario) => scenario.name.includes(filter));
 const queue = scenarios.filter((scenario) => !scenario.needsLan || lanAddresses.length > 0);
 for (const scenario of scenarios) if (!queue.includes(scenario)) console.log(`skip - ${scenario.name} (LAN の端末役が無い)`);
 if (queue.length === 0) throw new Error('当てはまる手順が無い');

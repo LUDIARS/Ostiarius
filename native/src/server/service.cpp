@@ -4,15 +4,22 @@
 #include <stdexcept>
 
 #include "attestation/location_statement.hpp"
+#include "cernere/consent_outbox.hpp"
+#include "cernere/credential_sync.hpp"
+#include "cernere/face_sync.hpp"
+#include "checkin/attendance_outbox.hpp"
 #include "checkin/attendance_sender.hpp"
 #include "checkin/login_checkin.hpp"
-#include "face/sidecar_client.hpp"
 #include "http_security/host_allowlist.hpp"
 #include "http_security/security_headers.hpp"
 #include "lapilli/text.hpp"
 #include "net/lan_route.hpp"
+#include "routes/enroll_routes.hpp"
+#include "routes/face_routes.hpp"
 #include "routes/mobile_checkin_routes.hpp"
 #include "routes/passkey_routes.hpp"
+#include "routes/review_routes.hpp"
+#include "routes/staff_routes.hpp"
 #include "server/portus_server.hpp"
 
 namespace ostiarius::server {
@@ -23,6 +30,10 @@ namespace {
 
 constexpr std::int64_t kProximityChallengeTtlMs = 60'000;
 constexpr std::chrono::hours kEventRotationInterval{24};
+constexpr std::chrono::seconds kAttendanceRetryInterval{30};
+constexpr std::chrono::seconds kConsentRetryInterval{60};
+constexpr std::chrono::seconds kEnrollmentSweepInterval{60};
+constexpr const char* kFaceModelId = "insightface/glintr100@1";
 constexpr int kDrainTimeoutMs = 10'000;
 constexpr const char* kDefaultVersion = "0.1.0";
 
@@ -46,6 +57,18 @@ void require_lan_dns_off(const config::Env& env) {
 checkin::PasskeyCheckinDeps passkey_deps(const config::OstiariusConfig& config, store::Store& db, http_security::ChallengeStore& challenges,
                                          const attestation::GatewayKey& key, checkin::AttendanceSender send) {
     return {db, challenges, config.lanId, config.facilityId, config.rpId, config.pwaOrigin, key, std::move(send)};
+}
+
+face::FaceFlowOptions face_options(const config::OstiariusConfig& config) {
+    return {config.faceMatchThreshold, config.faceMargin, config.livenessThreshold, config.faceChallengeRequired};
+}
+
+/** 固定 token は、project client credential が無いときの運用者の一時確認用。 */
+cernere::ServiceTokenProvider service_token(const config::OstiariusConfig& config, const Fetch& fetch, Turn& turn) {
+    if (config.cernereProjectClientId.empty() || config.cernereProjectClientSecret.empty()) {
+        return cernere::static_service_token_provider(config.cernereServiceToken);
+    }
+    return cernere::make_service_token_provider({config.cernereBaseUrl, config.cernereProjectClientId, config.cernereProjectClientSecret}, fetch, turn);
 }
 
 bool has_method(const std::vector<std::string>& methods, std::string_view name) {
@@ -72,7 +95,13 @@ Service::Service(config::OstiariusConfig config, const config::Env& env, LogLine
                         [this](const std::string& session_id) { identity_sessions_.issue(session_id); }),
       proximity_passkey_(passkey_deps(config_, db_, proximity_challenges_, key_.key,
                                       checkin::make_attendance_sender(config_.aedilisBaseUrl, config_.aedilisGatewayToken, fetch_)),
-                         [this](const std::string& session_id) { identity_sessions_.issue(session_id); }) {
+                         [this](const std::string& session_id) { identity_sessions_.issue(session_id); }),
+      staff_passkey_(passkey_deps(config_, db_, challenges_, key_.key, {})),
+      face_keys_(face::load_local_face_keys(config_.dataDir)),
+      sidecar_(config_.faceSidecarUrl, fetch_),
+      face_flow_(db_, identity_sessions_, sidecar_, [this] { return face::build_face_roster(db_, face_keys_, kFaceModelId, db_.now()); },
+                 face_options(config_)),
+      service_token_(service_token(config_, fetch_, turn_)) {
     require_lan_dns_off(env);
     if (key_.source == attestation::KeySource::generated) {
         log_("[ostiarius] 新規 Ed25519 鍵を生成して保存: " + config_.keyPath.string());
@@ -94,10 +123,7 @@ Service::Service(config::OstiariusConfig config, const config::Env& env, LogLine
     add_routes();
 
     db_.rotate_face_events(config_.eventRetentionDays);
-    jobs_.push_back(std::make_unique<PeriodicJob>(kEventRotationInterval, [this] {
-        const Turn::Hold hold(turn_);
-        db_.rotate_face_events(config_.eventRetentionDays);
-    }));
+    start_jobs();
 }
 
 Service::~Service() {
@@ -112,10 +138,9 @@ void Service::add_status_routes() {
     lan.protocol = config_.tls.enabled ? "https" : "http";
     if (config_.tls.enabled) lan.hostname = config_.tls.hostname;
     const auto resolve_lan_url = std::make_shared<net::LanBaseUrlResolver>(std::move(lan));
-    const face::SidecarClient sidecar(config_.faceSidecarUrl, fetch_);
 
-    app_->router().get("/api/health", [this, issue_location, resolve_lan_url, sidecar](Context&) {
-        const auto sidecar_health = sidecar.health();
+    app_->router().get("/api/health", [this, issue_location, resolve_lan_url](Context&) {
+        const auto sidecar_health = sidecar_.health();
         const auto lan_url = (*resolve_lan_url)();
         // パスワード / Bearer を送る互換経路は TLS のときだけ使える (平文 LAN では 403)。
         Json methods = Json::array({"passkey"});
@@ -154,6 +179,7 @@ void Service::add_status_routes() {
 
 void Service::add_routes() {
     auto& router = app_->router();
+    const auto send_attendance = checkin::make_attendance_sender(config_.aedilisBaseUrl, config_.aedilisGatewayToken, fetch_);
     routes::add_checkin_routes(router, checkin_passkey_);
     const routes::IdentityRouteDeps identity{identity_passkey_, kiosk_authorization_, identity_sessions_, config_.cernereFrontendUrl};
     routes::add_identity_routes(router, "", identity);
@@ -166,7 +192,63 @@ void Service::add_routes() {
     routes::add_mobile_checkin_routes(
         router, {config_.wifiSsid, config_.wifiPassword, config_.aedilisBaseUrl, has_method(config_.legacyMethods, "session"),
                  has_method(config_.legacyMethods, "password"), std::move(login),
-                 checkin::make_attendance_sender(config_.aedilisBaseUrl, config_.aedilisGatewayToken, fetch_)});
+                 send_attendance});
+    add_identity_routes(send_attendance);
+}
+
+void Service::add_identity_routes(const checkin::AttendanceSender& send_attendance) {
+    auto& router = app_->router();
+    const routes::FaceRouteDeps face{db_, face_flow_, kiosk_authorization_, key_.key, config_.lanId, config_.facilityId, send_attendance};
+    routes::add_face_routes(router, "", face);
+    routes::add_face_routes(router, "/kiosk", face);
+
+    cernere::FaceSyncOptions sync{db_, config_.cernereBaseUrl, service_token_, config_.facilityId, fetch_, log_};
+    routes::add_staff_routes(router, {db_, staff_sessions_, staff_passkey_, face_keys_, key_.key, config_.lanId, config_.facilityId,
+                                      config_.staffRoles, config_.dailyOverrideLimit, send_attendance,
+                                      [sync = std::move(sync)] { return cernere::sync_face_data(sync).to_json(); }});
+
+    const bool uses_cernere = config_.consentSource == config::ConsentSource::cernere;
+    const cernere::StudentAuth student_auth(config_.cernereBaseUrl, service_token_, uses_cernere, fetch_);
+    const cernere::ConsentClient consent(config_.cernereBaseUrl, service_token_, config_.facilityId, fetch_);
+    routes::add_enroll_routes(router, {db_, staff_sessions_, enrollment_, face_keys_, sidecar_, student_auth, consent, uses_cernere,
+                                       kFaceModelId, config_.facilityId});
+    routes::add_review_routes(router, {staff_sessions_,
+                                       {db_, face_keys_, enrollment_, kFaceModelId, config_.facilityId},
+                                       {config_.cernereBaseUrl, service_token_, config_.facilityId, config_.staffRoles, fetch_},
+                                       student_auth});
+}
+
+void Service::start_cernere_sync() {
+    const cernere::CredentialSyncOptions credentials{db_, config_.cernereBaseUrl, service_token_, fetch_, log_};
+    const cernere::FaceSyncOptions faces{db_, config_.cernereBaseUrl, service_token_, config_.facilityId, fetch_, log_};
+    const bool uses_cernere_consent = config_.consentSource == config::ConsentSource::cernere;
+    jobs_.push_back(cernere::start_cernere_sync({config_.syncIntervalMs, [this, credentials, faces, uses_cernere_consent] {
+        const Turn::Hold hold(turn_);
+        cernere::sync_credentials(credentials);
+        if (uses_cernere_consent) cernere::sync_face_data(faces);
+    }}));
+}
+
+void Service::start_jobs() {
+    start_cernere_sync();
+    const auto every = [this](std::chrono::milliseconds interval, std::function<void()> work) {
+        jobs_.push_back(std::make_unique<PeriodicJob>(interval, [this, work = std::move(work)] {
+            const Turn::Hold hold(turn_);
+            work();
+        }));
+    };
+    every(kEventRotationInterval, [this] { db_.rotate_face_events(config_.eventRetentionDays); });
+    every(kEnrollmentSweepInterval, [this] { enrollment_.sweep(); });
+    if (!config_.aedilisBaseUrl.empty() && !config_.aedilisGatewayToken.empty()) {
+        every(kAttendanceRetryInterval, [this] {
+            checkin::retry_attendance_outbox(db_, config_.aedilisBaseUrl, config_.aedilisGatewayToken, fetch_);
+        });
+    }
+    if (config_.consentSource == config::ConsentSource::cernere) {
+        every(kConsentRetryInterval, [this, client = cernere::ConsentClient(config_.cernereBaseUrl, service_token_, config_.facilityId, fetch_)] {
+            cernere::retry_consent_revocations(db_, client);
+        });
+    }
 }
 
 void Service::listen(portus::EventLoop& loop) {
@@ -189,13 +271,14 @@ void Service::listen(portus::EventLoop& loop) {
     log_startup();
 }
 
-void Service::log_startup() const {
+void Service::log_startup() {
     log_("[ostiarius] lanId=" + config_.lanId + " facilityId=" + config_.facilityId);
     log_("[ostiarius] rpId=" + config_.rpId + " pwaOrigin=" + config_.pwaOrigin);
     log_("[ostiarius] cernere=" + config_.cernereBaseUrl);
     log_("[ostiarius] key source=" + std::string(attestation::to_string(key_.source)));
     log_(std::string("[ostiarius] location statement=") +
          (config_.facilityLocation ? "enabled" : "disabled (OSTIARIUS_FACILITY_LAT/LON/RADIUS_M 未設定)"));
+    log_("[ostiarius] credentials cached: " + std::to_string(db_.count_credentials()));
 }
 
 void Service::stop(std::function<void()> on_stopped) {

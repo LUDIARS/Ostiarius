@@ -114,6 +114,22 @@ CredentialRow read_credential(const sq::Statement& r) {
             r.column_text(6)};
 }
 
+void write_credential(sq::Database& db, const CredentialInput& args, std::int64_t now) {
+    db.prepare(R"SQL(INSERT INTO credentials
+       (user_id, credential_id, public_key, counter, transports, synced_at, roles)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(credential_id) DO UPDATE SET
+       user_id    = excluded.user_id,
+       public_key = excluded.public_key,
+       counter    = MAX(credentials.counter, excluded.counter),
+       transports = excluded.transports,
+       roles      = excluded.roles,
+       synced_at  = excluded.synced_at)SQL")
+        .bind_all(args.userId, args.credentialId, args.publicKey, args.counter, json_strings(args.transports), now,
+                  json_strings(args.roles))
+        .run();
+}
+
 std::int64_t count_of(sq::Statement& statement) {
     return statement.first([](const sq::Statement& r) { return r.column_int64(0); }).value_or(0);
 }
@@ -426,19 +442,14 @@ std::int64_t Store::count_outbox() {
 
 void Store::upsert_credential(const CredentialInput& args) {
     std::lock_guard lock(*mutex_);
-    db_.prepare(R"SQL(INSERT INTO credentials
-       (user_id, credential_id, public_key, counter, transports, synced_at, roles)
-     VALUES (?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(credential_id) DO UPDATE SET
-       user_id    = excluded.user_id,
-       public_key = excluded.public_key,
-       counter    = MAX(credentials.counter, excluded.counter),
-       transports = excluded.transports,
-       roles      = excluded.roles,
-       synced_at  = excluded.synced_at)SQL")
-        .bind_all(args.userId, args.credentialId, args.publicKey, args.counter, json_strings(args.transports), now_(),
-                  json_strings(args.roles))
-        .run();
+    write_credential(db_, args, now_());
+}
+
+void Store::upsert_credentials(const std::vector<CredentialInput>& rows) {
+    std::lock_guard lock(*mutex_);
+    sq::Transaction tx(db_);
+    for (const auto& row : rows) write_credential(db_, row, now_());
+    tx.commit();
 }
 
 std::optional<CredentialRow> Store::get_credential(const std::string& credential_id) {
@@ -461,6 +472,13 @@ std::int64_t Store::count_credentials() {
     std::lock_guard lock(*mutex_);
     auto statement = db_.prepare("SELECT COUNT(*) AS n FROM credentials");
     return count_of(statement);
+}
+
+std::optional<std::string> Store::credential_roles_of(const std::string& user_id) {
+    std::lock_guard lock(*mutex_);
+    auto statement = db_.prepare("SELECT roles FROM credentials WHERE user_id=? LIMIT 1");
+    statement.bind_all(user_id);
+    return statement.first([](const sq::Statement& r) { return r.column_text(0); });
 }
 
 void Store::update_credential_counter(const std::string& credential_id, std::int64_t counter) {

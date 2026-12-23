@@ -1,0 +1,21 @@
+#pragma once
+// server/routes/identity-review.ts の移植。写真由来の pending テンプレートを職員が審査する (候補の一覧・撮り直し・承認・却下)。
+
+#include "cernere/student_auth.hpp"
+#include "face/review.hpp"
+#include "face/staff_session.hpp"
+#include "server/router.hpp"
+
+namespace ostiarius::routes {
+
+struct ReviewRouteDeps {
+    face::StaffSessionStore& staff;
+    face::ReviewDeps review;
+    face::ReviewRoster roster;
+    cernere::StudentAuth student_auth;
+};
+
+/** deps の参照は router より長く生きること。 */
+void add_review_routes(server::Router& router, const ReviewRouteDeps& deps);
+
+} // namespace ostiarius::routes

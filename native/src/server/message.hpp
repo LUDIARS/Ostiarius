@@ -59,6 +59,10 @@ std::optional<lapilli::Json> json_body(const Request& request);
 /** object[key] が文字列ならその値。object でない・無い・文字列でないなら nullopt。 */
 std::optional<std::string> string_field(const std::optional<lapilli::Json>& object, std::string_view key);
 /** object[key] !== undefined ならその値への参照 (null ポインタなら無い)。 */
+const lapilli::Json* field(const lapilli::Json& object, std::string_view key);
 const lapilli::Json* field(const std::optional<lapilli::Json>& object, std::string_view key);
+/** 一時値の中を指すポインタを返さない。 */
+const lapilli::Json* field(lapilli::Json&& object, std::string_view key) = delete;
+const lapilli::Json* field(std::optional<lapilli::Json>&& object, std::string_view key) = delete;
 
 } // namespace ostiarius::server

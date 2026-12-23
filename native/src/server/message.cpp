@@ -57,10 +57,14 @@ Response html_response(std::string body, int status) { return typed(std::move(bo
 
 std::optional<lapilli::Json> json_body(const Request& request) { return lapilli::json::try_parse(request.body); }
 
+const lapilli::Json* field(const lapilli::Json& object, std::string_view key) {
+    if (!object.is_object()) return nullptr;
+    const auto it = object.find(key);
+    return it == object.end() ? nullptr : &*it;
+}
+
 const lapilli::Json* field(const std::optional<lapilli::Json>& object, std::string_view key) {
-    if (!object || !object->is_object()) return nullptr;
-    const auto it = object->find(key);
-    return it == object->end() ? nullptr : &*it;
+    return object ? field(*object, key) : nullptr;
 }
 
 std::optional<std::string> string_field(const std::optional<lapilli::Json>& object, std::string_view key) {

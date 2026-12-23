@@ -9,7 +9,7 @@ export const FACILITY_ID = '3f8b6f52-6a0f-4c52-9a7d-2b1c8c1f0a11';
 export const KIOSK_TOKEN = 'kiosk-shared-token';
 export const LAN_HOSTNAME = 'os.venue.test';
 
-const student = createSoftAuthenticator({ userHandle: 'student-1' });
+export const student = createSoftAuthenticator({ userHandle: 'student-1' });
 const stranger = createSoftAuthenticator();
 
 const baseEnv = {
@@ -17,7 +17,7 @@ const baseEnv = {
   CERNERE_SERVICE_TOKEN: 'static-service-token', OSTIARIUS_RP_ID: 'localhost', OSTIARIUS_PWA_ORIGIN: 'http://localhost:{port}',
   OSTIARIUS_KIOSK_TOKEN: KIOSK_TOKEN, OSTIARIUS_FACE_SIDECAR_URL: '{upstream}',
 };
-const aedilisEnv = { AEDILIS_BASE_URL: '{upstream}', AEDILIS_GATEWAY_TOKEN: 'aedilis-gateway-token' };
+export const aedilisEnv = { AEDILIS_BASE_URL: '{upstream}', AEDILIS_GATEWAY_TOKEN: 'aedilis-gateway-token' };
 
 export function world(env: Record<string, string>): World {
   return {
@@ -34,9 +34,9 @@ export function tlsEnv(): Record<string, string> {
   return { OSTIARIUS_TLS_MODE: 'required', OSTIARIUS_LAN_HOSTNAME: LAN_HOSTNAME, OSTIARIUS_TLS_CERTIFICATE_PEM: certificate, OSTIARIUS_TLS_PRIVATE_KEY_PEM: privateKey };
 }
 
-const JSON_TYPE = { 'content-type': 'application/json' };
-const nonce = async (side: Side, from?: string): Promise<string> => (await side.send('/api/lan/nonce', { method: 'POST', from })).json.nonce as string;
-const recorded = () => ({ body: { ok: true, attendanceId: 'attendance-1', matchedReservation: null } });
+export const JSON_TYPE = { 'content-type': 'application/json' };
+export const nonce = async (side: Side, from?: string): Promise<string> => (await side.send('/api/lan/nonce', { method: 'POST', from })).json.nonce as string;
+export const recorded = () => ({ body: { ok: true, attendanceId: 'attendance-1', matchedReservation: null } });
 
 async function guards(side: Side): Promise<void> {
   const own = { host: `localhost:${side.port}` };

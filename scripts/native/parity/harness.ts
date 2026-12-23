@@ -79,8 +79,8 @@ class Upstream {
 
 export interface World {
   privateKeyPem: string;
-  /** 起動前の DB へ書く。両方の側に同じものを書くこと。 */
-  seed: (db: Database.Database) => void;
+  /** 起動前の DB とデータ置き場へ書く。両方の側に同じものを書くこと。 */
+  seed: (db: Database.Database, dataDir: string) => void;
   /** `{port}`・`{lanHttpsPort}`・`{upstream}` は側ごとの値に置き換える。 */
   env: Record<string, string>;
 }
@@ -109,7 +109,7 @@ export class Side {
     this.port = await freePort();
     this.lanHttpsPort = await freePort();
     const db = openDb(join(this.dataDir, 'ostiarius.db'));
-    this.world.seed(db);
+    this.world.seed(db, this.dataDir);
     db.close();
     const fill = (value: string) => value.replaceAll('{port}', String(this.port)).replaceAll('{lanHttpsPort}', String(this.lanHttpsPort))
       .replaceAll('{upstream}', `http://127.0.0.1:${this.upstream.port}`);
@@ -177,13 +177,27 @@ export class Side {
   }
 
   private upstreamSince(before: number, at: number): unknown[] {
-    return this.upstream.requests.slice(before).map((received) => ({
+    return this.upstream.requests.slice(before).map((received) => this.describe(received, at));
+  }
+
+  private describe(received: UpstreamRequest, at: number): unknown {
+    return {
       method: received.method, path: this.normalizer.text(received.path, at),
       authorization: this.normalizer.text(received.headers.authorization ?? '', at),
       contentType: (received.headers['content-type'] ?? '').replace(/boundary=.*/, 'boundary=…'),
       body: received.headers['content-type']?.startsWith('application/json')
         ? this.normalizer.value(JSON.parse(received.body), at) : received.body.replace(/^--.*\r\n/gm, '--…\r\n'),
-    }));
+    };
+  }
+
+  /** 起動時と定期の同期で path へ来た count 件目までの要求を待って記録する。 */
+  async recordBackground(label: string, path: string, count: number): Promise<void> {
+    const found = () => this.upstream.background.filter((received) => received.path.split('?')[0] === path);
+    for (const until = Date.now() + REQUEST_TIMEOUT_MS; found().length < count;) {
+      if (Date.now() > until) throw new Error(`${this.name}: ${path} への要求が ${count} 件来ない`);
+      await new Promise((resolve) => { setTimeout(resolve, 20); });
+    }
+    this.transcript.push({ label, background: found().slice(0, count).map((received) => this.describe(received, Date.now())) });
   }
 
   /** DB の表を記録する。 */

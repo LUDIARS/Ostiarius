@@ -53,13 +53,25 @@ add_library(ostiarius_native_core STATIC
   src/config/facility_location.cpp
   src/config/config.cpp
   src/config/tls_config.cpp
+  src/cernere/consent_client.cpp
+  src/cernere/consent_outbox.cpp
+  src/cernere/credential_sync.cpp
+  src/cernere/face_sync.cpp
+  src/cernere/service_token.cpp
+  src/cernere/student_auth.cpp
+  src/checkin/attendance_outbox.cpp
   src/checkin/attendance_sender.cpp
   src/checkin/login_checkin.cpp
   src/checkin/passkey_checkin.cpp
   src/face/backup.cpp
+  src/face/challenge.cpp
+  src/face/enrollment_session.cpp
   src/face/local_key.cpp
   src/face/local_store.cpp
+  src/face/review.cpp
   src/face/sidecar_client.cpp
+  src/face/staff_session.cpp
+  src/face/verification_flow.cpp
   src/http_security/host_allowlist.cpp
   src/http_security/lan_guard.cpp
   src/http_security/lan_routes.cpp
@@ -75,11 +87,16 @@ add_library(ostiarius_native_core STATIC
   src/net/lan_route.cpp
   src/qr/png.cpp
   src/qr/qr_code.cpp
+  src/routes/enroll_routes.cpp
+  src/routes/face_routes.cpp
   src/routes/kiosk_routes.cpp
   src/routes/mobile_checkin_routes.cpp
   src/routes/passkey_routes.cpp
+  src/routes/review_routes.cpp
+  src/routes/staff_routes.cpp
   src/server/app.cpp
   src/server/fetch.cpp
+  src/server/form.cpp
   src/server/message.cpp
   src/server/periodic.cpp
   src/server/portus_server.cpp

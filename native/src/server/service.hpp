@@ -10,8 +10,13 @@
 #include <vector>
 
 #include "attestation/key_store.hpp"
+#include "cernere/service_token.hpp"
 #include "checkin/passkey_checkin.hpp"
 #include "config/config.hpp"
+#include "face/enrollment_session.hpp"
+#include "face/local_key.hpp"
+#include "face/staff_session.hpp"
+#include "face/verification_flow.hpp"
 #include "http_security/nonce.hpp"
 #include "kiosk/authorization.hpp"
 #include "kiosk/identity_sessions.hpp"
@@ -45,7 +50,10 @@ public:
 private:
     void add_status_routes();
     void add_routes();
-    void log_startup() const;
+    void add_identity_routes(const checkin::AttendanceSender& send_attendance);
+    void start_jobs();
+    void start_cernere_sync();
+    void log_startup();
 
     config::OstiariusConfig config_;
     std::string version_;
@@ -63,7 +71,14 @@ private:
     checkin::PasskeyCheckinService checkin_passkey_;
     checkin::PasskeyCheckinService identity_passkey_;
     checkin::PasskeyCheckinService proximity_passkey_;
+    checkin::PasskeyCheckinService staff_passkey_;
     routes::BusySessions busy_proximity_;
+    face::LocalFaceKeys face_keys_;
+    face::SidecarClient sidecar_;
+    face::StaffSessionStore staff_sessions_;
+    face::EnrollmentSessionStore enrollment_;
+    face::FaceVerificationFlow face_flow_;
+    cernere::ServiceTokenProvider service_token_;
     std::unique_ptr<App> app_;
     std::vector<std::unique_ptr<PeriodicJob>> jobs_;
     std::vector<std::unique_ptr<portus::HttpServer>> servers_;
