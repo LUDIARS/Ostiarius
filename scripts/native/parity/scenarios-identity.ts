@@ -330,6 +330,8 @@ async function review(side: Side): Promise<void> {
 
 /** Cernere を使わない設定。 */
 async function localConsent(side: Side): Promise<void> {
+  // 同期は要求と並んで走るので、届くのを待つ。ほかの同期が来ないことは最後に見る。
+  await side.recordBackground('起動時の passkey', '/api/auth/passkey/export', 1);
   const actor = { 'x-ostiarius-staff': await staffLogin(side) };
   for (const code of ['student-7', 'local:', 'local:student-7']) await side.request(`start: ${code}`, '/identity/enroll/start', { json: { studentAuthCode: code }, headers: actor });
   const { enrollId } = (await side.send('/identity/enroll/start', { json: { studentAuthCode: 'local:student-7' }, headers: actor })).json as { enrollId: string };
