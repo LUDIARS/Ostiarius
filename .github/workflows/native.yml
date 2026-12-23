@@ -5,9 +5,9 @@ name: native
 on:
   push:
     branches: [main]
-    paths: ['native/**', 'server/attestation*.ts', 'server/location-statement.ts', 'server/facility-*.ts', 'server/venue-registration/attestation.ts', 'server/http-security/**', 'server/loopback.ts', 'server/challenge-store.ts', 'server/config.ts', 'server/tls-config.ts', 'server/lan-https-port.ts', 'server/db.ts', 'server/face/**', 'contracts/**', 'scripts/native/**', 'lib/lapilli', '.github/workflows/native.yml']
+    paths: ['native/**', 'server/attestation*.ts', 'server/location-statement.ts', 'server/facility-*.ts', 'server/venue-registration/attestation.ts', 'server/http-security/**', 'server/loopback.ts', 'server/challenge-store.ts', 'server/passkey-checkin.ts', 'server/attendance-delivery.ts', 'server/routes/checkin.ts', 'package-lock.json', 'server/config.ts', 'server/tls-config.ts', 'server/lan-https-port.ts', 'server/db.ts', 'server/face/**', 'contracts/**', 'scripts/native/**', 'lib/lapilli', '.github/workflows/native.yml']
   pull_request:
-    paths: ['native/**', 'server/attestation*.ts', 'server/location-statement.ts', 'server/facility-*.ts', 'server/venue-registration/attestation.ts', 'server/http-security/**', 'server/loopback.ts', 'server/challenge-store.ts', 'server/config.ts', 'server/tls-config.ts', 'server/lan-https-port.ts', 'server/db.ts', 'server/face/**', 'contracts/**', 'scripts/native/**', 'lib/lapilli', '.github/workflows/native.yml']
+    paths: ['native/**', 'server/attestation*.ts', 'server/location-statement.ts', 'server/facility-*.ts', 'server/venue-registration/attestation.ts', 'server/http-security/**', 'server/loopback.ts', 'server/challenge-store.ts', 'server/passkey-checkin.ts', 'server/attendance-delivery.ts', 'server/routes/checkin.ts', 'package-lock.json', 'server/config.ts', 'server/tls-config.ts', 'server/lan-https-port.ts', 'server/db.ts', 'server/face/**', 'contracts/**', 'scripts/native/**', 'lib/lapilli', '.github/workflows/native.yml']
 
 permissions:
   contents: read
@@ -69,3 +69,11 @@ jobs:
           OSTIARIUS_STAGE2_OUT="$RUNNER_TEMP/stage2-cpp" build-native/ostiarius_native_test_stage2
           npx tsx scripts/native/stage2-roundtrip.ts dump "$RUNNER_TEMP/stage2-cpp" > "$RUNNER_TEMP/stage2-cpp.json"
           diff -u native/tests/fixtures/stage2/expected-dump.json "$RUNNER_TEMP/stage2-cpp.json"
+      # 段3の正解: fixture の入力を Node 版 (@simplewebauthn/server・passkey-checkin.ts) へ掛け直し、同じ答えになること。
+      - name: Stage 3 fixture still matches the Node answers
+        run: npx tsx scripts/native/webauthn-fixtures.ts check
+      # 乱数の入力 (CBOR・authenticatorData・base64) を Node 版で解いて、C++ 版と比べる。
+      - name: Stage 3 random differential
+        run: |
+          npx tsx scripts/native/webauthn-fixtures.ts random "$GITHUB_RUN_NUMBER" 20000 > "$RUNNER_TEMP/webauthn-random.json"
+          OSTIARIUS_WEBAUTHN_FIXTURE="$RUNNER_TEMP/webauthn-random.json" build-native/ostiarius_native_test_webauthn
