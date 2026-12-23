@@ -23,7 +23,11 @@ export type UpstreamReply = { status?: number; body?: unknown; raw?: string; hea
 export type UpstreamHandler = (request: UpstreamRequest) => UpstreamReply;
 
 /** 接続元。loopback = 同じホスト、lan(n) = 施設 LAN の n 台目の端末、outside = private でないアドレス。 */
-export type Origin = { from?: string };
+export type Origin = {
+  from?: string;
+  /** 接続先のアドレス。省けば from と同じ。 */
+  to?: string;
+};
 
 export interface RequestOptions extends Origin {
   method?: string;
@@ -38,6 +42,9 @@ export interface Answer { status: number; headers: IncomingHttpHeaders; bytes: B
 
 /** 起動時と定期の同期。要求の途中に割り込むので、要求の記録には入れず background に分ける。 */
 const BACKGROUND_PATHS = /^\/(?:v1\/health|api\/auth\/passkey\/export|api\/identity\/face-(?:revocations|consents))(?:\?|$)/;
+/** このサービス自身のログインは、期限と再接続の都合で来るので、要求の記録には入れない。 */
+const isBackground = (received: UpstreamRequest): boolean =>
+  BACKGROUND_PATHS.test(received.path) || (received.path === '/api/auth/login' && received.body.includes('"project_credentials"'));
 const IGNORED_HEADERS = new Set(['date', 'connection', 'keep-alive', 'content-length', 'transfer-encoding', 'x-request-id']);
 
 async function freePort(): Promise<number> {
@@ -63,7 +70,7 @@ class Upstream {
       incoming.on('end', () => {
         const received = { method: incoming.method!, path: incoming.url!, headers: incoming.headers, body: Buffer.concat(chunks).toString('latin1') };
         const key = `${received.method} ${received.path.split('?')[0]}`;
-        (BACKGROUND_PATHS.test(received.path) ? this.background : this.requests).push(received);
+        (isBackground(received) ? this.background : this.requests).push(received);
         const reply = this.handlers.get(key)?.(received) ?? { status: 404, body: { error: 'not_found' } };
         if (reply === 'drop') { incoming.socket.destroy(); return; }
         outgoing.writeHead(reply.status ?? 200, { 'content-type': 'application/json', ...reply.headers });
@@ -79,8 +86,8 @@ class Upstream {
 
 export interface World {
   privateKeyPem: string;
-  /** 起動前の DB へ書く。両方の側に同じものを書くこと。 */
-  seed: (db: Database.Database) => void;
+  /** 起動前の DB とデータ置き場へ書く。両方の側に同じものを書くこと。 */
+  seed: (db: Database.Database, dataDir: string) => void;
   /** `{port}`・`{lanHttpsPort}`・`{upstream}` は側ごとの値に置き換える。 */
   env: Record<string, string>;
 }
@@ -109,7 +116,9 @@ export class Side {
     this.port = await freePort();
     this.lanHttpsPort = await freePort();
     const db = openDb(join(this.dataDir, 'ostiarius.db'));
-    this.world.seed(db);
+    this.world.seed(db, this.dataDir);
+    // passkey の一覧は synced_at の新しい順。同じ ms に入れた行の並びは決まらないので、1 ms ずつずらす。
+    db.exec('UPDATE credentials SET synced_at = synced_at + rowid');
     db.close();
     const fill = (value: string) => value.replaceAll('{port}', String(this.port)).replaceAll('{lanHttpsPort}', String(this.lanHttpsPort))
       .replaceAll('{upstream}', `http://127.0.0.1:${this.upstream.port}`);
@@ -143,7 +152,7 @@ export class Side {
     const from = options.from ?? '127.0.0.1';
     return new Promise((resolve, reject) => {
       const outgoing = (isSecure ? httpsRequest : httpRequest)({
-        host: from, localAddress: from, port, path, method, headers, setHost: false, agent: false, timeout: REQUEST_TIMEOUT_MS,
+        host: options.to ?? from, localAddress: from, port, path, method, headers, setHost: false, agent: false, timeout: REQUEST_TIMEOUT_MS,
         ...(isSecure ? { rejectUnauthorized: false } : {}),
       }, (incoming) => {
         const chunks: Buffer[] = [];
@@ -177,13 +186,27 @@ export class Side {
   }
 
   private upstreamSince(before: number, at: number): unknown[] {
-    return this.upstream.requests.slice(before).map((received) => ({
+    return this.upstream.requests.slice(before).map((received) => this.describe(received, at));
+  }
+
+  private describe(received: UpstreamRequest, at: number): unknown {
+    return {
       method: received.method, path: this.normalizer.text(received.path, at),
       authorization: this.normalizer.text(received.headers.authorization ?? '', at),
       contentType: (received.headers['content-type'] ?? '').replace(/boundary=.*/, 'boundary=…'),
       body: received.headers['content-type']?.startsWith('application/json')
         ? this.normalizer.value(JSON.parse(received.body), at) : received.body.replace(/^--.*\r\n/gm, '--…\r\n'),
-    }));
+    };
+  }
+
+  /** 起動時と定期の同期で path へ来た count 件目までの要求を待って記録する。 */
+  async recordBackground(label: string, path: string, count: number): Promise<void> {
+    const found = () => this.upstream.background.filter((received) => received.path.split('?')[0] === path);
+    for (const until = Date.now() + REQUEST_TIMEOUT_MS; found().length < count;) {
+      if (Date.now() > until) throw new Error(`${this.name}: ${path} への要求が ${count} 件来ない`);
+      await new Promise((resolve) => { setTimeout(resolve, 20); });
+    }
+    this.transcript.push({ label, background: found().slice(0, count).map((received) => this.describe(received, Date.now())) });
   }
 
   /** DB の表を記録する。 */
@@ -221,13 +244,16 @@ export interface Scenario {
   world: World;
   /** 施設 LAN の端末役 (lan(n)) を使う。アドレスを渡されていない環境では飛ばす。 */
   needsLan?: boolean;
+  /** 会場のインタフェース役を使う。 */
+  needsVenue?: boolean;
   run: (side: Side) => Promise<void>;
 }
 
 /** 片方だけにある行 (- が Node 版、+ が C++ 版)。 */
 function lineDifference(expected = '', actual = ''): string {
   const [left, right] = [expected.split('\n'), actual.split('\n')];
-  return [...left.filter((line) => !right.includes(line)).map((line) => `- ${line}`), ...right.filter((line) => !left.includes(line)).map((line) => `+ ${line}`)].join('\n');
+  const lines = [...left.filter((line) => !right.includes(line)).map((line) => `- ${line}`), ...right.filter((line) => !left.includes(line)).map((line) => `+ ${line}`)];
+  return lines.length > 0 ? lines.join('\n') : `行の並びか数だけが違う\n- ${left.join(' ')}\n+ ${right.join(' ')}`;
 }
 
 /** 1 つの手順を両方の側で同時に動かし、違いを返す。 */
@@ -263,6 +289,12 @@ export function lan(index: number): string {
   if (!address) throw new Error('OSTIARIUS_PARITY_LAN_ADDRESSES が足りない');
   return address;
 }
+/**
+ * 会場のインタフェース役 (OSTIARIUS_PARITY_VENUE = `名前,サーバーのアドレス,同じサブネットの端末のアドレス`)。
+ * loopback でないインタフェースに割り当てた RFC1918 のアドレス。
+ */
+const [venueInterface, venueServer, venueClient] = (process.env.OSTIARIUS_PARITY_VENUE ?? '').split(',');
+export const venue = venueInterface && venueServer && venueClient ? { interfaceName: venueInterface, server: venueServer, client: venueClient } : null;
 /** private でないこのホストのアドレス。無ければ null。 */
 export const outsideAddress = Object.values(networkInterfaces()).flatMap((entries) => entries ?? [])
   .find((entry) => entry.family === 'IPv4' && !entry.internal && !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(entry.address))?.address ?? null;

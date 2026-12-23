@@ -228,9 +228,13 @@ public:
     // --- passkey 公開鍵のキャッシュ ---
     /** counter は後退させない。 */
     void upsert_credential(const CredentialInput& args);
+    /** まとめて 1 トランザクションで取り込む。 */
+    void upsert_credentials(const std::vector<CredentialInput>& rows);
     std::optional<CredentialRow> get_credential(const std::string& credential_id);
     std::vector<CredentialRow> list_credentials();
     std::int64_t count_credentials();
+    /** この人の 1 件目の credential の roles 列 (JSON)。無ければ nullopt。 */
+    std::optional<std::string> credential_roles_of(const std::string& user_id);
     void update_credential_counter(const std::string& credential_id, std::int64_t counter);
 
     /** `VACUUM INTO` で整合した断面を path へ書き出す (オンラインバックアップの代わり)。 */

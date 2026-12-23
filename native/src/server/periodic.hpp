@@ -11,15 +11,17 @@ namespace ostiarius::server {
 
 class PeriodicJob {
 public:
-    /** 最初の 1 回は interval の後。job は例外を投げてもよい (捨てて次の回へ進む)。 */
-    PeriodicJob(std::chrono::milliseconds interval, std::function<void()> job);
+    enum class FirstRun { after_interval, now };
+    /** job は例外を投げてもよい (捨てて次の回へ進む)。 */
+    PeriodicJob(std::chrono::milliseconds interval, std::function<void()> job, FirstRun first_run = FirstRun::after_interval);
     /** 待ちを打ち切り、動いている回の終わりを待つ。 */
     ~PeriodicJob();
     PeriodicJob(const PeriodicJob&) = delete;
     PeriodicJob& operator=(const PeriodicJob&) = delete;
 
 private:
-    void run();
+    void run(FirstRun first_run);
+    void run_once(std::unique_lock<std::mutex>& lock);
 
     std::chrono::milliseconds interval_;
     std::function<void()> job_;

@@ -1,6 +1,6 @@
-# Ostiarius の C++ 移行 — 引き継ぎ書 (段4の後半から)
+# Ostiarius の C++ 移行 — 引き継ぎ書 (段5から)
 
-作成: 2026-12-15、更新: 2026-12-24 (段4の前半まで)。計画の正本は [`../plan/native-migration.md`](../plan/native-migration.md)。
+作成: 2026-12-15、更新: 2026-12-24 (段4まで)。計画の正本は [`../plan/native-migration.md`](../plan/native-migration.md)。
 この文書はその計画を進めるための現状と手順・注意点だけを書く。計画と食い違ったら計画を直す。
 
 ## 1. いまの状態
@@ -11,15 +11,15 @@
 | 1 純粋ロジック (http-security・config・位置の宣言など) + 契約 14 件 | 済 | 同上 |
 | 2 SQLite と顔データの正本 + 契約 C-1〜6 | 済 (Node ⇄ C++ の往復が CI で一致) | 同上 |
 | 3 WebAuthn の検証と begin / finish の本体 | 済 | main (`34149b7`、PR #11) |
-| 4a 守り・経路表・出席・kiosk 画面・簡易チェックイン・QR | 済 | `claude/native-stage4a-server` の PR |
-| 4b 顔照合・職員・登録・審査・写真 | **未着手 (ここから)** | — |
-| 4c 現地確認 MFA・会場登録・Cocoiru・自動出席 | 未着手 | — |
+| 4a 守り・経路表・出席・kiosk 画面・簡易チェックイン・QR | 済 | main (`6b58e89`、PR #12) |
+| 4b 顔照合・職員・登録・審査・写真 | 済 | `claude/native-stage4b-identity` の PR |
+| 4c 現地確認 MFA・会場登録・Cocoiru・自動出席 | 済 | 同上 |
 | 5〜8 | 未着手 | 計画 §6 |
 
 - 旧ブランチ `claude/wonderful-lovelace-yebkhm` はマージ済み。触らない。
-- 他リポジトリ: LUDIARS/Portus#7 (TLS の待受 = HTTPS / wss のサーバ側) は Portus の main に入った (`39e23a1`)。段4で使う。
-- CI (`.github/workflows/native.yml`): windows (MSVC) と linux (GCC・Ninja) でビルドと ctest 11 件、
-  Node 版と C++ 版を並べた比較 (`scripts/native/parity/`。Windows は LAN の端末役が要る手順を飛ばす)。linux では加えて
+- 他リポジトリ: LUDIARS/Portus#7 (TLS の待受 = HTTPS / wss のサーバ側) は Portus の main に入った (`39e23a1`)、Portus#10 (接続を受けた側のアドレス) も入った (`47a523a`)。
+- CI (`.github/workflows/native.yml`): windows (MSVC) と linux (GCC・Ninja) でビルドと ctest 12 件、
+  Node 版と C++ 版を並べた比較 (`scripts/native/parity/`。Windows は LAN の端末役・会場の口の役が要る手順を飛ばす)。linux では加えて
   「C++ が書いた DB を Node が読む」往復、段3・4の fixture の Node 版への掛け直し、乱数の入力での比較を走らせる。
 
 ## 2. 利用者の決定 (計画 §0。蒸し返さない)
@@ -42,14 +42,14 @@
 git submodule update --init lib/lapilli
 LANG=C.UTF-8 LC_ALL=C.UTF-8 cmake -S native -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-native --parallel 3
-ctest --test-dir build-native --output-on-failure      # 11 件
+ctest --test-dir build-native --output-on-failure      # 12 件
 npm ci && npm run typecheck && npx vitest run            # Node 版 (304 件)
 ```
 
 - 正解の fixture は Node 版の関数から作る: `npx tsx scripts/native/make-fixtures.ts` (段0・1)、
   `npx tsx scripts/native/stage2-roundtrip.ts fixture` (段2。何度作っても `expected-dump.json` は同じになる)、
   `npx tsx scripts/native/webauthn-fixtures.ts fixture` (段3。鍵は毎回変わる。`check` で Node 版へ掛け直す)。
-- 依存: Lapilli `lib/lapilli` @ `f4aa7d5` (`Lapilli::core` / `crypto`、`lapilli::sqlite`)、Portus `4db217d`、OpenSSL 3 (EVP を直接使う)、
+- 依存: Lapilli `lib/lapilli` @ `f4aa7d5` (`Lapilli::core` / `crypto`、`lapilli::sqlite`)、Portus `47a523a`、OpenSSL 3 (EVP を直接使う)、
   SQLite 3.53.4 (better-sqlite3 13.0.3 の tarball から。`SQLite::SQLite3` へ redirect して lapilli_sqlite に渡す)。
 
 ## 4. 作業の型 (段0〜2で固めたもの)
@@ -61,24 +61,25 @@ npm ci && npm run typecheck && npx vitest run            # Node 版 (304 件)
 - **Augur 契約**: `native/augur.contracts.json` に登録し、述語ヘッダ `native/src/contracts/<symbol>.hpp`
   (`augur::predicates(pre, post)` / `post_only`。戻り値 void の関数の post は引数だけを受ける)。本体は
   `augur inject apply --project native --rule contract-wrap` で包む (手で書かない)。ctest `contracts` に test バイナリと契約 ID を足す。
-  未移植は C-9・12〜14・25・26 (段5)、C-8 (段6)。
+  未移植は C-8 (段6) だけ。
   - Augur はこのリポジトリに無い。`LUDIARS/augur` を clone し、その中で `git submodule update --init lib/lapilli && npm ci`、
     `node <augur>/bin/augur.mjs ...` で使う。ランタイム `native/src/contracts/contract_runtime.hpp` は写しなので手で直さず
     `augur contracts runtime sync --project native`。
 - 計画書 §6 の表の「状態」と、§4 の「段Nで決めた Node 版との差」を段ごとに更新する。`native/README.md` の表も。
 - 各段は別 PR。PR 本文に段の中身・確認したこと・判断事項を書く。リポジトリのマージはスカッシュ。
 
-## 5. 段4 の後半でやること
+## 5. 段5・段6 でやること
 
 - 経路を足す場所: `native/src/routes/*_routes.{hpp,cpp}` に `add_…_routes(router, deps)` を書き、`server/service.cpp` の
   `add_routes` から呼ぶ。部品の寿命は `Service` が持つ。ハンドラは実行権を持って呼ばれるので、状態に mutex は要らない。
 - 外部への HTTP は注入された `server::Fetch` を使う (待つ間だけ実行権を手放す)。外部を待ったあとは、セッションがまだ有効かを
-  Node 版と同じ場所で見直す。
-- 経路を足したら `scripts/native/parity/scenarios-*.ts` に手順を足す。手順は片側ずつの関数で、どちらの側かを見ない。
+  Node 版と同じ場所で見直す。定期処理は `server/periodic` (前の回が終わるまで次を始めない)。
+- 並走の手順は `scripts/native/parity/scenarios-*.ts` に足す。手順は片側ずつの関数で、どちらの側かを見ない。
   乱数・時刻・port は `normalize.ts` が目印に置き換える。`lan(n)` は LAN の n 台目の端末。1 台あたり毎分 30 回で 429 になる。
-- 4b: `routes/identity-face.ts` `identity-staff.ts` `identity-enroll.ts` `identity-review.ts` と `face/*` (照合の流れ・sidecar・
-  職員と登録のセッション・同意・審査・outbox)、service token。4c: `onsite-mfa/*` `venue-registration/*` `cocoiru-*` `automatic-*`。
-- Cocoiru の会場 LAN 判定は接続を受けた側のアドレスが要る。Portus の `RequestContext` にはまだ無い。
+- 手元で全部の手順を走らせるには、LAN の端末役と会場の口の役を作る (`native.yml` の "Same answers as the Node server" と同じ)。
+- 段5 の残り: `vantan-user-client.ts` (Portus の `wss://`)、`aedilis-register.ts`、顔データの定期バックアップ、service token を
+  project の資格情報で取る設定での並走比較、outbox の再送の並走比較。
+- 段6: `lan-dns` (Cloudflare)、ACME CLI、契約 C-8。
 
 ## 6. これまでに踏んだ落とし穴
 

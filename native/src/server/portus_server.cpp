@@ -37,7 +37,9 @@ Request to_request(const portus::RequestContext& ctx, bool is_tls) {
     out.headers = ctx.headers;
     out.body = ctx.body;
     if (!ctx.remote_addr.empty()) out.remote_address = ctx.remote_addr;
+    if (!ctx.local_addr.empty()) out.local_address = ctx.local_addr;
     out.tls = is_tls;
+    out.disconnected = ctx.disconnected;
     return out;
 }
 

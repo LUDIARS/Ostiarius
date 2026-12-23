@@ -10,11 +10,19 @@
 #include <vector>
 
 #include "attestation/key_store.hpp"
+#include "cernere/service_token.hpp"
+#include "checkin/automatic_attendance.hpp"
 #include "checkin/passkey_checkin.hpp"
+#include "cocoiru/session_store.hpp"
 #include "config/config.hpp"
+#include "face/enrollment_session.hpp"
+#include "face/local_key.hpp"
+#include "face/staff_session.hpp"
+#include "face/verification_flow.hpp"
 #include "http_security/nonce.hpp"
 #include "kiosk/authorization.hpp"
 #include "kiosk/identity_sessions.hpp"
+#include "onsite_mfa/session_store.hpp"
 #include "portus/event_loop.hpp"
 #include "portus/http.hpp"
 #include "routes/kiosk_routes.hpp"
@@ -23,6 +31,7 @@
 #include "server/periodic.hpp"
 #include "server/turn.hpp"
 #include "store/db.hpp"
+#include "venue_registration/issue.hpp"
 
 namespace ostiarius::server {
 
@@ -45,12 +54,19 @@ public:
 private:
     void add_status_routes();
     void add_routes();
-    void log_startup() const;
+    void add_identity_routes(const checkin::AttendanceSender& send_attendance);
+    void add_lan_api_routes();
+    void add_venue_lan_routes();
+    void start_jobs();
+    void start_cernere_sync();
+    void log_startup();
 
     config::OstiariusConfig config_;
     std::string version_;
     LogLine log_;
+    std::optional<checkin::AutomaticAttendanceConfig> automatic_attendance_;
     std::optional<std::int64_t> lan_https_port_;
+    std::optional<cocoiru::NativeConfig> cocoiru_config_;
     std::shared_ptr<std::atomic<bool>> cancel_ = std::make_shared<std::atomic<bool>>(false);
     Turn turn_;
     Fetch fetch_;
@@ -63,7 +79,21 @@ private:
     checkin::PasskeyCheckinService checkin_passkey_;
     checkin::PasskeyCheckinService identity_passkey_;
     checkin::PasskeyCheckinService proximity_passkey_;
+    /** 職員の確認と現地確認 MFA。出席は送らない。 */
+    checkin::PasskeyCheckinService staff_passkey_;
+    checkin::PasskeyCheckinService mfa_passkey_;
     routes::BusySessions busy_proximity_;
+    face::LocalFaceKeys face_keys_;
+    face::SidecarClient sidecar_;
+    face::StaffSessionStore staff_sessions_;
+    face::EnrollmentSessionStore enrollment_;
+    face::FaceVerificationFlow face_flow_;
+    cernere::ServiceTokenProvider service_token_;
+    onsite_mfa::SessionStore onsite_mfa_sessions_;
+    venue_registration::NonceLedger venue_registration_nonces_;
+    /** Cocoiru を使う会場だけ。 */
+    std::unique_ptr<cernere::Composite> cocoiru_authority_;
+    std::unique_ptr<cocoiru::SessionStore> cocoiru_sessions_;
     std::unique_ptr<App> app_;
     std::vector<std::unique_ptr<PeriodicJob>> jobs_;
     std::vector<std::unique_ptr<portus::HttpServer>> servers_;

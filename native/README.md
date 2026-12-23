@@ -12,8 +12,9 @@ Ostiarius の Node 版 (`server/`) を C++ へ移すためのツリー。調査�
 | `ostiarius_native_core` (`store/` `face/`) | 段2 | SQLite の永続層 (7 表)、顔鍵ファイルと AES-256-GCM の封緘、顔データの正本 (テンプレート・写真・同意の写し)、roster と照合、失効・同意の適用、施設内バックアップ |
 | `ostiarius_native_core` (`webauthn/` `checkin/`) | 段3 | passkey assertion の検証 (CBOR・COSE_Key・authenticatorData・clientDataJSON・署名)、begin / finish の本体 |
 | `ostiarius_native_core` (`server/` `routes/` `kiosk/` `net/` `qr/`) | 段4 (前半) | 要求の守り (`server/app`)・経路表・Portus との接続・起動と停止 (`server/service`)、出席・kiosk 画面・スマホ近接・簡易チェックイン・health・位置の経路、LAN URL の検出、QR (SVG・PNG) |
+| `ostiarius_native_core` (`cernere/` `onsite_mfa/` `venue_registration/` `cocoiru/`、`face/` と `checkin/` の追加分) | 段4 (後半) | 顔の照合・登録・審査の流れ、face-sidecar、現地確認 MFA・会場登録・自動チェックイン・Cocoiru、Cernere と Aedilis への送信・再送・同期 |
 | `web/` | 段4 | Node 版の描画から書き出した画面。CMake が実行ファイルへ埋め込む |
-| `src/contracts/` | 段1・2・4 | Augur 契約の述語ヘッダ (21 件) と契約ランタイム (Augur のテンプレートの写し)。ctest `contracts` が違反ゼロを確かめる |
+| `src/contracts/` | 段1・2・4 | Augur 契約の述語ヘッダ (27 件) と契約ランタイム (Augur のテンプレートの写し)。ctest `contracts` が違反ゼロを確かめる |
 | `ostiarius-native` | 段0・4 | `serve` (Node 版と同じ環境変数で待ち受ける。**移植の途中で、まだ会場では使わない**)、`version` (OpenSSL・SQLite・Ed25519 の動作確認を JSON で出す) |
 
 ## 依存
@@ -22,7 +23,7 @@ Ostiarius の Node 版 (`server/`) を C++ へ移すためのツリー。調査�
 - OpenSSL 3 以上の開発版
 - Lapilli native: `lib/lapilli` サブモジュール (`f4aa7d5`、Discutere・Excubitor と同じ) を `add_subdirectory`。
   Lorica・nlohmann_json 3.11.3 は Lapilli 経由で固定取得
-- Portus (`cpp/`、`4db217d`): HTTP / HTTPS の待受と HTTP クライアント。Lorica は Lapilli が取り込んだものを使わせる
+- Portus (`cpp/`、`47a523a`): HTTP / HTTPS の待受と HTTP クライアント。Lorica は Lapilli が取り込んだものを使わせる
   (`cmake/OstiariusNativeDependencies.cmake` の redirect)。ライブラリ本体は C++23
 - SQLite 3.53.4: better-sqlite3 13.0.3 の npm tarball (Node 版と同じ amalgamation) を SHA-256 固定で取得
 

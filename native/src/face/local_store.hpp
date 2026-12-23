@@ -67,6 +67,14 @@ store::FaceSubjectRowCounts delete_face_registration(store::Store& db, const std
 
 // --- 同意 (consent-policy.ts) ---
 inline constexpr std::string_view kFaceConsentPolicyVersion = "face-local-v2";
+/** Cernere が新版を受理しない間に使う旧版。 */
+inline constexpr std::string_view kFaceConsentFallbackPolicyVersion = "face-template-v1";
+/** kiosk で提示する同意文。 */
+inline constexpr std::string_view kFaceConsentText =
+    "顔の特徴データ (テンプレート) と、職員が本人確認に使う顔写真 1 枚を保存します。"
+    "保存先はこの施設の kiosk 端末のみで、施設の外 (クラウド) へは出しません。"
+    "写真を見るのは施設内の職員の名簿・出席確認画面と本人だけで、kiosk の待機画面には表示しません。"
+    "照合のために撮影した映像は保存しません。同意は 365 日で再確認し、いつでも撤回できます。";
 inline constexpr std::int64_t kFaceConsentMaxAgeMs = 365LL * 24 * 60 * 60 * 1000;
 /** 照合に載せてよいか (同意の観点だけ)。写しが無ければ enroll 時刻を同意時刻とみなす。 */
 bool is_face_consent_usable(const std::optional<store::FaceConsentCopyRow>& consent, std::int64_t enrolled_at, std::int64_t now);

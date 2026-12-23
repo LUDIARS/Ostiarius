@@ -54,6 +54,13 @@
       "criterion": "C-7 resolve_tls_config(env): OSTIARIUS_TLS_MODE=required では証明書 3 値が揃った設定だけを返し、欠落・不正な hostname では throw して HTTP 起動へ落ちない (例外に鍵の中身を載せない)"
     },
     {
+      "id": "C-9",
+      "file": "src/cernere/credential_sync.cpp",
+      "symbol": "start_cernere_sync",
+      "module": "src/contracts/start_cernere_sync.hpp",
+      "criterion": "C-9 start_cernere_sync(schedule): 停止時に同期も止められるよう、捨てると止まる値を必ず返す"
+    },
+    {
       "id": "C-10",
       "file": "src/attestation/attestation.cpp",
       "symbol": "sign_attestation",
@@ -66,6 +73,27 @@
       "symbol": "attestation_purpose",
       "module": "src/contracts/attestation_purpose.hpp",
       "criterion": "C-11 attestation_purpose(payload): purpose 欠落の旧形式 payload は attendance として読み、明示された purpose はそのまま返す"
+    },
+    {
+      "id": "C-12",
+      "file": "src/onsite_mfa/session_store.cpp",
+      "symbol": "open_onsite_mfa_session",
+      "module": "src/contracts/open_onsite_mfa_session.hpp",
+      "criterion": "C-12 open_onsite_mfa_session(store, nonce): 同時に有効な確認待ちは 1 件・期限 5 分以内で、断る理由は使用中か同じ nonce の再送だけ"
+    },
+    {
+      "id": "C-13",
+      "file": "src/cernere/attestation_submit.cpp",
+      "symbol": "submit_onsite_mfa_attestation",
+      "module": "src/contracts/submit_onsite_mfa_attestation.hpp",
+      "criterion": "C-13 submit_onsite_mfa_attestation(options, attestation): Cernere へ送るのは purpose:\"mfa\" の署名済み attestation だけで、結果は固定語彙へ写す"
+    },
+    {
+      "id": "C-14",
+      "file": "src/onsite_mfa/completion.cpp",
+      "symbol": "complete_onsite_mfa",
+      "module": "src/contracts/complete_onsite_mfa.hpp",
+      "criterion": "C-14 complete_onsite_mfa(deps, session_id, identity): 確定した本人で 1 回だけ送信し、送信後は submitted か rejected になる。passkey は medium を超えない"
     },
     {
       "id": "C-15",
@@ -136,6 +164,20 @@
       "symbol": "sign_venue_registration_attestation",
       "module": "src/contracts/sign_venue_registration_attestation.hpp",
       "criterion": "C-24 sign_venue_registration_attestation(input, privateKey): 会場登録の attestation を {sub:null, placeId, lanId, nonce, issuedAt, method:\"lan\", assurance:\"network\", purpose:\"registration\"} の固定順で gateway 鍵により署名する"
+    },
+    {
+      "id": "C-25",
+      "file": "src/cernere/attestation_submit.cpp",
+      "symbol": "submit_venue_registration_attestation",
+      "module": "src/contracts/submit_venue_registration_attestation.hpp",
+      "criterion": "C-25 submit_venue_registration_attestation(options, attestation): 会場登録の受け口へ送るのは purpose:\"registration\" の署名済み attestation だけで、結果は固定語彙へ写す"
+    },
+    {
+      "id": "C-26",
+      "file": "src/venue_registration/issue.cpp",
+      "symbol": "issue_venue_registration",
+      "module": "src/contracts/issue_venue_registration.hpp",
+      "criterion": "C-26 issue_venue_registration(deps, nonce): 同じ nonce は保持期間内に 1 回だけ署名・送信し、結果は固定語彙に限る"
     },
     {
       "id": "C-27",

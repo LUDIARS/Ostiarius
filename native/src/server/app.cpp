@@ -17,11 +17,27 @@ namespace {
 constexpr std::string_view kAllowMethods = "GET, POST, OPTIONS";
 constexpr std::string_view kAllowHeaders = "content-type, authorization, x-ostiarius-nonce";
 constexpr std::string_view kCorsMaxAgeSec = "600";
+constexpr std::string_view kLanApiAllowHeaders = "content-type";
 
 /** Origin の host (既定ポートは落とす) が要求の Host と同じか。 */
 bool is_same_origin(const Request& request, const std::string& origin) {
     portus::Url url;
     return portus::parse_url(origin, url) && url.host_header() == request.header("host").value_or("");
+}
+
+void allow_lan_api_origin(Response& response, const Request& request, const OriginScope& scope) {
+    if (request.header("origin") == scope.origins.front()) response.set("access-control-allow-origin", scope.origins.front());
+}
+
+/** 公開 origin の画面から施設 LAN へ送る前に、ブラウザが許可を確かめる要求。 */
+Response lan_api_preflight(const Request& request, const OriginScope& scope) {
+    Response out;
+    out.status = 204;
+    allow_lan_api_origin(out, request, scope);
+    if (request.header("access-control-request-private-network") == "true") out.set("access-control-allow-private-network", "true");
+    return out.set("access-control-allow-methods", scope.lan_api_methods)
+        .set("access-control-allow-headers", std::string(kLanApiAllowHeaders))
+        .set("vary", "Origin, Access-Control-Request-Headers");
 }
 
 /** 防御ヘッダ (C-20) と、決めた CORS ヘッダを付ける。 */
@@ -62,7 +78,7 @@ std::optional<Response> App::check_origin(const Request& request, const std::str
     const bool is_scoped = scope != options_.cors_scopes.end();
     auto allowed = sec::resolve_allowed_origin(*origin, is_scoped ? scope->origins : options_.cors_origins);
     if (!allowed) return error_response("origin_not_allowed", 403);
-    if (is_scoped && scope->owner == CorsOwner::router) return std::nullopt;
+    if (is_scoped && !scope->lan_api_methods.empty()) return std::nullopt;
     if (request.method == "OPTIONS") {
         Response preflight;
         preflight.status = 204;
@@ -75,6 +91,15 @@ std::optional<Response> App::check_origin(const Request& request, const std::str
     }
     cors_origin = std::move(allowed);
     return std::nullopt;
+}
+
+const OriginScope* App::lan_api_scope(std::string_view path) const {
+    for (const auto& scope : options_.cors_scopes) {
+        // `/prefix/` の下と、末尾スラッシュの無い `/prefix` そのもの (Hono の `/prefix/*` と同じ)。
+        const std::string_view prefix = scope.path_prefix;
+        if (!scope.lan_api_methods.empty() && (path.starts_with(prefix) || path == prefix.substr(0, prefix.size() - 1))) return &scope;
+    }
+    return nullptr;
 }
 
 std::optional<Response> App::check_route(const Request& request, const std::string& path) {
@@ -127,15 +152,26 @@ Response App::refuse(Response response, const Admitted& admitted) const {
 }
 
 Response App::handle(const Request& request, const Admitted& admitted) {
+    const auto* lan_api = lan_api_scope(admitted.target.path);
+    if (lan_api != nullptr && request.method == "OPTIONS") return refuse(lan_api_preflight(request, *lan_api), admitted);
+    auto response = dispatch(request, admitted);
+    if (lan_api != nullptr) {
+        allow_lan_api_origin(response, request, *lan_api);
+        response.append("vary", "Origin");
+    }
+    return refuse(std::move(response), admitted);
+}
+
+Response App::dispatch(const Request& request, const Admitted& admitted) {
     Context context{request, admitted.target.path, admitted.target.query, admitted.script_nonce, {}};
     const Handler* handler = router_.match(request.method, context.path, context.params);
-    if (handler == nullptr) return refuse(error_response("not_found", 404), admitted);
+    if (handler == nullptr) return error_response("not_found", 404);
     try {
         const Turn::Hold hold(turn_);
-        return refuse((*handler)(context), admitted);
+        return (*handler)(context);
     } catch (const std::exception& error) {
         if (options_.on_error) options_.on_error(request.method, context.path, error.what());
-        return refuse(text_response("Internal Server Error", 500), admitted);
+        return text_response("Internal Server Error", 500);
     }
 }
 

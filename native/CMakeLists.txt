@@ -53,13 +53,30 @@ add_library(ostiarius_native_core STATIC
   src/config/facility_location.cpp
   src/config/config.cpp
   src/config/tls_config.cpp
+  src/cernere/attestation_submit.cpp
+  src/cernere/composite.cpp
+  src/cernere/consent_client.cpp
+  src/cernere/consent_outbox.cpp
+  src/cernere/credential_sync.cpp
+  src/cernere/face_sync.cpp
+  src/cernere/service_token.cpp
+  src/cernere/shared_token.cpp
+  src/cernere/student_auth.cpp
+  src/checkin/attendance_outbox.cpp
   src/checkin/attendance_sender.cpp
+  src/checkin/automatic_attendance.cpp
   src/checkin/login_checkin.cpp
   src/checkin/passkey_checkin.cpp
+  src/cocoiru/session_store.cpp
   src/face/backup.cpp
+  src/face/challenge.cpp
+  src/face/enrollment_session.cpp
   src/face/local_key.cpp
   src/face/local_store.cpp
+  src/face/review.cpp
   src/face/sidecar_client.cpp
+  src/face/staff_session.cpp
+  src/face/verification_flow.cpp
   src/http_security/host_allowlist.cpp
   src/http_security/lan_guard.cpp
   src/http_security/lan_routes.cpp
@@ -69,17 +86,29 @@ add_library(ostiarius_native_core STATIC
   src/http_security/rate_limit.cpp
   src/http_security/security_headers.cpp
   src/http_security/transport.cpp
+  src/http_security/venue_lan.cpp
   src/kiosk/authorization.cpp
   src/kiosk/identity_sessions.cpp
   src/net/interfaces.cpp
   src/net/lan_route.cpp
+  src/onsite_mfa/completion.cpp
+  src/onsite_mfa/session_store.cpp
   src/qr/png.cpp
   src/qr/qr_code.cpp
+  src/routes/automatic_checkin_routes.cpp
+  src/routes/cocoiru_routes.cpp
+  src/routes/enroll_routes.cpp
+  src/routes/face_routes.cpp
   src/routes/kiosk_routes.cpp
   src/routes/mobile_checkin_routes.cpp
+  src/routes/onsite_mfa_routes.cpp
   src/routes/passkey_routes.cpp
+  src/routes/review_routes.cpp
+  src/routes/staff_routes.cpp
+  src/routes/venue_registration_routes.cpp
   src/server/app.cpp
   src/server/fetch.cpp
+  src/server/form.cpp
   src/server/message.cpp
   src/server/periodic.cpp
   src/server/portus_server.cpp
@@ -89,6 +118,7 @@ add_library(ostiarius_native_core STATIC
   src/server/template.cpp
   src/server/url_encode.cpp
   src/store/db.cpp
+  src/venue_registration/issue.cpp
   src/webauthn/assertion.cpp
   src/webauthn/authenticator_data.cpp
   src/webauthn/base64.cpp
@@ -138,6 +168,7 @@ if(OSTIARIUS_NATIVE_TESTS)
   ostiarius_add_test(webauthn)
   ostiarius_add_test(qr)
   ostiarius_add_test(server)
+  ostiarius_add_test(identity)
   ostiarius_add_test(webauthn_fuzz_smoke)
   target_sources(ostiarius_native_test_webauthn_fuzz_smoke PRIVATE fuzz/webauthn_fuzz.cpp)
   # 指示付き初期化子で省いた optional メンバーは既定値 (nullopt) でよい。
@@ -147,8 +178,8 @@ if(OSTIARIUS_NATIVE_TESTS)
   # 契約 (Augur、native/augur.contracts.json): 単体テストの全入力で違反ゼロ・全契約を観測。
   add_test(NAME ostiarius.native.contracts COMMAND "${CMAKE_COMMAND}"
     "-DLOG_DIR=${CMAKE_CURRENT_BINARY_DIR}/contract-logs"
-    "-DTESTS=$<TARGET_FILE:ostiarius_native_test_attestation>;$<TARGET_FILE:ostiarius_native_test_stage1>;$<TARGET_FILE:ostiarius_native_test_http_security>;$<TARGET_FILE:ostiarius_native_test_config>;$<TARGET_FILE:ostiarius_native_test_stage2>;$<TARGET_FILE:ostiarius_native_test_server>"
-    "-DCONTRACTS=C-1;C-2;C-3;C-4;C-5;C-6;C-7;C-10;C-11;C-15;C-16;C-17;C-18;C-19;C-20;C-21;C-22;C-23;C-24;C-27;C-28"
+    "-DTESTS=$<TARGET_FILE:ostiarius_native_test_attestation>;$<TARGET_FILE:ostiarius_native_test_stage1>;$<TARGET_FILE:ostiarius_native_test_http_security>;$<TARGET_FILE:ostiarius_native_test_config>;$<TARGET_FILE:ostiarius_native_test_stage2>;$<TARGET_FILE:ostiarius_native_test_server>;$<TARGET_FILE:ostiarius_native_test_identity>"
+    "-DCONTRACTS=C-1;C-2;C-3;C-4;C-5;C-6;C-7;C-9;C-10;C-11;C-12;C-13;C-14;C-15;C-16;C-17;C-18;C-19;C-20;C-21;C-22;C-23;C-24;C-25;C-26;C-27;C-28"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_contract_log.cmake")
   set_tests_properties(ostiarius.native.contracts PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
   add_test(NAME ostiarius.native.version COMMAND ostiarius-native version)

@@ -27,13 +27,16 @@
 
 namespace ostiarius::server {
 
-/** CORS を付ける人。router は専用の CORS を持つ経路 (現地確認 MFA・会場登録) に任せる。 */
-enum class CorsOwner { self, router };
 
+/** この接頭辞の下だけ、許可する origin を変える。 */
 struct OriginScope {
     std::string path_prefix;
     std::vector<std::string> origins;
-    CorsOwner owner = CorsOwner::self;
+    /**
+     * 利用者端末が Cernere の画面から施設 LAN の Os へ送る API (現地確認 MFA・会場登録) なら、許すメソッド。
+     * 接頭辞の下の全部の要求に CORS を付け、preflight で Private Network Access も許す。空なら既定の CORS。
+     */
+    std::string lan_api_methods;
 };
 
 struct AppOptions {
@@ -77,8 +80,11 @@ public:
     Response run(const Request& request);
 
 private:
+    Response dispatch(const Request& request, const Admitted& admitted);
     std::optional<Response> check_origin(const Request& request, const std::string& path,
                                          std::optional<std::string>& cors_origin) const;
+    /** path が LAN API の scope に入るならその scope。 */
+    const OriginScope* lan_api_scope(std::string_view path) const;
     std::optional<Response> check_route(const Request& request, const std::string& path);
 
     Turn& turn_;

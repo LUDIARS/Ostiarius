@@ -15,6 +15,7 @@
 #include "lapilli/fs.hpp"
 #include "lapilli/json.hpp"
 #include "lapilli/test/check.hpp"
+#include "temp_dir.hpp"
 #include "webauthn/assertion.hpp"
 #include "webauthn/authenticator_data.hpp"
 #include "webauthn/base64.hpp"
@@ -72,22 +73,10 @@ void seed(ostiarius::store::Store& db, const Json& credentials) {
     }
 }
 
-/** 使い終わったら消える作業用のディレクトリ (Store は WAL を使うのでファイルが要る)。 */
-struct TempDir {
-    std::filesystem::path path = std::filesystem::temp_directory_path() / ("ostiarius-webauthn-" + lapilli::crypto::random_hex(8));
-    TempDir() { std::filesystem::create_directories(path); }
-    TempDir(const TempDir&) = delete;
-    TempDir& operator=(const TempDir&) = delete;
-    ~TempDir() {
-        std::error_code ignored;
-        std::filesystem::remove_all(path, ignored);
-    }
-};
-
 /** 止めた時計で動く begin / finish 一式。 */
 struct Harness {
     std::int64_t now = kNow;
-    TempDir dir;
+    ostiarius::test::TempDir dir;
     ostiarius::store::Store db = ostiarius::store::Store::open(dir.path / "ostiarius.db", [this] { return now; });
     ostiarius::http_security::ChallengeStore challenges{120'000, [this] { return now; }};
 
