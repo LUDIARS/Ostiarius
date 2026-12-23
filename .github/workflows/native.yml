@@ -5,9 +5,9 @@ name: native
 on:
   push:
     branches: [main]
-    paths: ['native/**', 'server/**', 'contracts/**', 'scripts/native/**', 'test/webauthn-soft-authenticator.ts', 'package-lock.json', 'lib/lapilli', '.gitattributes', '.github/workflows/native.yml']
+    paths: ['native/**', 'server/**', 'contracts/**', 'scripts/native/**', 'test/webauthn-soft-authenticator.ts', 'package-lock.json', 'lib/lapilli', '.gitattributes', '.github/workflows/native.yml', 'excubitor.catalog.yaml', 'docs/native-switch/**']
   pull_request:
-    paths: ['native/**', 'server/**', 'contracts/**', 'scripts/native/**', 'test/webauthn-soft-authenticator.ts', 'package-lock.json', 'lib/lapilli', '.gitattributes', '.github/workflows/native.yml']
+    paths: ['native/**', 'server/**', 'contracts/**', 'scripts/native/**', 'test/webauthn-soft-authenticator.ts', 'package-lock.json', 'lib/lapilli', '.gitattributes', '.github/workflows/native.yml', 'excubitor.catalog.yaml', 'docs/native-switch/**']
 
 permissions:
   contents: read
@@ -39,12 +39,46 @@ jobs:
           node-version: "24.14.1"
           cache: npm
       - run: npm ci
-      # Node 版と C++ 版を並べて起動し、同じ要求への応答を比べる (施設 LAN の端末役が要る手順は Linux だけ)。
+      # 会場へ配る一式 (exe・OpenSSL と VC ランタイムの DLL・控え)。ここから下は、配るものそのものを確かめる。
+      - name: Bundle
+        id: bundle
+        shell: pwsh
+        run: scripts/native/bundle-windows.ps1 -Executable build-native/Release/ostiarius-native.exe -Output native-bundle
+      - name: Bundle runs on its own
+        run: npx tsx scripts/native/bundle-smoke.ts native-bundle --trust-store
+      # Node 版と C++ 版を並べて起動し、同じ要求への応答を比べる。切り替えと戻しの通し稽古もここ。
+      # 施設 LAN の端末役は loopback に足したアドレス、会場の LAN の口の役は使い捨ての仮想スイッチの口。
+      # 前の確認が落ちても残りの結果を 1 回で見る (どれか落ちれば job は赤く、一式は残さない)。
+      - name: LAN addresses for the comparison
+        if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          1..12 | ForEach-Object { New-NetIPAddress -InterfaceAlias 'Loopback Pseudo-Interface 1' -IPAddress "10.77.0.$_" -PrefixLength 32 -SkipAsSource $true -PolicyStore ActiveStore | Out-Null }
+          # 既にある仮想スイッチの口 (Docker の nat) は固定のアドレスなので、足しても外との通信は切れない。
+          try { New-VMSwitch -Name venue0 -SwitchType Internal -ErrorAction Stop | Out-Null } catch { Write-Warning "仮想スイッチを作れない: $_" }
+          $venue = (Get-NetAdapter -Name 'vEthernet (venue0)', 'vEthernet (nat)' -ErrorAction SilentlyContinue | Where-Object Status -eq Up | Select-Object -First 1).Name
+          if (-not $venue) { Get-NetAdapter | Format-Table; throw '会場の口の役にできるインタフェースが無い' }
+          1..2 | ForEach-Object { New-NetIPAddress -InterfaceAlias $venue -IPAddress "10.78.0.$_" -PrefixLength 24 -PolicyStore ActiveStore | Out-Null }
+          # 既定では、loopback の端末役から会場の口のアドレスへ出られない (送り元と口が違うため)。
+          Get-NetIPInterface -AddressFamily IPv4 | Set-NetIPInterface -WeakHostSend Enabled -WeakHostReceive Enabled
+          for ($i = 0; $i -lt 60 -and (Get-NetIPAddress -AddressFamily IPv4 | Where-Object IPAddress -like '10.7[78].0.*' | Where-Object AddressState -ne Preferred); $i++) { Start-Sleep -Milliseconds 500 }
+          Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress, PrefixLength, AddressState
+          "OSTIARIUS_PARITY_LAN_ADDRESSES=$((1..12 | ForEach-Object { "10.77.0.$_" }) -join ',')" | Out-File $env:GITHUB_ENV -Append
+          "OSTIARIUS_PARITY_VENUE=$venue,10.78.0.1,10.78.0.2" | Out-File $env:GITHUB_ENV -Append
       - name: Same answers as the Node server
-        run: npx tsx scripts/native/parity/main.ts build-native/Release/ostiarius-native.exe
+        if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}
+        run: npx tsx scripts/native/parity/main.ts native-bundle/ostiarius-native.exe
       # 段6: ACME の CLI と LAN DNS の更新。相手は偽の ACME サーバー・Cloudflare・DNS で、外へは出ない。
       - name: Same ACME and LAN DNS requests as the Node version
+        if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}
         run: npx tsx scripts/native/acme-parity/main.ts build-native/Release/ostiarius_native_acme_probe.exe
+      # ここまで全部通ったものだけを残す。取り出し方は docs/native-switch.md。
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ostiarius-native-windows-x64
+          path: native-bundle/
+          if-no-files-found: error
+          retention-days: 90
 
   linux:
     runs-on: ubuntu-24.04
@@ -75,6 +109,9 @@ jobs:
           node-version: "24.14.1"
           cache: npm
       - run: npm ci
+      # 段7 の起動設定の案が、いまの catalog に当たること (catalog を直したら案も作り直す)。
+      - name: Switch draft applies to the catalog
+        run: git apply --check docs/native-switch/catalog.patch
       - name: Stage 2 round trip (C++ writes, Node reads)
         run: |
           OSTIARIUS_STAGE2_OUT="$RUNNER_TEMP/stage2-cpp" build-native/ostiarius_native_test_stage2

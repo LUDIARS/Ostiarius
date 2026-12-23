@@ -16,6 +16,7 @@
 #include "http_security/security_headers.hpp"
 #include "http_security/venue_lan.hpp"
 #include "lan_dns/cloudflare.hpp"
+#include "lapilli/fs.hpp"
 #include "lapilli/text.hpp"
 #include "net/lan_route.hpp"
 #include "routes/automatic_checkin_routes.hpp"
@@ -124,7 +125,7 @@ Service::Service(config::OstiariusConfig config, const config::Env& env, LogLine
                  face_options(config_)),
       service_token_(service_token(config_, fetch_, turn_)) {
     if (key_.source == attestation::KeySource::generated) {
-        log_("[ostiarius] 新規 Ed25519 鍵を生成して保存: " + config_.keyPath.string());
+        log_("[ostiarius] 新規 Ed25519 鍵を生成して保存: " + lapilli::fs::to_utf8(config_.keyPath));
     }
     const std::string lan_hostname = config_.tls.enabled ? config_.tls.hostname : config_.lanHostname;
     http_security::HostAllowlistOptions hosts;

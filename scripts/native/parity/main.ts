@@ -9,6 +9,7 @@ import { checkinScenarios } from './scenarios-checkin.ts';
 import { externalScenarios } from './scenarios-external.ts';
 import { identityScenarios } from './scenarios-identity.ts';
 import { lanApiScenarios } from './scenarios-lan-api.ts';
+import { switchScenarios } from './scenarios-switch.ts';
 import { lanAddresses, runScenario, venue } from './harness.ts';
 
 const PARALLEL = 3;
@@ -17,7 +18,7 @@ if (!binary) {
   console.error('usage: main.ts <ostiarius-native> [filter]');
   process.exit(2);
 }
-const scenarios = [...externalScenarios(), ...checkinScenarios(), ...identityScenarios(), ...lanApiScenarios()].filter((scenario) => scenario.name.includes(filter));
+const scenarios = [...externalScenarios(), ...checkinScenarios(), ...identityScenarios(), ...lanApiScenarios(), ...switchScenarios()].filter((scenario) => scenario.name.includes(filter));
 const queue = scenarios.filter((scenario) => (!scenario.needsLan || lanAddresses.length > 0) && (!scenario.needsVenue || venue !== null));
 for (const scenario of scenarios) if (!queue.includes(scenario)) console.log(`skip - ${scenario.name} (LAN の役が無い)`);
 if (queue.length === 0) throw new Error('当てはまる手順が無い');

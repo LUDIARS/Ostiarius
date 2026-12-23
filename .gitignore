@@ -23,3 +23,9 @@ __pycache__/
 /build-native/
 /build-fuzz/
 /native/logs/
+/native-bundle/
+
+# 会場の PC に置く C++ 版の一式 (docs/native-switch.md)
+/native-bin/
+/native-bin.previous/
+/switch-check/

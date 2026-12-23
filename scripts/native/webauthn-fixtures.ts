@@ -11,7 +11,6 @@ import { createHash, createPrivateKey, generateKeyPairSync, sign, type KeyObject
 import { readFileSync, writeFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { verifyAuthenticationResponse, type AuthenticationResponseJSON } from '@simplewebauthn/server';
-import { CBORTag, type CBORType } from '@levischuck/tiny-cbor';
 import { isoBase64URL, isoCBOR, parseAuthenticatorData } from '@simplewebauthn/server/helpers';
 import { ChallengeStore } from '../../server/challenge-store.ts';
 import type { AttendanceDelivery } from '../../server/attendance-delivery.ts';
@@ -49,17 +48,19 @@ function answerBase64(text: string) {
   return { node: isVersionDependent ? null : hex(Buffer.from(text, 'base64url')), hexagon: hex(isoBase64URL.toBuffer(text)), valid: isoBase64URL.isBase64URL(text) };
 }
 
-/** NaN の余りの bit を落とす。読んで書き戻した値は、同じ入力でも Node の最適化の具合で変わる。 */
-function withoutNanPayload(value: CBORType): CBORType {
-  if (typeof value === 'number') return Number.isNaN(value) ? Number.NaN : value;
-  if (Array.isArray(value)) return value.map(withoutNanPayload);
-  if (value instanceof Map) return new Map([...value].map(([key, entry]) => [key, withoutNanPayload(entry)]));
-  return value instanceof CBORTag ? new CBORTag(value.tag, withoutNanPayload(value.value)) : value;
-}
+/**
+ * NaN は余りの bit を落として書く。読んで書き戻した余りは、同じ入力でも Node の最適化の具合で変わる。
+ * 値を `Number.NaN` に置き換えても、最適化がその置き換えごと消すことがあるので、tiny-cbor が書き込む所で整数として書く。
+ */
+const setFloat32 = DataView.prototype.setFloat32;
+DataView.prototype.setFloat32 = function (this: DataView, offset: number, value: number, isLittleEndian?: boolean): void {
+  if (Number.isNaN(value)) this.setUint32(offset, 0x7fc00000, isLittleEndian);
+  else setFloat32.call(this, offset, value, isLittleEndian);
+};
 
 function answerCbor(input: string): { encoded: string } | { error: true } {
   try {
-    return { encoded: hex(isoCBOR.encode(withoutNanPayload(isoCBOR.decodeFirst(unhex(input))))) };
+    return { encoded: hex(isoCBOR.encode(isoCBOR.decodeFirst(unhex(input)))) };
   } catch {
     return { error: true };
   }

@@ -1,0 +1,32 @@
+diff --git a/excubitor.catalog.yaml b/excubitor.catalog.yaml
+index 658d204..76f52ad 100644
+--- a/excubitor.catalog.yaml
++++ b/excubitor.catalog.yaml
+@@ -32,12 +32,12 @@ services:
+     component: server
+     port: 17590
+     repo: LUDIARS/Ostiarius
+-    runtime: node
++    # C++ 版の一式 (exe と DLL) は CI が作り、native-bin/ に置く (docs/native-switch.md)。shell を挟まず直接起動する。
++    # .env / .env.secrets は読まない。設定はすべて下の env と Vault の紐付けで渡す。
++    runtime: native
+     cwd: ${ARS_ROOT}/Ostiarius
+-    # `npm run dev` だと Windows の launcher (npm.cmd) が breakaway spawn 後に抜けて Excubitor が
+-    # プロセスを見失う。Node 本体を root にする (Aedilis と同じ node --run 方式)。
+-    command: node --run dev:excubitor
+-    allow_hot_reload: true
++    exec: native-bin/ostiarius-native.exe
++    exec_args: [serve]
+     # face-sidecar は任意依存 (無くても起動し、/api/health の sidecar.ok=false で顔経路を fallback 表示)
+     depends_on: [cernere]
+     autostart: false
+@@ -76,7 +76,8 @@ services:
+     # 検証できず、 http のままだと health check が TLS ハンドシェイクで落ちる)。
+     health:
+       type: http
+-      url: http://localhost:17590/api/health
++      # C++ 版は IPv4 だけで待つ。localhost が先に ::1 へ引かれる環境で待たされないよう、番地で書く。
++      url: http://127.0.0.1:17590/api/health
+       interval_sec: 30
+     provides:
+       OSTIARIUS_URL: http://${host}:${port}

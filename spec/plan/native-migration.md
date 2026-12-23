@@ -25,6 +25,7 @@ C++ 移行と同じ流儀で進める前提で、Ostiarius 固有の論点を洗
    Excubitor のスキーマ (`runtime`: docker-compose / docker / node / python / dev-process-md / app / android) には
    常駐する実行ファイルのサーバーを表すものがまだ無い (`app` は port を持たない利用者起動のアプリ向け)。
    段7の前に Excubitor 側の書き方を確かめ、無ければ Excubitor 側に足してもらってから合わせる。
+   → Excubitor に `runtime: native` (`exec` と `exec_args` を shell なしで直接起動) が入った (2026-12-14、#303)。案は `docs/native-switch/catalog.patch`。
 9. **Cernere への `wss://` は Portus で持つ** (2026-12-14)。Portus の WebSocket クライアント (`ws/client.cpp`) に
    TLS (クライアント側) と `Sec-WebSocket-Protocol` を足し、Ostiarius はそれを使う (段5)。HTTPS の待受 (4) と同じ流儀。
 
@@ -178,7 +179,7 @@ Node 版は最終段まで消さない。各段は別 PR。Excubitor と同じ�
 | 4 HTTP サーバーと経路 | Portus の `HttpServer` (§0-4)、ルーター・守り・全経路・画面の `native/web/` 化・QR (自前) | 経路ごとに Node 版と応答が一致 (ダンプ比較、時刻と乱数を除く)。`test/*.test.ts` の HTTP 観点を移す | **済**: Portus の取り込み、`native/src/server/` (守り・経路表・起動と停止・定期処理)、Node 版の全経路 (出席・passkey・kiosk 画面・スマホ近接・簡易チェックイン・health・位置・公開鍵・顔照合・職員・登録・審査・写真・現地確認 MFA・会場登録・自動チェックイン・Cocoiru)、LAN URL の検出 (`net/`)、QR (`qr/`)。段5 のうち経路から呼ぶもの (service token・同意・face-sidecar・attestation の送信・composite・outbox・passkey と失効の同期) もここで移した。契約 C-9・12〜14・21・25・26。物差しは `scripts/native/parity/`: Node 版と C++ 版を同じ設定・同じ DB で並べて起動し、同じ手順の要求への応答 (状態・ヘッダ・JSON のキー順)・外部への要求・DB の行を比べる (HTTP・HTTPS・LAN の端末・会場の口・中継ヘッダ・不正な入力)。期限・同時の要求・サブネットの判定は `identity_test` |
 | 5 外部連携 | Cernere sync / service token / 同意 / MFA 送信 / composite upload、Aedilis 自己登録・outbox、face-sidecar クライアント、vantan WS | 偽サーバー相手の黒箱テスト、再試行・失敗時の縮退が Node 版と同じ | **済**: 経路から呼ぶもの (service token・同意・face-sidecar・attestation の送信・composite・outbox・同期) は段4 で移した。ここで学生プロフィールの WS (`cernere/profile_client`)・Aedilis の自己登録 (`checkin/gateway_registration`)・顔データの定期バックアップ・起動ログを足した。並走の比較は `scripts/native/parity/scenarios-external.ts` (偽の Cernere の WebSocket を含む。定期の同期・再送・自己登録のやり直し・切断と再接続・時間切れ) |
 | 6 LAN と TLS | LAN HTTPS 待受 (Portus の `tls`)、`lan-route` (UDP)、`lan-dns` (Cloudflare)、Cocoiru LAN 判定、ACME CLI (`ostiarius-native tls issue|renew`、§0-7) | Windows と Linux の会場端末で LAN URL 検出が一致、TLS 必須時に平文へ落ちない、偽 ACME サーバー相手に Node 版と同じ要求列で証明書を取れる | **済**: LAN HTTPS・LAN URL の検出・Cocoiru の会場判定は段4 で移した。ここで `native/src/lan_dns/` (起動時の A レコードの更新)、`native/src/acme/` と `net/dns_client` (`ostiarius-native tls issue\|renew`)、契約 C-8 を足した。物差しは `scripts/native/acme-parity/`: 偽の ACME サーバー (JWS の署名・nonce・CSR を開いて確かめる)・Cloudflare・Excubitor・DNS に両方の版を向け、要求の列・DNS の照会・待ち時間・結果の文言・書き出したファイルを比べる (約 120 手順、Windows と Linux の CI)。本物の Let's Encrypt と Cloudflare には当てていない |
-| 7 切り替え | catalog の `ostiarius` を C++ の実行ファイルへ (Excubitor の形式に揃える、§0-8)、会場で並走 | 会場 1 か所で 1 週間エラーなし、Aedilis / Cernere 側の検証失敗ゼロ | 未着手 |
+| 7 切り替え | catalog の `ostiarius` を C++ の実行ファイルへ (Excubitor の形式に揃える、§0-8)、会場で並走 | 会場 1 か所で 1 週間エラーなし、Aedilis / Cernere 側の検証失敗ゼロ | **準備は済**: 配る一式 (CI)、同じデータで Node → C++ → Node と入れ替える通し稽古、起動設定の案、手順書 `docs/native-switch.md`。切り替えは利用者の指示待ち |
 | 8 Node 版の退役 | `server/` の撤去 (face-sidecar 起動スクリプトは残す。ACME CLI も C++ に移っているので Node は残さない)、`package.json` の整理 | — | 未着手 |
 
 ## 7. 判断が要ること
@@ -186,7 +187,7 @@ Node 版は最終段まで消さない。各段は別 PR。Excubitor と同じ�
 決まったもの (§0): 段の順番と範囲 (この計画のまま)、HTTPS の待受 (Portus)、QR (自前)、arm64 の CI (保証しない)、
 ACME CLI (C++ に移す)、catalog (Excubitor に揃える)、`wss://` (Portus)、UI (作らない・既存画面をそのまま配信)。
 
-いま利用者に判断を求めているものは無い。段7の前に、Excubitor 側の常駐実行ファイルの書き方 (§0-8) を確かめる。
+いま残っているのは、切り替える日と PC を利用者が決めること (`docs/native-switch.md` §1)。
 
 ## 8. 運用の決まり (Excubitor と同じ)
 

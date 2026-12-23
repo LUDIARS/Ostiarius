@@ -1,6 +1,6 @@
 # Ostiarius の C++ 移行 — 引き継ぎ書 (段7から)
 
-作成: 2026-12-15、更新: 2026-12-24 (段6まで)。計画の正本は [`../plan/native-migration.md`](../plan/native-migration.md)。
+作成: 2026-12-15、更新: 2026-12-24 (段7 の準備まで)。計画の正本は [`../plan/native-migration.md`](../plan/native-migration.md)。
 この文書はその計画を進めるための現状と手順・注意点だけを書く。計画と食い違ったら計画を直す。
 
 ## 1. いまの状態
@@ -15,13 +15,14 @@
 | 4b 顔照合・職員・登録・審査・写真 | 済 | main (`049fbf3`、PR #13) |
 | 4c 現地確認 MFA・会場登録・Cocoiru・自動出席 | 済 | 同上 |
 | 5 外部連携の残り (学生プロフィールの WS・自己登録・バックアップ) | 済 | main (`70b84df`、PR #14) |
-| 6 LAN DNS・ACME CLI + 契約 C-8 | 済 | PR #15 |
-| 7〜8 | 未着手 | 計画 §6 |
+| 6 LAN DNS・ACME CLI + 契約 C-8 | 済 | main (`c8c4d1f`、PR #15) |
+| 7 の準備 (配る一式・通し稽古・起動設定の案・手順書) | 済 | PR #16。手順は [`docs/native-switch.md`](../../docs/native-switch.md) |
+| 7 切り替え・8 Node 版の削除 | 利用者の指示待ち | 計画 §6 |
 
 - 旧ブランチ `claude/wonderful-lovelace-yebkhm` はマージ済み。触らない。
 - 他リポジトリ: LUDIARS/Portus#7 (TLS の待受 = HTTPS / wss のサーバ側) は Portus の main に入った (`39e23a1`)、Portus#10 (接続を受けた側のアドレス) も入った (`47a523a`)。
 - CI (`.github/workflows/native.yml`): windows (MSVC) と linux (GCC・Ninja) でビルドと ctest 13 件、
-  Node 版と C++ 版を並べた比較 (`scripts/native/parity/`。Windows は LAN の端末役・会場の口の役が要る手順を飛ばす)。どちらでも ACME の CLI と LAN DNS の
+  Node 版と C++ 版を並べた比較 (`scripts/native/parity/`。Windows は配る一式そのものを、使い捨ての仮想スイッチで会場の口の役を作って比べる)。どちらでも ACME の CLI と LAN DNS の
   比較 (`scripts/native/acme-parity/`。外へは出ない) を走らせる。linux では加えて
   「C++ が書いた DB を Node が読む」往復、段3・4の fixture の Node 版への掛け直し、乱数の入力での比較を走らせる。
 
@@ -33,7 +34,7 @@
 4. QR コードは自前で書く (`qrcode` npm の出力と突き合わせる)
 5. arm64 の CI は保証しない
 6. ACME CLI も C++ に移す (段6)
-7. catalog は Excubitor の形式に揃える (段7。Excubitor にはまだ常駐実行ファイル用の書き方が無いので段7の前に確かめる)
+7. catalog は Excubitor の形式に揃える (段7。常駐の実行ファイル用に `runtime: native` が入った。案は `docs/native-switch/catalog.patch`)
 8. Cernere への `wss://` は Portus の WebSocket クライアントに足す (段5の前に Portus 側の PR で)
 
 利用者への報告は**日本語**。毎回の報告の最後に「判断が要ること」(無ければ無いと書く) を付ける。
@@ -82,15 +83,15 @@ npm ci && npm run typecheck && npx vitest run            # Node 版 (304 件)
 - 手元で全部の手順を走らせるには、LAN の端末役と会場の口の役を作る (`native.yml` の "Same answers as the Node server" と同じ)。
 - ACME と LAN DNS の手順は `scripts/native/acme-parity/scenarios.ts`。答えの差し替えは経路ごと、待ち時間は実際には待たずに記録する。
 
-## 5b. 段7 (切り替え) の前に要ること
+## 5b. 段7 (切り替え)
 
-どれも利用者の指示があるまで始めない。
+手順・戻し方・会場で確かめる項目は [`docs/native-switch.md`](../../docs/native-switch.md)。**利用者の指示があるまで始めない。**
 
-- catalog の `ostiarius` を C++ の実行ファイルにする形式を決める (Excubitor に常駐の実行ファイル用の書き方がまだ無い。§2-7)。
-- 環境変数・DB・鍵ファイル・バックアップの置き場は Node 版と同じものをそのまま使う (足す設定は無い)。実行ファイルは OpenSSL 3 の
-  ライブラリと一緒に置く。証明書の更新を `npm run tls:renew` で回しているなら `ostiarius-native tls renew` に替える。
-- まだ確かめていないこと: 会場の Windows 機での起動と LAN URL の検出、本物の Cernere・Aedilis・Excubitor・Cloudflare・Let's Encrypt・
-  face-sidecar との通し、長時間の稼働。Windows の CI は LAN の端末役・会場の口の役が要る手順を飛ばしている。
+- `excubitor.catalog.yaml` は変えていない。main に入れて取り込むとその PC で効くので、案は `docs/native-switch/catalog.patch` に置いた。
+  Excubitor (`efcba3e`) の読み込みと起動前の検査に掛けて確かめてある。catalog を直したら patch も作り直す (CI が当たることを見る)。
+- 配る一式は `scripts/native/bundle-windows.ps1` が作り、`bundle-smoke.ts` が PATH に頼らず動くことと OS の証明書ストアでの検証を確かめる。
+- まだ確かめていないこと: 会場の Windows 機での起動、本物の Cernere・Aedilis・Excubitor・Cloudflare・Let's Encrypt・face-sidecar・
+  本物の端末との通し、長時間の稼働。どれも手順書 §4 の項目に入れた。手元 (Linux) では 40 万回の要求と 400 回の同期でメモリが増えないことまで見た。
 
 ## 6. これまでに踏んだ落とし穴
 
@@ -105,6 +106,8 @@ npm ci && npm run typecheck && npx vitest run            # Node 版 (304 件)
 - **Augur CLI が書くログ** `native/logs/` は .gitignore 済み。コミットしない。
 - `Store` は WAL を使うので `:memory:` では開けない。テストは一時ディレクトリに作る (webauthn_test 参照)。
 - **OpenSSL の版**: Linux の CI は 3.0、Windows は choco の 4.x。4.x では `X509_REQ_get_subject_name` などが const を返すので、中を書き換えずに作って渡す。
+- **Windows のパスを文字列にするとき**は `path.string()` を使わない。Windows の文字コードに無い字を含むフォルダで例外になり、
+  ログにも UTF-8 でない文字が混ざる。`lapilli::fs::to_utf8` を使う (`bundle-smoke.ts` が日本語のフォルダで起動して見張る)。
 - 時刻は `Store` に関数で渡す (`Clock`)。テストでは固定し、Node 側は `Date.now` を差し替える。
 - TS 側の契約にも誤りがありうる (段1で C-16 が追加の待受 port を見ていなかったのを直した)。C++ と食い違ったらまず Node 版の挙動を確かめる。
 
