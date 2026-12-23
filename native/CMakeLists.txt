@@ -21,6 +21,7 @@ option(OSTIARIUS_NATIVE_TESTS "Build the Ostiarius native tests" ON)
 option(OSTIARIUS_NATIVE_FUZZ "Build the libFuzzer targets (Clang only)" OFF)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/OstiariusNativeDependencies.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/OstiariusWebAssets.cmake")
 
 function(ostiarius_configure_target target)
   target_compile_features(${target} PUBLIC cxx_std_20)
@@ -43,6 +44,7 @@ endfunction()
 
 add_library(ostiarius_native_core STATIC
   src/attestation/attestation.cpp
+  src/attestation/key_store.cpp
   src/attestation/location_statement.cpp
   src/attestation/purpose_guard.cpp
   src/attestation/venue_registration.cpp
@@ -51,11 +53,15 @@ add_library(ostiarius_native_core STATIC
   src/config/facility_location.cpp
   src/config/config.cpp
   src/config/tls_config.cpp
+  src/checkin/attendance_sender.cpp
+  src/checkin/login_checkin.cpp
   src/checkin/passkey_checkin.cpp
   src/face/backup.cpp
   src/face/local_key.cpp
   src/face/local_store.cpp
+  src/face/sidecar_client.cpp
   src/http_security/host_allowlist.cpp
+  src/http_security/lan_guard.cpp
   src/http_security/lan_routes.cpp
   src/http_security/loopback.cpp
   src/http_security/nonce.cpp
@@ -63,6 +69,25 @@ add_library(ostiarius_native_core STATIC
   src/http_security/rate_limit.cpp
   src/http_security/security_headers.cpp
   src/http_security/transport.cpp
+  src/kiosk/authorization.cpp
+  src/kiosk/identity_sessions.cpp
+  src/net/interfaces.cpp
+  src/net/lan_route.cpp
+  src/qr/png.cpp
+  src/qr/qr_code.cpp
+  src/routes/kiosk_routes.cpp
+  src/routes/mobile_checkin_routes.cpp
+  src/routes/passkey_routes.cpp
+  src/server/app.cpp
+  src/server/fetch.cpp
+  src/server/message.cpp
+  src/server/periodic.cpp
+  src/server/portus_server.cpp
+  src/server/request_target.cpp
+  src/server/router.cpp
+  src/server/service.cpp
+  src/server/template.cpp
+  src/server/url_encode.cpp
   src/store/db.cpp
   src/webauthn/assertion.cpp
   src/webauthn/authenticator_data.cpp
@@ -70,14 +95,16 @@ add_library(ostiarius_native_core STATIC
   src/webauthn/cbor.cpp
   src/webauthn/cose.cpp)
 target_include_directories(ostiarius_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(ostiarius_native_core PUBLIC Lapilli::core Lapilli::crypto lapilli::sqlite OpenSSL::Crypto)
+target_link_libraries(ostiarius_native_core PUBLIC Lapilli::core Lapilli::crypto lapilli::sqlite portus::portus OpenSSL::Crypto)
 if(WIN32)
   target_link_libraries(ostiarius_native_core PUBLIC iphlpapi ws2_32)
 endif()
 ostiarius_configure_target(ostiarius_native_core)
+ostiarius_embed_web(ostiarius_native_core kiosk.html mobile-checkin.html mobile-checkin.wifi.html mobile-checkin.closed.html
+  mobile-checkin.form.html mobile-checkin.script.html)
 
 add_executable(ostiarius-native src/tools/ostiarius_native_main.cpp)
-target_link_libraries(ostiarius-native PRIVATE ostiarius_native_core ostiarius_sqlite Lapilli::net)
+target_link_libraries(ostiarius-native PRIVATE ostiarius_native_core ostiarius_sqlite)
 ostiarius_configure_target(ostiarius-native)
 
 if(OSTIARIUS_NATIVE_FUZZ)
@@ -109,6 +136,8 @@ if(OSTIARIUS_NATIVE_TESTS)
   ostiarius_add_test(config)
   ostiarius_add_test(stage2)
   ostiarius_add_test(webauthn)
+  ostiarius_add_test(qr)
+  ostiarius_add_test(server)
   ostiarius_add_test(webauthn_fuzz_smoke)
   target_sources(ostiarius_native_test_webauthn_fuzz_smoke PRIVATE fuzz/webauthn_fuzz.cpp)
   # 指示付き初期化子で省いた optional メンバーは既定値 (nullopt) でよい。
@@ -118,8 +147,8 @@ if(OSTIARIUS_NATIVE_TESTS)
   # 契約 (Augur、native/augur.contracts.json): 単体テストの全入力で違反ゼロ・全契約を観測。
   add_test(NAME ostiarius.native.contracts COMMAND "${CMAKE_COMMAND}"
     "-DLOG_DIR=${CMAKE_CURRENT_BINARY_DIR}/contract-logs"
-    "-DTESTS=$<TARGET_FILE:ostiarius_native_test_attestation>;$<TARGET_FILE:ostiarius_native_test_stage1>;$<TARGET_FILE:ostiarius_native_test_http_security>;$<TARGET_FILE:ostiarius_native_test_config>;$<TARGET_FILE:ostiarius_native_test_stage2>"
-    "-DCONTRACTS=C-1;C-2;C-3;C-4;C-5;C-6;C-7;C-10;C-11;C-15;C-16;C-17;C-18;C-19;C-20;C-22;C-23;C-24;C-27;C-28"
+    "-DTESTS=$<TARGET_FILE:ostiarius_native_test_attestation>;$<TARGET_FILE:ostiarius_native_test_stage1>;$<TARGET_FILE:ostiarius_native_test_http_security>;$<TARGET_FILE:ostiarius_native_test_config>;$<TARGET_FILE:ostiarius_native_test_stage2>;$<TARGET_FILE:ostiarius_native_test_server>"
+    "-DCONTRACTS=C-1;C-2;C-3;C-4;C-5;C-6;C-7;C-10;C-11;C-15;C-16;C-17;C-18;C-19;C-20;C-21;C-22;C-23;C-24;C-27;C-28"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_contract_log.cmake")
   set_tests_properties(ostiarius.native.contracts PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
   add_test(NAME ostiarius.native.version COMMAND ostiarius-native version)

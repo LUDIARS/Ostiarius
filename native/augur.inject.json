@@ -13,7 +13,8 @@
     "src/http_security/origin_allowlist.cpp",
     "src/http_security/rate_limit.cpp",
     "src/http_security/security_headers.cpp",
-    "src/http_security/transport.cpp"
+    "src/http_security/transport.cpp",
+    "src/kiosk/authorization.cpp"
   ],
   "rules": {
     "contract-wrap": true

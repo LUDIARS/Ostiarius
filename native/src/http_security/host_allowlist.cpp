@@ -1,21 +1,7 @@
 #include "http_security/host_allowlist.hpp"
 
-// OS ごとの include は先に置く (augur inject は最後の #include の後に契約の include を足すので、
-// 最後の #include を #ifdef の外にしておく)。
-#ifdef _WIN32
-#include <winsock2.h>
-#include <ws2tcpip.h>
-#include <iphlpapi.h>
-#else
-#include <arpa/inet.h>
-#include <ifaddrs.h>
-#include <net/if.h>
-#include <netinet/in.h>
-#endif
-
-#include <cstring>
-
 #include "http_security/nonce.hpp"
+#include "net/interfaces.hpp"
 #include "contracts/contract_runtime.hpp" /* augur-inject:import:20f298ab */
 #include "../contracts/is_allowed_host.hpp" /* augur-inject:contract-predicate:5aa46e6a */
 
@@ -142,40 +128,9 @@ bool is_allowed_host(std::optional<std::string_view> host_header, const AllowedH
 
 std::vector<std::string> local_ipv4_addresses() {
     std::vector<std::string> out;
-#ifdef _WIN32
-    ULONG size = 16 * 1024;
-    std::vector<unsigned char> buffer;
-    ULONG result = ERROR_BUFFER_OVERFLOW;
-    for (int attempt = 0; attempt < 4 && result == ERROR_BUFFER_OVERFLOW; ++attempt) {
-        buffer.resize(size);
-        result = GetAdaptersAddresses(AF_INET, GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
-                                      nullptr, reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buffer.data()), &size);
+    for (auto& entry : net::network_interfaces()) {
+        if (entry.is_ipv4 && !entry.internal) out.push_back(std::move(entry.address));
     }
-    if (result != NO_ERROR) return out;
-    for (auto* adapter = reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buffer.data()); adapter; adapter = adapter->Next) {
-        // libuv (Node) と同じく、up でないものと loopback (internal) を除く。
-        if (adapter->OperStatus != IfOperStatusUp || adapter->IfType == IF_TYPE_SOFTWARE_LOOPBACK) continue;
-        for (auto* unicast = adapter->FirstUnicastAddress; unicast; unicast = unicast->Next) {
-            const auto* sa = unicast->Address.lpSockaddr;
-            if (!sa || sa->sa_family != AF_INET) continue;
-            char text[INET_ADDRSTRLEN] = {};
-            const auto* in = reinterpret_cast<const sockaddr_in*>(sa);
-            if (inet_ntop(AF_INET, &in->sin_addr, text, sizeof text)) out.emplace_back(text);
-        }
-    }
-#else
-    ifaddrs* list = nullptr;
-    if (getifaddrs(&list) != 0) return out;
-    for (auto* entry = list; entry; entry = entry->ifa_next) {
-        // libuv (Node) と同じく、UP かつ RUNNING でないものと loopback (internal) を除く。
-        if (!entry->ifa_addr || entry->ifa_addr->sa_family != AF_INET) continue;
-        if (!(entry->ifa_flags & IFF_UP) || !(entry->ifa_flags & IFF_RUNNING) || (entry->ifa_flags & IFF_LOOPBACK)) continue;
-        char text[INET_ADDRSTRLEN] = {};
-        const auto* in = reinterpret_cast<const sockaddr_in*>(entry->ifa_addr);
-        if (inet_ntop(AF_INET, &in->sin_addr, text, sizeof text)) out.emplace_back(text);
-    }
-    freeifaddrs(list);
-#endif
     return out;
 }
 

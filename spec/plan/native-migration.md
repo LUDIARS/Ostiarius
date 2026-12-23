@@ -80,14 +80,12 @@ better-sqlite3 13.0.3 + tsx。
 | **QR エンコーダと PNG** | kiosk の SVG、Wi-Fi QR の PNG | **自前で書く** (§0-5)。`qrcode` (npm) と同じ版・誤り訂正レベル・マスクを選び、Node 版の出力 (SVG 文字列・PNG のバイト列) と突き合わせる。PNG は無圧縮 deflate (stored block) + CRC32 / Adler-32 (zlib 不要) |
 | **AES-256-GCM・Ed25519・X.509** | 顔データの封緘、attestation、TLS 証明書の検査 | Lapilli `crypto` は hash / HMAC / 乱数 / base64 だけ。OpenSSL EVP を Ostiarius 側で直接使う (段0の attestation と同じ) |
 
-### Portus の取り込み (段4で解く)
+### Portus の取り込み
 
-- Portus は Lorica を `find_package(Lorica 0.1 CONFIG)` で探す (セットアップ済みのパッケージ前提、取得しない)。
-  Ostiarius は Lapilli 経由で Lorica を `add_subdirectory` しているので、どちらかに揃える。Actio は `PORTUS_SOURCE_DIR` で
-  Portus を `add_subdirectory` している (`actio/cpp/CMakeLists.txt`)。
-- Portus は独自の `portus::Json` を持つ。Lapilli の `lapilli::Json` (nlohmann、JS 互換の文字列化) との境目は
-  経路のハンドラで変換する。attestation など JSON の書式が契約になる部分は Lapilli 側のまま。
-- Portus の C++ は C++17 (ライブラリ本体は C++23 でビルド)。Ostiarius の C++20 から使えることを段4の最初に確かめる。
+- commit (`4db217d`) を FetchContent で固定取得し、`cpp/` だけを組む。Portus が `find_package(Lorica 0.1 CONFIG)` で探す Lorica は、
+  Lapilli が取り込んだもの (`cab4f12`) へ redirect で向ける (SQLite と同じやり方)。Lapilli の `net` (Boost) は使わない。
+- Portus は独自の `portus::Json` を持つ。Ostiarius の応答は `lapilli::Json` (nlohmann、JS 互換の文字列化) で組み立て、
+  本文の文字列にしてから `portus::Reply` へ渡す (`server/portus_server.cpp` だけが境目)。
 
 ### 段1で決めた Node 版との差 (許可・拒否の結果は変えない)
 
@@ -123,6 +121,19 @@ better-sqlite3 13.0.3 + tsx。
 - base64url の中の U+0100 以上の文字は読み飛ばす (Node 22.24・24.24 と同じ)。CI の Node 24.14.1 は下位 8 bit の文字として
   読むので、fixture ではこの入力の `Buffer.from` の答えを比べない (`node: null`)。正しい要求には現れない文字。
 
+### 段4で決めた Node 版との差 (応答の中身は変えない)
+
+- **実行権 (`server::Turn`)**: Node 版は 1 スレッドなので `await` の間以外は割り込まれない。C++ 版はハンドラと定期処理が
+  1 つの実行権を持って動き、外部への HTTP を待つ間だけ手放す。セッション・nonce・処理中の印の順序は Node 版と同じになる。
+- 守り (Host・Origin・レート制限・機微経路・nonce) は Portus の `admit` でヘッダ部だけを見て決め、断る要求の本文は読まない。
+- 本文に上限を置いた: 既定 1 MiB、顔のフレーム 8 MiB、写真 32 MiB (超えたら 413 `payload_too_large`)。Node 版は
+  スマホ近接 (32 KiB) と Cocoiru (4 KiB) のほかは上限が無い。長さの分からない本文 (chunked) は Portus が 411 で断る。
+- 要求行: 許可外の Host のうち URL として読めないものは Node 版が 400、C++ 版は 421。`GET http://…` の形と非 ASCII は 400。
+  400 と 413 にも防御ヘッダを付ける。応答には Portus の `x-request-id` が増える。
+- 外部への HTTP はリダイレクトに従わない (Node 版の `fetch` は従う経路がある。相手は設定した API だけ)。
+- Wi-Fi QR の PNG は圧縮しない 1 bit グレースケール。バイト列は違うが画素は同じ。
+- `OSTIARIUS_LAN_DNS_MODE` を設定していると C++ 版は起動しない (段6で移すまで)。
+
 ## 5. 変えない外部契約
 
 - HTTP: 経路・メソッド・JSON の形とキー順・状態コード・Cookie 名と属性・security headers・CORS。
@@ -146,7 +157,7 @@ Node 版は最終段まで消さない。各段は別 PR。Excubitor と同じ�
 | 1 純粋ロジック | 位置の宣言・会場登録 attestation・purpose guard、`http-security/*` の判定関数、`config`・`facility-id`・`facility-location`・`tls-config`・`lan-https-port` | 各 TS テストを ctest に移して緑、Augur 契約の対象関数を C++ 契約に置き直す | **判定関数は済**: 位置の宣言・会場登録・purpose guard・施設 ID・会場位置 (`stage1_test`、79 件)、`http-security/*` の判定 (Host / Origin 許可リスト・レート制限・nonce・防御ヘッダ・転送路・経路表、`http_security_test`、261 件)、`config`・`tls-config`・`lan-https-port` (`config_test`、68 件)。いずれも Node 版の関数から作った答えと一致。middleware としての組み込みは段4 (Portus)。**Augur 契約も済**: 移した関数に当たる 14 件 (C-7・10・11・15〜20・22〜24・27・28) を Discutere と同じ形 (`native/augur.contracts.json`、述語ヘッダ `native/src/contracts/*.hpp`、`augur inject apply` で本体を包む) に置き直し、ctest `contracts` で単体テストの全入力 238 回が違反ゼロ・全契約を観測することを確かめる。残りの 14 件は対象の関数を移す段で置き直す (C-1〜6 は段2 で済、C-21 は段4、C-9・12〜14・25・26 は段5、C-8 は段6) |
 | 2 DB と顔データの正本 | SQLite の 7 表、`face/local-key` `local-store` `backup` `revocation-sync` `template-roster` | **Node 版が作った DB と `face-keys.json` を C++ が読み、C++ が書いたものを Node 版が読める** (往復)。封緘 blob の互換 | **済**: `native/src/store/` (7 表・旧スキーマの移行・roles 列の追加を含む全関数)、`native/src/face/` (`local_key` `local_store` `backup`、roster・照合・連続一致・同意判定・失効と同意の適用)。物差しは `scripts/native/stage2-roundtrip.ts` の同じシナリオ (鍵の世代交代・生成鍵の書き戻し・過去鍵の行・失効・撤回・outbox・passkey・バックアップのローテート) を両方で書き、スキーマ文・全表の型付きの値・開いた平文の SHA-256・roster と照合スコア・バックアップの中身を正規形 JSON に落として比べる。Node が書いたものを C++ が読む / C++ が書いたものを C++ が読む (ctest `stage2`)、C++ が書いたものを Node が読む (CI `native.yml`) の 3 通りがすべて同じ JSON。変異 5 件 (撤回 0 の扱い・counter の後退防止・outbox の待ち上限・照合失敗の匿名化・バックアップ名) はすべてテストが落とす。**契約 C-1〜6 も C++ に置き直し**、ctest `contracts` で 20 件すべて観測・違反ゼロ (写真を テンプレート鍵で封緘する変異で C-5 が違反を出す) |
 | 3 WebAuthn | `native/src/webauthn/` (CBOR・COSE・assertion 検証)、challenge ストア | soft authenticator で作った成功・失敗の全パターン (rpIdHash 違い・origin 違い・UP/UV・counter 後退・署名改ざん・3 アルゴリズム) で simplewebauthn と同じ判定。fuzz の入口 | **済**: `native/src/webauthn/` (`cbor` `cose` `authenticator_data` `assertion` `base64`) と、begin / finish の本体 `native/src/checkin/passkey_checkin` (HTTP に触れず、状態コードと JSON を返す。経路は段4)。challenge ストアは段1で移植済み。物差しは `scripts/native/webauthn-fixtures.ts` が Node 版に出させた答え約 900 件 (3 アルゴリズム × 成功・失敗、拒否の理由も比べる。`/checkin/finish` の応答・counter・challenge の消費・監査イベント、`/checkin/begin` の応答)。CI は fixture を Node 版へ掛け直し、さらに乱数の入力 6 万件で比べる。fuzz の入口は `native/fuzz/` (ctest `webauthn_fuzz_smoke` が短く回す)。Augur 契約の対象は無い |
-| 4 HTTP サーバーと経路 | Portus の `HttpServer` (§0-4)、ルーター・守り・全経路・画面の `native/web/` 化・QR (自前) | 経路ごとに Node 版と応答が一致 (ダンプ比較、時刻と乱数を除く)。`test/*.test.ts` の HTTP 観点を移す | 未着手 |
+| 4 HTTP サーバーと経路 | Portus の `HttpServer` (§0-4)、ルーター・守り・全経路・画面の `native/web/` 化・QR (自前) | 経路ごとに Node 版と応答が一致 (ダンプ比較、時刻と乱数を除く)。`test/*.test.ts` の HTTP 観点を移す | **前半は済**: Portus の取り込み、`native/src/server/` (守り・経路表・起動と停止)、出席 (`/checkin/*`)・`/identity/session*`・`/identity/passkey/*`・kiosk 画面・スマホ近接・簡易チェックイン・health・位置・公開鍵、LAN URL の検出 (`net/`)、QR (`qr/`)、契約 C-21。物差しは `scripts/native/parity/`: Node 版と C++ 版を同じ設定・同じ DB で並べて起動し、同じ手順の要求への応答 (状態・ヘッダ・JSON のキー順)・外部への要求・DB の行を比べる (11 手順、約 220 件。HTTP・HTTPS・LAN の端末・中継ヘッダ付き)。QR は `qr-fixtures.ts`、画面は `export-web.ts check`。**残り**: 顔照合・職員・登録・審査・写真、現地確認 MFA、会場登録、Cocoiru・自動出席 |
 | 5 外部連携 | Cernere sync / service token / 同意 / MFA 送信 / composite upload、Aedilis 自己登録・outbox、face-sidecar クライアント、vantan WS | 偽サーバー相手の黒箱テスト、再試行・失敗時の縮退が Node 版と同じ | 未着手 |
 | 6 LAN と TLS | LAN HTTPS 待受 (Portus の `tls`)、`lan-route` (UDP)、`lan-dns` (Cloudflare)、Cocoiru LAN 判定、ACME CLI (`ostiarius-native tls issue|renew`、§0-7) | Windows と Linux の会場端末で LAN URL 検出が一致、TLS 必須時に平文へ落ちない、偽 ACME サーバー相手に Node 版と同じ要求列で証明書を取れる | 未着手 |
 | 7 切り替え | catalog の `ostiarius` を C++ の実行ファイルへ (Excubitor の形式に揃える、§0-8)、会場で並走 | 会場 1 か所で 1 週間エラーなし、Aedilis / Cernere 側の検証失敗ゼロ | 未着手 |

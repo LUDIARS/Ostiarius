@@ -1,0 +1,22 @@
+
+    <section class="card">
+      <h2>チェックイン</h2>
+      <p class="error" data-insecure-context-guidance hidden></p>
+      <div data-requires-secure-context>
+      <p class="note">
+        パスキー登録済みの PC が無い方向けの簡易チェックインです。
+        Cernere アカウントのメールアドレス / パスワードでログインします
+        (多要素認証 (MFA) 有効アカウントは非対応 — PC のパスキーチェックインをご利用ください)。
+      </p>
+      <form id="checkin-form">
+        <label>メールアドレス
+          <input type="email" name="email" autocomplete="username" required />
+        </label>
+        <label>パスワード
+          <input type="password" name="password" autocomplete="current-password" required />
+        </label>
+        <button type="submit" id="submit-btn">チェックインする</button>
+      </form>
+      <div id="result" role="status"></div>
+      </div>
+    </section>

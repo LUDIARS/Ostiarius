@@ -1,10 +1,11 @@
 # Ostiarius native の依存。取得物はすべて commit か SHA-256 で固定する
 # (spec/plan/native-migration.md の「依存」)。
 #   - Lapilli native: lib/lapilli サブモジュール (f4aa7d5、Discutere・Excubitor と同じ固定先)。
-#     crypto と net (Beast の HTTP サーバー / クライアント) を使う。Lorica・nlohmann_json・Boost は Lapilli 経由。
+#     crypto を使う (HTTP は Portus なので net は組まない)。Lorica・nlohmann_json は Lapilli 経由。
+#   - Portus (cpp/): HTTP / HTTPS の待受、HTTP と WebSocket のクライアント。commit で固定。
 #   - OpenSSL 3 以上 (システム)。Ed25519・AES-256-GCM・ECDSA / RSA の検証・X.509。
 #   - SQLite: better-sqlite3 13.0.3 が同梱している amalgamation (Node 版と同じ実体)。npm の tarball を固定。
-# FETCHCONTENT_SOURCE_DIR_<NAME> で取得済みのコピーを指せる (BOOST / JSON / OSTIARIUS_SQLITE)。
+# FETCHCONTENT_SOURCE_DIR_<NAME> で取得済みのコピーを指せる (JSON / PORTUS / OSTIARIUS_SQLITE)。
 include_guard(GLOBAL)
 include(FetchContent)
 
@@ -18,7 +19,7 @@ find_package(OpenSSL 3 REQUIRED)
 set_property(TARGET OpenSSL::Crypto APPEND PROPERTY INTERFACE_COMPILE_DEFINITIONS OPENSSL_SUPPRESS_DEPRECATED)
 set(LAPILLI_NATIVE_CRYPTO ON CACHE BOOL "" FORCE)
 set(LAPILLI_NATIVE_ONE_SHOT OFF CACHE BOOL "" FORCE)
-set(LAPILLI_NATIVE_NET ON CACHE BOOL "" FORCE)
+set(LAPILLI_NATIVE_NET OFF CACHE BOOL "" FORCE)
 set(LAPILLI_NATIVE_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory("${OSTIARIUS_LAPILLI_DIR}" "${CMAKE_BINARY_DIR}/_deps/lapilli-build")
 
@@ -52,3 +53,20 @@ file(WRITE "${CMAKE_FIND_PACKAGE_REDIRECTS_DIR}/sqlite3-config.cmake"
   "# Ostiarius native: SQLite::SQLite3 は ostiarius_sqlite (better-sqlite3 13.0.3 同梱の 3.53.4)\nset(SQLite3_VERSION 3.53.4)\n")
 add_subdirectory("${OSTIARIUS_LAPILLI_DIR}/../cpp/sqlite" "${CMAKE_BINARY_DIR}/_deps/lapilli-sqlite-build")
 lorica_harden_target(lapilli_sqlite)
+
+# --- Portus (HTTP サーバー / クライアント、WebSocket クライアント) --------------------------------
+# Portus は Lorica を find_package(Lorica 0.1 CONFIG) で探す (セットアップ済みのパッケージ前提)。Lapilli が
+# add_subdirectory した Lorica::boundary と lorica_harden_target() をそのまま使うよう、SQLite と同じ redirect を置く。
+# Portus のライブラリ本体は C++23、公開ヘッダは C++17 から読める (Ostiarius は C++20)。
+file(WRITE "${CMAKE_FIND_PACKAGE_REDIRECTS_DIR}/lorica-config.cmake"
+  "# Ostiarius native: Lorica::boundary と lorica_harden_target() は Lapilli が取り込んだ Lorica (cab4f12)\n")
+file(WRITE "${CMAKE_FIND_PACKAGE_REDIRECTS_DIR}/lorica-config-version.cmake"
+  "set(PACKAGE_VERSION 0.1.0)\nset(PACKAGE_VERSION_COMPATIBLE TRUE)\n")
+set(PORTUS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(PORTUS_WITH_POSTGRES OFF CACHE STRING "" FORCE)
+FetchContent_Declare(portus
+  GIT_REPOSITORY https://github.com/LUDIARS/Portus.git
+  GIT_TAG 4db217d0001663c44a9a75243d57fb59940292a8
+  SOURCE_SUBDIR cpp)
+FetchContent_MakeAvailable(portus)

@@ -1,0 +1,67 @@
+
+    <script nonce="{{script_nonce}}">
+      (() => {
+  if (window.isSecureContext) return;
+  document.querySelectorAll('[data-requires-secure-context]').forEach((element) => { element.hidden = true; });
+  document.querySelectorAll('[data-insecure-context-guidance]').forEach((element) => {
+    element.hidden = false;
+    element.textContent = "この画面ではパスキーとカメラを使えません。会場 kiosk での顔認証、Cocoiru、または GLAB 経由のチェックインをご利用ください。";
+  });
+})();
+      const form = document.getElementById('checkin-form');
+      const resultEl = document.getElementById('result');
+      const submitBtn = document.getElementById('submit-btn');
+
+      function renderProfile(profile) {
+        if (!profile) return '';
+        const parts = [];
+        if (profile.departmentName) parts.push(profile.departmentName);
+        if (profile.grade) parts.push(profile.grade + '年');
+        return parts.join(' / ');
+      }
+
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        submitBtn.disabled = true;
+        resultEl.className = '';
+        resultEl.textContent = 'ログイン中…';
+        try {
+          const fd = new FormData(form);
+          const nonceRes = await fetch('/api/lan/nonce', { method: 'POST' });
+          if (!nonceRes.ok) throw new Error('nonce_failed');
+          const loginRes = await fetch('/checkin/mobile-login', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-ostiarius-nonce': (await nonceRes.json()).nonce },
+            body: JSON.stringify({ email: fd.get('email'), password: fd.get('password') }),
+          });
+          const loginBody = await loginRes.json();
+          if (!loginRes.ok || loginBody.error) {
+            resultEl.className = 'error';
+            resultEl.textContent = loginBody.error || 'ログインに失敗しました。';
+            return;
+          }
+
+          if (loginBody.attendance?.status !== 'recorded') {
+            resultEl.className = 'error';
+            resultEl.textContent = '出席記録を確認できませんでした。管理者に確認してください。';
+            return;
+          }
+
+          resultEl.className = 'success';
+          resultEl.textContent = 'チェックインしました。';
+          const profileText = renderProfile(loginBody.profile);
+          if (profileText) {
+            const profileEl = document.createElement('p');
+            profileEl.className = 'profile';
+            profileEl.textContent = profileText;
+            resultEl.append(profileEl);
+          }
+          form.reset();
+        } catch (e) {
+          resultEl.className = 'error';
+          resultEl.textContent = '通信エラーが発生しました。しばらくしてから再度お試しください。';
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+    </script>

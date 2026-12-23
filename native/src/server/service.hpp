@@ -1,0 +1,72 @@
+#pragma once
+// server/index.ts の移植 (組み立て・起動・停止)。設定から部品を作り、経路を足し、待ち受ける。
+// 部品の寿命はこの型が持つ (宣言の順に作り、逆順に片付ける)。
+
+#include <atomic>
+#include <filesystem>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "attestation/key_store.hpp"
+#include "checkin/passkey_checkin.hpp"
+#include "config/config.hpp"
+#include "http_security/nonce.hpp"
+#include "kiosk/authorization.hpp"
+#include "kiosk/identity_sessions.hpp"
+#include "portus/event_loop.hpp"
+#include "portus/http.hpp"
+#include "routes/kiosk_routes.hpp"
+#include "server/app.hpp"
+#include "server/fetch.hpp"
+#include "server/periodic.hpp"
+#include "server/turn.hpp"
+#include "store/db.hpp"
+
+namespace ostiarius::server {
+
+/** 運用者向けの 1 行を書く。複数スレッドから呼ばれる。 */
+using LogLine = std::function<void(const std::string& line)>;
+
+class Service {
+public:
+    /** 設定が不正・DB や鍵を開けなければ例外 (起動しない)。 */
+    Service(config::OstiariusConfig config, const config::Env& env, LogLine log);
+    ~Service();
+    Service(const Service&) = delete;
+    Service& operator=(const Service&) = delete;
+
+    /** 待ち受けを始める。ループは呼び出し側が回す。 */
+    void listen(portus::EventLoop& loop);
+    /** 受けた要求に応答を返し切ってから on_stopped を呼ぶ。外への HTTP は打ち切る。ループのスレッドで呼ぶ。 */
+    void stop(std::function<void()> on_stopped);
+
+private:
+    void add_status_routes();
+    void add_routes();
+    void log_startup() const;
+
+    config::OstiariusConfig config_;
+    std::string version_;
+    LogLine log_;
+    std::optional<std::int64_t> lan_https_port_;
+    std::shared_ptr<std::atomic<bool>> cancel_ = std::make_shared<std::atomic<bool>>(false);
+    Turn turn_;
+    Fetch fetch_;
+    store::Store db_;
+    attestation::GatewayKeyPair key_;
+    http_security::ChallengeStore challenges_;
+    http_security::ChallengeStore proximity_challenges_;
+    kiosk::Authorization kiosk_authorization_;
+    kiosk::IdentitySessionStore identity_sessions_;
+    checkin::PasskeyCheckinService checkin_passkey_;
+    checkin::PasskeyCheckinService identity_passkey_;
+    checkin::PasskeyCheckinService proximity_passkey_;
+    routes::BusySessions busy_proximity_;
+    std::unique_ptr<App> app_;
+    std::vector<std::unique_ptr<PeriodicJob>> jobs_;
+    std::vector<std::unique_ptr<portus::HttpServer>> servers_;
+};
+
+} // namespace ostiarius::server

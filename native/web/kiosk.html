@@ -1,0 +1,683 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>本人確認 kiosk</title>
+<main>
+  <h1>本人確認</h1>
+  <p data-insecure-context-guidance hidden></p>
+  
+  <section id="mfa-panel" hidden>
+    <h2>現地確認（多要素認証）の確認待ち</h2>
+    <p>ログイン中の端末から確認の依頼が届いています。依頼した本人が確認してください。</p>
+    <p id="mfa-expires"></p>
+    <button id="mfa-face" data-requires-secure-context>顔で確認</button>
+    <button id="mfa-passkey" data-requires-secure-context>パスキーで確認</button>
+    <p id="mfa-status" role="status"></p>
+  </section>
+  
+<section aria-labelledby="proximity-title">
+  <h2 id="proximity-title">Cocoiruを使わずに施設ログイン</h2>
+  <p>スマホのBluetoothをオンにして、近くで指紋・顔・PINを使って確認します。登録済みのパスキーが必要です。</p>
+  <button id="proximity-start" data-requires-secure-context>スマホで確認</button>
+  <button id="proximity-cancel" hidden>中断</button>
+  <p id="proximity-status" role="status"></p>
+  <p>FeliCaは未対応です。パスキーが使えない場合は職員へご相談ください。</p>
+</section>
+  <button id="passkey">パスキーで出席</button>
+  <button id="register">端末を登録</button>
+  <button id="face" data-requires-secure-context>顔認証</button>
+  <button id="enroll" data-requires-secure-context>顔を登録（職員）</button>
+  <button id="review" data-requires-secure-context>写真の申請を審査（職員）</button>
+  <p id="status"></p>
+<div id="qr"></div>
+  <video id="camera" autoplay muted playsinline hidden></video>
+  <section id="enroll-panel" hidden>
+    <h2>顔テンプレート登録</h2>
+    <p id="enroll-status"></p>
+    <label>生徒認証コード <input id="student-code" autocomplete="one-time-code"></label>
+    <button id="staff-auth">職員パスキーで認証</button>
+    <button id="start-enroll" disabled>同意内容を確認</button>
+    <div id="consent" hidden>
+      <p id="consent-text"></p>
+      <label><input id="consent-accepted" type="checkbox"> 内容を理解し、同意します</label>
+      <button id="accept-consent" disabled>撮影を開始</button>
+    </div>
+    <p id="shot-progress"></p>
+    <button id="capture-shot" disabled>このポーズを撮影</button>
+    <button id="cancel-enroll" disabled>中断</button>
+    <fieldset id="photo-upload" hidden>
+      <legend>顔写真を提出して審査に出す（任意）</legend>
+      <p>提出した写真とそこから作る顔データは、この端末の中だけに暗号化して保存します。</p>
+      <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp">
+      <button id="photo-submit" disabled>写真を提出（審査待ちになります）</button>
+      <p id="photo-status"></p>
+    </fieldset>
+  </section>
+  
+  <section id="review-panel" hidden>
+    <h2>写真からの登録申請を承認</h2>
+    <p id="review-status"></p>
+    <button id="review-load">審査待ちの一覧を取得</button>
+    <ul id="review-list"></ul>
+    <div id="review-detail" hidden>
+      <p id="review-subject"></p>
+      <img id="review-photo" alt="申請された顔写真" width="240">
+      <fieldset>
+        <legend>承認方法</legend>
+        <label><input type="radio" name="review-mode" value="reenroll" checked> 追加で撮影して登録し直す（推奨）</label>
+        <label><input type="radio" name="review-mode" value="promote-photo"> 写真からの登録をそのまま承認する</label>
+      </fieldset>
+      <label>生徒認証コード（撮り直しの同意記録に必要） <input id="review-student-code" type="password" autocomplete="off" spellcheck="false"></label>
+      <button id="review-approve">承認</button>
+      <div id="review-consent" hidden>
+        <p id="review-consent-text"></p>
+        <label><input id="review-consent-accepted" type="checkbox"> 生徒本人が内容を理解し、同意しました</label>
+        <button id="review-begin-capture" disabled>撮影を開始</button>
+      </div>
+      <p id="review-shots"></p>
+      <button id="review-capture" disabled>このポーズを撮影</button>
+      <label>却下理由（必須） <input id="review-reason" autocomplete="off"></label>
+      <button id="review-reject" disabled>却下</button>
+    </div>
+  </section>
+</main>
+<script nonce="{{script_nonce}}">
+(() => {
+  if (window.isSecureContext) return;
+  document.querySelectorAll('[data-requires-secure-context]').forEach((element) => { element.hidden = true; });
+  document.querySelectorAll('[data-insecure-context-guidance]').forEach((element) => {
+    element.hidden = false;
+    element.textContent = "この画面ではパスキーとカメラを使えません。会場 kiosk での顔認証、Cocoiru、または GLAB 経由のチェックインをご利用ください。";
+  });
+})();
+const status = document.querySelector('#status');
+const qr = document.querySelector('#qr');
+const enrollPanel = document.querySelector('#enroll-panel');
+const enrollStatus = document.querySelector('#enroll-status');
+const studentCode = document.querySelector('#student-code');
+const staffAuth = document.querySelector('#staff-auth');
+const startEnroll = document.querySelector('#start-enroll');
+const consent = document.querySelector('#consent');
+const consentText = document.querySelector('#consent-text');
+const consentAccepted = document.querySelector('#consent-accepted');
+const acceptConsent = document.querySelector('#accept-consent');
+const shotProgress = document.querySelector('#shot-progress');
+const captureShot = document.querySelector('#capture-shot');
+const cancelEnroll = document.querySelector('#cancel-enroll');
+const photoUpload = document.querySelector('#photo-upload');
+const photoFile = document.querySelector('#photo-file');
+const photoSubmit = document.querySelector('#photo-submit');
+const photoStatus = document.querySelector('#photo-status');
+const video = document.querySelector('#camera');
+let sessionId;
+let pollTimer;
+let staffSession;
+let enrollId;
+let enrollmentStream;
+let shotsRequired = 6;
+const enrollmentPoses = ['front', 'left', 'right', 'up', 'glasses', 'noglasses'];
+
+function stopPolling() {
+  if (pollTimer) clearTimeout(pollTimer);
+  pollTimer = undefined;
+}
+
+async function requestNonce() {
+  const response = await fetch('/api/lan/nonce', { method: 'POST' });
+  if (!response.ok) throw new Error('nonce_failed');
+  return (await response.json()).nonce;
+}
+
+async function createSession() {
+  const response = await fetch('/kiosk/identity/session', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-ostiarius-nonce': await requestNonce() },
+    body: JSON.stringify({ purpose: 'verify' }),
+  });
+  if (!response.ok) throw new Error('session_create_failed');
+  return response.json();
+}
+
+async function pollSession() {
+  try {
+    const response = await fetch('/kiosk/identity/session/' + encodeURIComponent(sessionId));
+    if (!response.ok) {
+      status.textContent = 'セッションが終了しました。';
+      stopPolling();
+      return;
+    }
+    if ((await response.json()).state === 'issued') {
+      status.textContent = '出席を確認しました。';
+      stopPolling();
+      return;
+    }
+    pollTimer = setTimeout(pollSession, 1000);
+  } catch {
+    status.textContent = '確認状態を取得できません。再試行しています。';
+    pollTimer = setTimeout(pollSession, 1000);
+  }
+}
+
+async function showPasskey() {
+  stopPolling();
+  try {
+    const session = await createSession();
+    sessionId = session.sessionId;
+    if (!sessionId) throw new Error('session_id_missing');
+    const image = document.createElement('img');
+    image.alt = '出席用QR';
+    image.src = '/kiosk/passkey-qr/' + encodeURIComponent(sessionId);
+    qr.replaceChildren(image);
+    status.textContent = '生徒端末でQRを読み取ってください。';
+    pollTimer = setTimeout(pollSession, 1000);
+  } catch {
+    status.textContent = 'セッションを開始できません。';
+  }
+}
+
+async function showRegister() {
+  stopPolling();
+  try {
+    const response = await fetch('/kiosk/identity/passkey/register-hint');
+    if (!response.ok) throw new Error('register_hint_failed');
+    const hint = await response.json();
+    qr.innerHTML = hint.qrSvg;
+    status.textContent = '生徒端末でパスキーを登録してください。';
+  } catch {
+    status.textContent = '登録用QRを取得できません。';
+  }
+}
+
+async function showFace() {
+  stopPolling();
+  try {
+    const session = await createSession(); sessionId = session.sessionId;
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    video.srcObject = stream; video.hidden = false;
+    const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 480;
+    status.textContent = 'カメラに顔を向けてください。';
+    const sendFrame = async () => {
+      if (!sessionId || !video.srcObject) return;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      const frame = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', .8));
+      if (!frame) return;
+      const form = new FormData(); form.set('sessionId', sessionId); form.set('frame', frame, 'frame.jpg');
+      const response = await fetch('/kiosk/identity/face/frame', { method: 'POST', body: form });
+      const result = await response.json();
+      if (result.state === 'issued') { status.textContent = result.attendance?.status === 'recorded' ? '出席を記録しました。' : '本人確認済みですが、出席の送信は未確認です。職員に確認してください。'; stream.getTracks().forEach((track) => track.stop()); return; }
+      if (result.state === 'fallback') { status.textContent = 'パスキーまたは職員にお知らせください。'; stream.getTracks().forEach((track) => track.stop()); return; }
+      if (result.challenge) status.textContent = { blink: '一度まばたきをしてください。', turn_left: '左を向いて戻してください。', turn_right: '右を向いて戻してください。', nod: 'うなずいてください。' }[result.challenge.kind];
+      else if (result.hint) status.textContent = 'もう一度、明るい場所で正面を向いてください。';
+      setTimeout(sendFrame, result.state === 'idle' ? 1000 : 200);
+    };
+    await sendFrame();
+  } catch { status.textContent = 'カメラを利用できません。パスキーをご利用ください。'; }
+}
+
+function base64UrlToBytes(value) {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=');
+  return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0));
+}
+
+function bytesToBase64Url(value) {
+  return btoa(String.fromCharCode(...new Uint8Array(value))).replace(/+/g, '-').replace(///g, '_').replace(/=+$/, '');
+}
+
+function publicKeyOptions(options) {
+  return {
+    ...options,
+    challenge: base64UrlToBytes(options.challenge),
+    allowCredentials: (options.allowCredentials || []).map((credential) => ({ ...credential, id: base64UrlToBytes(credential.id) })),
+  };
+}
+
+function assertionPayload(credential) {
+  const response = credential.response;
+  return {
+    id: credential.id,
+    rawId: bytesToBase64Url(credential.rawId),
+    type: credential.type,
+    response: {
+      authenticatorData: bytesToBase64Url(response.authenticatorData),
+      clientDataJSON: bytesToBase64Url(response.clientDataJSON),
+      signature: bytesToBase64Url(response.signature),
+      userHandle: response.userHandle ? bytesToBase64Url(response.userHandle) : undefined,
+    },
+    clientExtensionResults: credential.getClientExtensionResults(),
+  };
+}
+
+async function authenticateStaff() {
+  enrollStatus.textContent = '職員パスキーを確認しています。';
+  const begin = await fetch('/identity/staff/begin', { method: 'POST' });
+  if (!begin.ok) throw new Error('staff_begin_failed');
+  const credential = await navigator.credentials.get({ publicKey: publicKeyOptions(await begin.json()) });
+  if (!credential) throw new Error('staff_credential_missing');
+  const finish = await fetch('/identity/staff/finish', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ response: assertionPayload(credential) }),
+  });
+  if (!finish.ok) throw new Error('staff_finish_failed');
+  staffSession = (await finish.json()).staffSession;
+  if (!staffSession) throw new Error('staff_session_missing');
+  staffAuth.disabled = true;
+  startEnroll.disabled = false;
+  enrollStatus.textContent = '職員を確認しました。生徒認証コードを入力してください。';
+}
+
+async function startEnrollment() {
+  if (!staffSession || !studentCode.value.trim()) throw new Error('student_code_missing');
+  const response = await fetch('/identity/enroll/start', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-ostiarius-staff': staffSession },
+    body: JSON.stringify({ studentAuthCode: studentCode.value.trim() }),
+  });
+  if (!response.ok) throw new Error('enroll_start_failed');
+  const result = await response.json();
+  enrollId = result.enrollId; shotsRequired = result.shots.required;
+  consentText.textContent = result.consent.text;
+  consent.hidden = false; startEnroll.disabled = true;
+  enrollStatus.textContent = '生徒本人に同意内容を確認してもらってください。';
+}
+
+async function beginCapture() {
+  if (!enrollId || !consentAccepted.checked) throw new Error('consent_required');
+  const response = await fetch('/identity/enroll/consent', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-ostiarius-staff': staffSession }, body: JSON.stringify({ enrollId, accepted: true }),
+  });
+  if (!response.ok) throw new Error('consent_failed');
+  enrollmentStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+  video.srcObject = enrollmentStream; video.hidden = false;
+  captureShot.disabled = false; cancelEnroll.disabled = false; acceptConsent.disabled = true;
+  photoUpload.hidden = false;
+  shotProgress.textContent = '正面を向いて、撮影してください（0/' + shotsRequired + '）。';
+}
+
+async function submitEnrollmentPhoto() {
+  if (!enrollId || !staffSession || !photoFile.files || !photoFile.files[0]) return;
+  photoSubmit.disabled = true;
+  const form = new FormData(); form.set('enrollId', enrollId); form.set('photo', photoFile.files[0]);
+  const response = await fetch('/identity/enroll/photo', { method: 'POST', headers: { 'x-ostiarius-staff': staffSession }, body: form });
+  if (!response.ok) {
+    const failure = await response.json().catch(() => ({}));
+    photoStatus.textContent = failure.error === 'no_face_in_photo'
+      ? '写真から顔を検出できませんでした。別の写真でお試しください。'
+      : '写真を受け付けられませんでした。';
+    photoSubmit.disabled = false;
+    return;
+  }
+  photoFile.value = '';
+  photoStatus.textContent = '写真を受け付けました。職員の承認までは出席照合に使われません。';
+}
+
+async function captureEnrollmentShot() {
+  if (!enrollId || !staffSession || !video.videoWidth) return;
+  captureShot.disabled = true;
+  const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 480;
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  const frame = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', .8));
+  if (!frame) throw new Error('frame_failed');
+  const form = new FormData(); form.set('enrollId', enrollId); form.set('frame', frame, 'frame.jpg');
+  form.set('pose', enrollmentPoses[Math.min(Number(shotProgress.dataset.done || 0), enrollmentPoses.length - 1)]);
+  const response = await fetch('/identity/enroll/frame', { method: 'POST', headers: { 'x-ostiarius-staff': staffSession }, body: form });
+  if (!response.ok) throw new Error('enroll_frame_failed');
+  const result = await response.json(); shotProgress.dataset.done = String(result.shotsDone);
+  if (!result.accepted) { shotProgress.textContent = '品質を確認できません。明るい場所で静止して、もう一度撮影してください。'; captureShot.disabled = false; return; }
+  if (result.shotsDone < result.shotsRequired) {
+    shotProgress.textContent = enrollmentPoses[result.shotsDone] + ' のポーズを撮影してください（' + result.shotsDone + '/' + result.shotsRequired + '）。';
+    captureShot.disabled = false; return;
+  }
+  const commit = await fetch('/identity/enroll/commit', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ostiarius-staff': staffSession }, body: JSON.stringify({ enrollId }) });
+  if (!commit.ok) throw new Error('enroll_commit_failed');
+  enrollmentStream.getTracks().forEach((track) => track.stop()); enrollmentStream = undefined;
+  captureShot.disabled = true; cancelEnroll.disabled = true; enrollId = undefined;
+  photoUpload.hidden = true; photoStatus.textContent = '';
+  shotProgress.textContent = '登録を完了しました。';
+}
+
+async function cancelEnrollment() {
+  if (enrollId) await fetch('/identity/enroll/' + encodeURIComponent(enrollId), { method: 'DELETE', headers: { 'x-ostiarius-staff': staffSession } });
+  if (enrollmentStream) enrollmentStream.getTracks().forEach((track) => track.stop());
+  enrollmentStream = undefined; enrollId = undefined; captureShot.disabled = true; cancelEnroll.disabled = true;
+  photoUpload.hidden = true; photoStatus.textContent = '';
+  shotProgress.textContent = '登録を中断しました。';
+}
+
+document.querySelector('#passkey').onclick = showPasskey;
+document.querySelector('#register').onclick = showRegister;
+document.querySelector('#face').onclick = showFace;
+document.querySelector('#enroll').onclick = () => { enrollPanel.hidden = false; qr.replaceChildren(); stopPolling(); };
+staffAuth.onclick = () => authenticateStaff().catch(() => { enrollStatus.textContent = '職員認証に失敗しました。'; });
+startEnroll.onclick = () => startEnrollment().catch(() => { enrollStatus.textContent = '生徒認証コードを確認できません。'; });
+consentAccepted.onchange = () => { acceptConsent.disabled = !consentAccepted.checked; };
+acceptConsent.onclick = () => beginCapture().catch(() => { enrollStatus.textContent = '同意またはカメラを確認できません。'; });
+captureShot.onclick = () => captureEnrollmentShot().catch(() => { captureShot.disabled = false; shotProgress.textContent = '撮影に失敗しました。もう一度お試しください。'; });
+cancelEnroll.onclick = () => { void cancelEnrollment(); };
+photoFile.onchange = () => { photoSubmit.disabled = !(photoFile.files && photoFile.files[0]); };
+photoSubmit.onclick = () => submitEnrollmentPhoto().catch(() => { photoStatus.textContent = '写真を送信できませんでした。'; photoSubmit.disabled = false; });
+
+const reviewPanel = document.querySelector('#review-panel');
+const reviewStatus = document.querySelector('#review-status');
+const reviewList = document.querySelector('#review-list');
+const reviewDetail = document.querySelector('#review-detail');
+const reviewSubject = document.querySelector('#review-subject');
+const reviewPhoto = document.querySelector('#review-photo');
+const reviewApprove = document.querySelector('#review-approve');
+const reviewStudentCode = document.querySelector('#review-student-code');
+const reviewConsent = document.querySelector('#review-consent');
+const reviewConsentText = document.querySelector('#review-consent-text');
+const reviewConsentAccepted = document.querySelector('#review-consent-accepted');
+const reviewBeginCapture = document.querySelector('#review-begin-capture');
+const reviewShots = document.querySelector('#review-shots');
+const reviewCapture = document.querySelector('#review-capture');
+const reviewReason = document.querySelector('#review-reason');
+const reviewReject = document.querySelector('#review-reject');
+let reviewUserId;
+let reviewEnrollId;
+let reviewPhotoUrl;
+let reviewStream;
+let reviewShotsRequired = 6;
+
+function reviewHeaders(extra) {
+  return Object.assign({ 'x-ostiarius-staff': staffSession }, extra || {});
+}
+
+function releaseReviewPhoto() {
+  if (reviewPhotoUrl) URL.revokeObjectURL(reviewPhotoUrl);
+  reviewPhotoUrl = undefined;
+  reviewPhoto.removeAttribute('src');
+}
+
+function stopReviewCapture() {
+  if (reviewStream) reviewStream.getTracks().forEach((track) => track.stop());
+  reviewStream = undefined;
+  reviewCapture.disabled = true;
+}
+
+async function loadReviewCandidates() {
+  if (!staffSession) { reviewStatus.textContent = '先に職員パスキーで認証してください。'; return; }
+  const response = await fetch('/identity/review/candidates', { headers: reviewHeaders() });
+  if (!response.ok) { reviewStatus.textContent = '審査待ちの一覧を取得できません。'; return; }
+  const result = await response.json();
+  reviewList.replaceChildren();
+  for (const candidate of result.candidates) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.textContent = candidate.hint;
+    button.onclick = () => { void openReviewCandidate(candidate); };
+    item.appendChild(button);
+    reviewList.appendChild(item);
+  }
+  reviewStatus.textContent = '審査待ちの候補: ' + result.candidates.length + ' 名'
+    + (result.rosterAvailable ? '' : '（Cernere 名簿を取得できないため、未登録者は表示していません）');
+}
+
+async function openReviewCandidate(candidate) {
+  releaseReviewPhoto();
+  stopReviewCapture();
+  reviewUserId = candidate.userId;
+  reviewEnrollId = undefined;
+  reviewDetail.hidden = false;
+  reviewConsent.hidden = true;
+  reviewShots.textContent = '';
+  reviewReason.value = '';
+  reviewStudentCode.value = '';
+  reviewReject.disabled = true;
+  reviewSubject.textContent = candidate.hint;
+  if (!candidate.hasPhoto) { reviewStatus.textContent = '未登録（写真の申請はありません）。'; return; }
+  const response = await fetch('/identity/face-photo/' + encodeURIComponent(candidate.userId), { headers: reviewHeaders() });
+  if (response.status === 404) { reviewStatus.textContent = '未登録（写真の申請はありません）。'; return; }
+  if (!response.ok) { reviewStatus.textContent = '写真を取得できません。'; return; }
+  reviewPhotoUrl = URL.createObjectURL(await response.blob());
+  reviewPhoto.src = reviewPhotoUrl;
+  reviewStatus.textContent = '審査待ち。目の前の本人と写真を照合してください。';
+}
+
+function selectedReviewMode() {
+  const checked = document.querySelector('input[name="review-mode"]:checked');
+  return checked ? checked.value : 'reenroll';
+}
+
+async function approveReview() {
+  if (!reviewUserId || !staffSession) return;
+  if (selectedReviewMode() === 'reenroll' && !reviewEnrollId) {
+    const studentAuthCode = reviewStudentCode.value.trim();
+    if (!studentAuthCode) { reviewStatus.textContent = '生徒認証コードを入力してください。'; return; }
+    const started = await fetch('/identity/review/reenroll/start', {
+      method: 'POST', headers: reviewHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ userId: reviewUserId, studentAuthCode }),
+    });
+    if (!started.ok) { reviewStatus.textContent = '撮り直しを開始できません。生徒認証コードを確認してください。'; return; }
+    reviewStudentCode.value = '';
+    const session = await started.json();
+    reviewEnrollId = session.enrollId;
+    reviewShotsRequired = session.shots.required;
+    reviewConsentText.textContent = session.consent.text;
+    reviewConsent.hidden = false;
+    reviewStatus.textContent = '生徒本人に同意内容を確認してもらってください。';
+    return;
+  }
+  await submitReviewApproval();
+}
+
+async function submitReviewApproval() {
+  const payload = { userId: reviewUserId, mode: selectedReviewMode(), enrollId: reviewEnrollId };
+  const response = await fetch('/identity/review/approve', {
+    method: 'POST', headers: reviewHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(payload),
+  });
+  if (!response.ok) { reviewStatus.textContent = '承認できませんでした。もう一度お試しください。'; return; }
+  releaseReviewPhoto();
+  stopReviewCapture();
+  reviewDetail.hidden = true;
+  reviewEnrollId = undefined;
+  reviewStatus.textContent = '承認しました。出席照合に反映されます。';
+  await loadReviewCandidates();
+}
+
+async function beginReviewCapture() {
+  if (!reviewEnrollId || !reviewConsentAccepted.checked) return;
+  const consented = await fetch('/identity/enroll/consent', {
+    method: 'POST', headers: reviewHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ enrollId: reviewEnrollId, accepted: true }),
+  });
+  if (!consented.ok) { reviewStatus.textContent = '同意を記録できません。'; return; }
+  reviewStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+  video.srcObject = reviewStream; video.hidden = false;
+  reviewBeginCapture.disabled = true;
+  reviewCapture.disabled = false;
+  reviewShots.textContent = '正面を向いて、撮影してください（0/' + reviewShotsRequired + '）。';
+}
+
+async function captureReviewShot() {
+  if (!reviewEnrollId || !video.videoWidth) return;
+  reviewCapture.disabled = true;
+  const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 480;
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  const frame = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', .8));
+  if (!frame) { reviewCapture.disabled = false; return; }
+  const form = new FormData(); form.set('enrollId', reviewEnrollId); form.set('frame', frame, 'frame.jpg');
+  const response = await fetch('/identity/enroll/frame', { method: 'POST', headers: reviewHeaders(), body: form });
+  if (!response.ok) { reviewShots.textContent = '撮影に失敗しました。もう一度お試しください。'; reviewCapture.disabled = false; return; }
+  const result = await response.json();
+  if (!result.accepted) { reviewShots.textContent = '品質を確認できません。明るい場所で静止して、もう一度撮影してください。'; reviewCapture.disabled = false; return; }
+  if (result.shotsDone < result.shotsRequired) {
+    reviewShots.textContent = enrollmentPoses[result.shotsDone] + ' のポーズを撮影してください（' + result.shotsDone + '/' + result.shotsRequired + '）。';
+    reviewCapture.disabled = false; return;
+  }
+  reviewShots.textContent = '撮影が完了しました。承認を送信しています。';
+  await submitReviewApproval();
+}
+
+async function rejectReview() {
+  if (!reviewUserId || !reviewReason.value.trim()) return;
+  const response = await fetch('/identity/review/reject', {
+    method: 'POST', headers: reviewHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ userId: reviewUserId, reason: reviewReason.value.trim() }),
+  });
+  if (!response.ok) { reviewStatus.textContent = '却下できませんでした。'; return; }
+  releaseReviewPhoto();
+  stopReviewCapture();
+  reviewDetail.hidden = true;
+  reviewStatus.textContent = '却下しました。写真と申請は削除されました。';
+  await loadReviewCandidates();
+}
+
+document.querySelector('#review').onclick = () => {
+  reviewPanel.hidden = false; enrollPanel.hidden = false; qr.replaceChildren(); stopPolling();
+  reviewStatus.textContent = staffSession ? '審査待ちの一覧を取得してください。' : '先に職員パスキーで認証してください。';
+};
+document.querySelector('#review-load').onclick = () => { void loadReviewCandidates(); };
+reviewApprove.onclick = () => { void approveReview(); };
+reviewConsentAccepted.onchange = () => { reviewBeginCapture.disabled = !reviewConsentAccepted.checked; };
+reviewBeginCapture.onclick = () => { void beginReviewCapture(); };
+reviewCapture.onclick = () => { void captureReviewShot(); };
+// 理由が空のあいだは却下ボタンを押せない (理由必須)。
+reviewReason.oninput = () => { reviewReject.disabled = !reviewReason.value.trim(); };
+reviewReject.onclick = () => { void rejectReview(); };
+
+
+const mfaPanel = document.querySelector('#mfa-panel');
+const mfaStatus = document.querySelector('#mfa-status');
+const mfaExpires = document.querySelector('#mfa-expires');
+const mfaFace = document.querySelector('#mfa-face');
+const mfaPasskey = document.querySelector('#mfa-passkey');
+let mfaSessionId;
+let mfaStream;
+const MFA_ERROR_TEXT = {
+  invalid_format: '確認結果の形式が受け付けられませんでした。',
+  unknown_kiosk: 'この端末はログインサーバーに登録されていません。職員に連絡してください。',
+  revoked_kiosk: 'この端末の登録は失効しています。職員に連絡してください。',
+  invalid_signature: '確認結果の署名を検証できませんでした。職員に連絡してください。',
+  purpose_mismatch: '確認結果の用途が一致しませんでした。',
+  nonce_unknown: '確認の依頼が見つかりません。ログイン画面からやり直してください。',
+  nonce_used: 'この確認の依頼は使用済みです。ログイン画面からやり直してください。',
+  subject_mismatch: 'ログインしている本人と、ここで確認した人が一致しません。',
+  stale: '確認に時間がかかりすぎました。もう一度お試しください。',
+  assurance_insufficient: 'この方法ではこのサービスの確認に足りません。顔で確認してください。',
+  place_not_allowed: 'このサービスはこの施設での確認を受け付けていません。',
+  mfa_revision_changed: '多要素認証の設定が変わりました。ログイン画面からやり直してください。',
+  service_token_unavailable: 'ログインサーバーへ送信できません。職員に連絡してください。',
+  cernere_unreachable: 'ログインサーバーに接続できません。しばらくしてからお試しください。',
+  submit_unauthorized: 'この端末には送信の権限がありません。職員に連絡してください。',
+  purpose_not_allowed: '確認結果の用途がこの送信先と一致しないため送信しませんでした。',
+  submit_failed: '確認結果を送信できませんでした。',
+};
+
+function stopMfaCamera() {
+  if (mfaStream) mfaStream.getTracks().forEach((track) => track.stop());
+  mfaStream = undefined;
+}
+
+function showMfaResult(mfa) {
+  if (!mfa) return;
+  stopMfaCamera();
+  mfaFace.disabled = true; mfaPasskey.disabled = true;
+  if (mfa.state === 'submitted') mfaStatus.textContent = '確認しました。ログイン中の端末で続けてください。';
+  else if (mfa.state === 'expired') mfaStatus.textContent = '確認の期限が切れました。ログイン画面からやり直してください。';
+  else if (mfa.state === 'rejected') mfaStatus.textContent = MFA_ERROR_TEXT[mfa.error] || '確認を受け付けられませんでした。';
+}
+
+async function pollMfa() {
+  try {
+    const response = await fetch('/kiosk/mfa/current');
+    const current = response.ok ? (await response.json()).session : null;
+    if (current && current.sessionId !== mfaSessionId) {
+      mfaSessionId = current.sessionId;
+      mfaFace.disabled = false; mfaPasskey.disabled = false;
+      mfaStatus.textContent = '';
+      mfaExpires.textContent = new Date(current.expiresAt).toLocaleTimeString() + ' まで有効です。';
+      mfaPanel.hidden = false;
+    } else if (!current && mfaSessionId && !mfaStream && mfaFace.disabled === false) {
+      mfaPanel.hidden = true; mfaSessionId = undefined;
+    }
+  } catch { /* 次回のポーリングで再試行する */ }
+  setTimeout(pollMfa, 2000);
+}
+
+async function confirmMfaByFace() {
+  if (!mfaSessionId) return;
+  const target = mfaSessionId;
+  mfaFace.disabled = true; mfaPasskey.disabled = true;
+  const created = await fetch('/kiosk/identity/session', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ostiarius-nonce': await requestNonce() }, body: JSON.stringify({ purpose: 'verify' }) });
+  if (!created.ok) throw new Error('session_create_failed');
+  const identitySessionId = (await created.json()).sessionId;
+  mfaStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+  video.srcObject = mfaStream; video.hidden = false;
+  const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 480;
+  mfaStatus.textContent = 'カメラに顔を向けてください。';
+  const sendFrame = async () => {
+    if (!mfaStream || target !== mfaSessionId) return;
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    const frame = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', .8));
+    if (!frame) return;
+    const form = new FormData(); form.set('identitySessionId', identitySessionId); form.set('frame', frame, 'frame.jpg');
+    const response = await fetch('/kiosk/mfa/' + encodeURIComponent(target) + '/face/frame', { method: 'POST', body: form });
+    const result = await response.json();
+    if (result.mfa) { showMfaResult(result.mfa); return; }
+    if (!response.ok || result.state === 'fallback') { stopMfaCamera(); mfaStatus.textContent = '顔で確認できませんでした。パスキーをお試しください。'; mfaPasskey.disabled = false; mfaFace.disabled = false; return; }
+    if (result.challenge) mfaStatus.textContent = { blink: '一度まばたきをしてください。', turn_left: '左を向いて戻してください。', turn_right: '右を向いて戻してください。', nod: 'うなずいてください。' }[result.challenge.kind];
+    else if (result.hint) mfaStatus.textContent = 'もう一度、明るい場所で正面を向いてください。';
+    setTimeout(sendFrame, 200);
+  };
+  await sendFrame();
+}
+
+async function confirmMfaByPasskey() {
+  if (!mfaSessionId) return;
+  const target = mfaSessionId;
+  mfaFace.disabled = true; mfaPasskey.disabled = true;
+  mfaStatus.textContent = 'パスキーを確認しています。';
+  const begin = await fetch('/kiosk/mfa/' + encodeURIComponent(target) + '/passkey/begin', { method: 'POST' });
+  if (!begin.ok) { const failed = await begin.json().catch(() => ({})); if (failed.mfa) { showMfaResult(failed.mfa); return; } throw new Error('passkey_begin_failed'); }
+  const credential = await navigator.credentials.get({ publicKey: publicKeyOptions(await begin.json()) });
+  if (!credential) throw new Error('passkey_credential_missing');
+  const finish = await fetch('/kiosk/mfa/' + encodeURIComponent(target) + '/passkey/finish', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ response: assertionPayload(credential) }),
+  });
+  const result = await finish.json().catch(() => ({}));
+  if (result.mfa) { showMfaResult(result.mfa); return; }
+  throw new Error('passkey_finish_failed');
+}
+
+mfaFace.onclick = () => confirmMfaByFace().catch(() => { stopMfaCamera(); mfaStatus.textContent = 'カメラを利用できません。パスキーをお試しください。'; mfaFace.disabled = false; mfaPasskey.disabled = false; });
+mfaPasskey.onclick = () => confirmMfaByPasskey().catch(() => { mfaStatus.textContent = 'パスキーで確認できませんでした。'; mfaFace.disabled = false; mfaPasskey.disabled = false; });
+void pollMfa();
+
+
+const proximityStart = document.querySelector('#proximity-start');
+const proximityCancel = document.querySelector('#proximity-cancel');
+const proximityStatus = document.querySelector('#proximity-status');
+let proximityController;
+proximityCancel.onclick = () => proximityController?.abort();
+window.addEventListener('pagehide', () => proximityController?.abort());
+proximityStart.onclick = async () => {
+  if (proximityController) return;
+  const controller = new AbortController(); proximityController = controller;
+  proximityStart.disabled = true; proximityCancel.hidden = false;
+  let sending = false;
+  const timeout = setTimeout(() => controller.abort(), 55000);
+  try {
+    if (!window.isSecureContext || !navigator.credentials) throw Error('unsupported');
+    const capabilityResponse = await fetch('/kiosk/proximity/capabilities', {signal:controller.signal});
+    if (!capabilityResponse.ok || !(await capabilityResponse.json()).passkey) throw Error('configuration');
+    const created = await createSession();
+    if (controller.signal.aborted) throw Error('cancelled');
+    const path = '/kiosk/proximity/' + encodeURIComponent(created.sessionId);
+    const begin = await fetch(path + '/begin', {method:'POST',headers:{'content-type':'application/json'},body:'{}',signal:controller.signal});
+    if (!begin.ok) throw Error('unregistered');
+    const options = await begin.json();
+    proximityStatus.textContent = '表示された案内でスマホを選び、スマホ側で承認してください。';
+    const assertion = await navigator.credentials.get({publicKey:publicKeyOptions(options),signal:controller.signal});
+    if (!assertion || controller.signal.aborted) throw Error('cancelled');
+    sending = true;
+    proximityCancel.hidden = true;
+    clearTimeout(timeout);
+    const finish = await fetch(path + '/finish', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({response:assertionPayload(assertion)}),signal:AbortSignal.timeout(15000)});
+    const result = await finish.json();
+    if (!finish.ok || result.ok !== true) throw Error('confirmation');
+    proximityStatus.textContent = '施設ログインを確認しました。';
+  } catch (error) {
+    proximityStatus.textContent = sending ? '結果を確認できませんでした。二重操作せず職員に確認してください。' :
+      error.message === 'configuration' ? 'このKioskでは接続設定が未対応です。職員に確認してください。' :
+      error.message === 'unregistered' ? '登録済みのパスキーを確認できません。職員に確認してください。' :
+      '確認を完了できませんでした。Bluetoothとパスキーを確認し、もう一度お試しください。';
+  } finally {
+    clearTimeout(timeout); proximityController = undefined;
+    proximityStart.disabled = false; proximityCancel.hidden = true;
+  }
+};
+</script>
