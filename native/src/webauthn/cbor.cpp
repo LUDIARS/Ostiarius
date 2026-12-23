@@ -11,6 +11,10 @@
 namespace ostiarius::webauthn::cbor {
 namespace {
 
+/** NaN の中の余りの bit は意味を持たない (JavaScript では読めず、書き戻すと何になるかも決まっていない)。 */
+double without_nan_payload(double value) { return std::isnan(value) ? std::numeric_limits<double>::quiet_NaN() : value; }
+
+
 // COSE_Key は 5 項目・深さ 1、拡張出力も数項目・深さ 2〜3 なので、これで足りる。
 constexpr lorica::budget_limits kLimits{64 * 1024, 4096, lapilli::unlimited, 16};
 
@@ -185,8 +189,8 @@ private:
             throw CborError("Float16 data is unsupported");
         }
         case 26:
-            return {number(static_cast<double>(std::bit_cast<float>(static_cast<std::uint32_t>(big_endian(index + 1, 4))))), 5};
-        case 27: return {number(std::bit_cast<double>(big_endian(index + 1, 8))), 9};
+            return {number(without_nan_payload(std::bit_cast<float>(static_cast<std::uint32_t>(big_endian(index + 1, 4))))), 5};
+        case 27: return {number(without_nan_payload(std::bit_cast<double>(big_endian(index + 1, 8)))), 9};
         default: throw CborError("Unsupported or not well formed");
         }
     }
