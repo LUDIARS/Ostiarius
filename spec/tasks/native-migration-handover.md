@@ -14,8 +14,8 @@
 | 4a 守り・経路表・出席・kiosk 画面・簡易チェックイン・QR | 済 | main (`6b58e89`、PR #12) |
 | 4b 顔照合・職員・登録・審査・写真 | 済 | main (`049fbf3`、PR #13) |
 | 4c 現地確認 MFA・会場登録・Cocoiru・自動出席 | 済 | 同上 |
-| 5 外部連携の残り (学生プロフィールの WS・自己登録・バックアップ) | 済 | `claude/native-stage5-external` の PR |
-| 6 LAN DNS・ACME CLI + 契約 C-8 | 済 | `claude/native-stage6-lan-tls` の PR |
+| 5 外部連携の残り (学生プロフィールの WS・自己登録・バックアップ) | 済 | main (`70b84df`、PR #14) |
+| 6 LAN DNS・ACME CLI + 契約 C-8 | 済 | PR #15 |
 | 7〜8 | 未着手 | 計画 §6 |
 
 - 旧ブランチ `claude/wonderful-lovelace-yebkhm` はマージ済み。触らない。
@@ -104,6 +104,7 @@ npm ci && npm run typecheck && npx vitest run            # Node 版 (304 件)
 - **linux CI の apt**: ランナーの packages.microsoft.com が 403 を返すことがある。workflow でそのソースを外してから `apt-get update` している。
 - **Augur CLI が書くログ** `native/logs/` は .gitignore 済み。コミットしない。
 - `Store` は WAL を使うので `:memory:` では開けない。テストは一時ディレクトリに作る (webauthn_test 参照)。
+- **OpenSSL の版**: Linux の CI は 3.0、Windows は choco の 4.x。4.x では `X509_REQ_get_subject_name` などが const を返すので、中を書き換えずに作って渡す。
 - 時刻は `Store` に関数で渡す (`Clock`)。テストでは固定し、Node 側は `Date.now` を差し替える。
 - TS 側の契約にも誤りがありうる (段1で C-16 が追加の待受 port を見ていなかったのを直した)。C++ と食い違ったらまず Node 版の挙動を確かめる。
 

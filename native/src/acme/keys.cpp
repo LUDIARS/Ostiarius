@@ -38,6 +38,7 @@ using Request = std::unique_ptr<X509_REQ, Deleter<X509_REQ_free>>;
 using Certificate = std::unique_ptr<X509, Deleter<X509_free>>;
 using Extension = std::unique_ptr<X509_EXTENSION, Deleter<X509_EXTENSION_free>>;
 using Signature = std::unique_ptr<ECDSA_SIG, Deleter<ECDSA_SIG_free>>;
+using Name = std::unique_ptr<X509_NAME, Deleter<X509_NAME_free>>;
 using Time = std::unique_ptr<ASN1_TIME, Deleter<ASN1_TIME_free>>;
 
 struct Curve {
@@ -190,11 +191,11 @@ std::string PrivateKey::sign(std::string_view data) const {
 
 std::string PrivateKey::certificate_request(const std::string& hostname) const {
     const Request request(check(X509_REQ_new(), "X509_REQ_new に失敗"));
-    X509_NAME* subject = X509_REQ_get_subject_name(request.get());
+    const Name subject(check(X509_NAME_new(), "X509_NAME_new に失敗"));
     const auto* name = reinterpret_cast<const unsigned char*>(hostname.data());
     if (X509_REQ_set_version(request.get(), X509_REQ_VERSION_1) != 1 ||
-        X509_NAME_add_entry_by_NID(subject, NID_commonName, MBSTRING_UTF8, name, static_cast<int>(hostname.size()), -1, 0) != 1 ||
-        X509_REQ_set_pubkey(request.get(), impl_->key.get()) != 1) {
+        X509_NAME_add_entry_by_NID(subject.get(), NID_commonName, MBSTRING_UTF8, name, static_cast<int>(hostname.size()), -1, 0) != 1 ||
+        X509_REQ_set_subject_name(request.get(), subject.get()) != 1 || X509_REQ_set_pubkey(request.get(), impl_->key.get()) != 1) {
         throw KeyError("CSR を作れません");
     }
     add_extensions(request.get(), hostname);
