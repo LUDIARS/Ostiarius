@@ -42,6 +42,7 @@ constexpr std::chrono::seconds kAttendanceRetryInterval{30};
 constexpr std::chrono::seconds kConsentRetryInterval{60};
 constexpr std::chrono::seconds kEnrollmentSweepInterval{60};
 constexpr std::chrono::hours kBackupInterval{24};
+constexpr std::int64_t kBackupGenerations = 7;
 constexpr std::chrono::milliseconds kRegistrationRetryDelay{5'000};
 constexpr const char* kFaceModelId = "insightface/glintr100@1";
 constexpr int kDrainTimeoutMs = 10'000;
@@ -305,7 +306,7 @@ void Service::start_backup() {
     const auto backup = [this] {
         try {
             auto snapshot = store::Store::open(config_.dbPath);
-            face::run_face_backup(snapshot, {config_.backupDir, config_.dataDir}, snapshot.now());
+            face::run_face_backup(snapshot, {config_.backupDir, config_.dataDir, kBackupGenerations, log_}, snapshot.now());
         } catch (const std::exception& error) {
             // 媒体が外れているときなど。次の日にまた試す。
             log_(std::string("[ostiarius] バックアップに失敗: ") + error.what());
