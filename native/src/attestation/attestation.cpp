@@ -34,24 +34,41 @@ std::shared_ptr<GatewayKey::Impl> read_pem(std::string_view pem, bool is_private
     return impl;
 }
 
+template <class Write>
+std::string write_pem(Write write) {
+    BIO* bio = BIO_new(BIO_s_mem());
+    if (!bio) throw KeyError("BIO_new に失敗");
+    std::string out;
+    if (write(bio) == 1) {
+        char* data = nullptr;
+        const long size = BIO_get_mem_data(bio, &data);
+        if (size > 0) out.assign(data, static_cast<std::size_t>(size));
+    }
+    BIO_free(bio);
+    if (out.empty()) throw KeyError("鍵の PEM を書けない");
+    return out;
+}
+
 } // namespace
 
 GatewayKey GatewayKey::from_private_pem(std::string_view pem) { return GatewayKey(read_pem(pem, true), true); }
 
 GatewayKey GatewayKey::from_public_pem(std::string_view pem) { return GatewayKey(read_pem(pem, false), false); }
 
+GatewayKey GatewayKey::generate() {
+    auto impl = std::make_shared<Impl>();
+    impl->pkey = EVP_PKEY_Q_keygen(nullptr, nullptr, "ED25519");
+    if (!impl->pkey) throw KeyError("Ed25519 鍵を作れない");
+    return GatewayKey(std::move(impl), true);
+}
+
 std::string GatewayKey::public_key_pem() const {
-    BIO* bio = BIO_new(BIO_s_mem());
-    if (!bio) throw KeyError("BIO_new に失敗");
-    std::string out;
-    if (PEM_write_bio_PUBKEY(bio, impl_->pkey) == 1) {
-        char* data = nullptr;
-        const long size = BIO_get_mem_data(bio, &data);
-        if (size > 0) out.assign(data, static_cast<std::size_t>(size));
-    }
-    BIO_free(bio);
-    if (out.empty()) throw KeyError("公開鍵 PEM を書けない");
-    return out;
+    return write_pem([&](BIO* bio) { return PEM_write_bio_PUBKEY(bio, impl_->pkey); });
+}
+
+std::string GatewayKey::private_key_pem() const {
+    if (!has_private_) throw KeyError("秘密鍵が無い");
+    return write_pem([&](BIO* bio) { return PEM_write_bio_PKCS8PrivateKey(bio, impl_->pkey, nullptr, nullptr, 0, nullptr, nullptr); });
 }
 
 std::string GatewayKey::sign(std::string_view data) const {

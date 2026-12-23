@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>会場チェックイン</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem; background: #f5f5f7; color: #1a1a1a; }
+  h1 { font-size: 1.25rem; }
+  .card { background: #fff; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .qr { display: block; margin: 0.75rem auto; }
+  form { display: flex; flex-direction: column; gap: 0.75rem; }
+  label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; }
+  input { padding: 0.5rem; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; }
+  button { padding: 0.6rem; border: none; border-radius: 8px; background: #2563eb; color: #fff; font-size: 1rem; }
+  button:disabled { opacity: 0.6; }
+  .note { font-size: 0.85rem; color: #555; }
+  #result.error, .error { color: #b91c1c; }
+  #result.success, .success { color: #15803d; }
+  .profile { font-weight: 600; }
+</style>
+</head>
+<body>
+  <h1>会場チェックイン</h1>
+  {{wifi_section}}
+  {{form_section}}
+  {{script_section}}
+</body>
+</html>

@@ -5,9 +5,9 @@ name: native
 on:
   push:
     branches: [main]
-    paths: ['native/**', 'server/attestation*.ts', 'server/location-statement.ts', 'server/facility-*.ts', 'server/venue-registration/attestation.ts', 'server/http-security/**', 'server/loopback.ts', 'server/challenge-store.ts', 'server/passkey-checkin.ts', 'server/attendance-delivery.ts', 'server/routes/checkin.ts', 'package-lock.json', 'server/config.ts', 'server/tls-config.ts', 'server/lan-https-port.ts', 'server/db.ts', 'server/face/**', 'contracts/**', 'scripts/native/**', 'lib/lapilli', '.github/workflows/native.yml']
+    paths: ['native/**', 'server/**', 'contracts/**', 'scripts/native/**', 'test/webauthn-soft-authenticator.ts', 'package-lock.json', 'lib/lapilli', '.gitattributes', '.github/workflows/native.yml']
   pull_request:
-    paths: ['native/**', 'server/attestation*.ts', 'server/location-statement.ts', 'server/facility-*.ts', 'server/venue-registration/attestation.ts', 'server/http-security/**', 'server/loopback.ts', 'server/challenge-store.ts', 'server/passkey-checkin.ts', 'server/attendance-delivery.ts', 'server/routes/checkin.ts', 'package-lock.json', 'server/config.ts', 'server/tls-config.ts', 'server/lan-https-port.ts', 'server/db.ts', 'server/face/**', 'contracts/**', 'scripts/native/**', 'lib/lapilli', '.github/workflows/native.yml']
+    paths: ['native/**', 'server/**', 'contracts/**', 'scripts/native/**', 'test/webauthn-soft-authenticator.ts', 'package-lock.json', 'lib/lapilli', '.gitattributes', '.github/workflows/native.yml']
 
 permissions:
   contents: read
@@ -34,6 +34,14 @@ jobs:
         run: cmake --build build-native --config Release --parallel 3
       - name: Test
         run: ctest --test-dir build-native -C Release --output-on-failure
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24.14.1"
+          cache: npm
+      - run: npm ci
+      # Node 版と C++ 版を並べて起動し、同じ要求への応答を比べる (施設 LAN の端末役が要る手順は Linux だけ)。
+      - name: Same answers as the Node server
+        run: npx tsx scripts/native/parity/main.ts build-native/Release/ostiarius-native.exe
 
   linux:
     runs-on: ubuntu-24.04
@@ -77,3 +85,17 @@ jobs:
         run: |
           npx tsx scripts/native/webauthn-fixtures.ts random "$GITHUB_RUN_NUMBER" 20000 > "$RUNNER_TEMP/webauthn-random.json"
           OSTIARIUS_WEBAUTHN_FIXTURE="$RUNNER_TEMP/webauthn-random.json" build-native/ostiarius_native_test_webauthn
+      # 段4: 画面は Node 版の描画そのもの、QR は qrcode (npm) と同じ模様。
+      - name: Stage 4 pages and QR codes match the Node output
+        run: |
+          npx tsx scripts/native/export-web.ts check
+          npx tsx scripts/native/qr-fixtures.ts check
+          npx tsx scripts/native/qr-fixtures.ts random "$GITHUB_RUN_NUMBER" 4000 > "$RUNNER_TEMP/qr-random.json"
+          OSTIARIUS_QR_FIXTURE="$RUNNER_TEMP/qr-random.json" OSTIARIUS_QR_PNG_OUT="$RUNNER_TEMP/qr.png" build-native/ostiarius_native_test_qr
+          npx tsx scripts/native/qr-fixtures.ts pixels "$RUNNER_TEMP/qr.png" "WIFI:S:Venue;T:WPA;P:pass;;"
+      # Node 版と C++ 版を並べて起動し、同じ要求への応答・外部への要求・DB の行を比べる。
+      # 10.77.0.x は施設 LAN の端末役 (loopback に足した private アドレス)。
+      - name: Same answers as the Node server
+        run: |
+          for i in $(seq 1 12); do sudo ip addr add "10.77.0.$i/32" dev lo; done
+          OSTIARIUS_PARITY_LAN_ADDRESSES="$(seq -s, -f '10.77.0.%g' 1 12)" npx tsx scripts/native/parity/main.ts build-native/ostiarius-native

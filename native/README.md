@@ -10,16 +10,20 @@ Ostiarius の Node 版 (`server/`) を C++ へ移すためのツリー。調査�
 | `ostiarius_native_core` (`attestation/` `config/`) | 段1 | 位置の宣言・会場登録 attestation・purpose guard、設定の読み込み (`config`・TLS・LAN HTTPS port・施設 ID・会場位置) |
 | `ostiarius_native_core` (`http_security/`) | 段1 | Host / Origin 許可リスト・レート制限・要求 nonce・防御ヘッダ・転送路の分類・LAN 経路表 (middleware への組み込みは段4) |
 | `ostiarius_native_core` (`store/` `face/`) | 段2 | SQLite の永続層 (7 表)、顔鍵ファイルと AES-256-GCM の封緘、顔データの正本 (テンプレート・写真・同意の写し)、roster と照合、失効・同意の適用、施設内バックアップ |
-| `ostiarius_native_core` (`webauthn/` `checkin/`) | 段3 | passkey assertion の検証 (CBOR・COSE_Key・authenticatorData・clientDataJSON・署名)、begin / finish の本体 (経路は段4) |
-| `src/contracts/` | 段1・2 | Augur 契約の述語ヘッダ (20 件) と契約ランタイム (Augur のテンプレートの写し)。ctest `contracts` が違反ゼロを確かめる |
-| `ostiarius-native` | 段0 | `version` (OpenSSL・SQLite・Ed25519 の動作確認を JSON で出す) |
+| `ostiarius_native_core` (`webauthn/` `checkin/`) | 段3 | passkey assertion の検証 (CBOR・COSE_Key・authenticatorData・clientDataJSON・署名)、begin / finish の本体 |
+| `ostiarius_native_core` (`server/` `routes/` `kiosk/` `net/` `qr/`) | 段4 (前半) | 要求の守り (`server/app`)・経路表・Portus との接続・起動と停止 (`server/service`)、出席・kiosk 画面・スマホ近接・簡易チェックイン・health・位置の経路、LAN URL の検出、QR (SVG・PNG) |
+| `web/` | 段4 | Node 版の描画から書き出した画面。CMake が実行ファイルへ埋め込む |
+| `src/contracts/` | 段1・2・4 | Augur 契約の述語ヘッダ (21 件) と契約ランタイム (Augur のテンプレートの写し)。ctest `contracts` が違反ゼロを確かめる |
+| `ostiarius-native` | 段0・4 | `serve` (Node 版と同じ環境変数で待ち受ける。**移植の途中で、まだ会場では使わない**)、`version` (OpenSSL・SQLite・Ed25519 の動作確認を JSON で出す) |
 
 ## 依存
 
 - C++20、CMake 3.24 以上、GCC / Clang / MSVC (VS2022)
 - OpenSSL 3 以上の開発版
 - Lapilli native: `lib/lapilli` サブモジュール (`f4aa7d5`、Discutere・Excubitor と同じ) を `add_subdirectory`。
-  Lorica・nlohmann_json 3.11.3・Boost 1.87.0 (ヘッダ) は Lapilli 経由で固定取得
+  Lorica・nlohmann_json 3.11.3 は Lapilli 経由で固定取得
+- Portus (`cpp/`、`4db217d`): HTTP / HTTPS の待受と HTTP クライアント。Lorica は Lapilli が取り込んだものを使わせる
+  (`cmake/OstiariusNativeDependencies.cmake` の redirect)。ライブラリ本体は C++23
 - SQLite 3.53.4: better-sqlite3 13.0.3 の npm tarball (Node 版と同じ amalgamation) を SHA-256 固定で取得
 
 ## ビルドとテスト
@@ -30,9 +34,6 @@ cmake -S native -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-native --parallel 3
 ctest --test-dir build-native --output-on-failure
 ```
-
-Linux で Boost の zip 展開が `Pathname cannot be converted from UTF-8` で止まるときは
-`LANG=C.UTF-8 LC_ALL=C.UTF-8` を付けて configure する。
 
 fuzz の入口は `fuzz/`。`webauthn_fuzz_smoke` (ctest) が決まった乱数で短く回す。長く回すときは Clang で:
 
@@ -60,4 +61,12 @@ npx tsx scripts/native/webauthn-fixtures.ts check
 # 乱数の入力で大量に比べる
 npx tsx scripts/native/webauthn-fixtures.ts random 1 40000 > /tmp/webauthn-random.json
 OSTIARIUS_WEBAUTHN_FIXTURE=/tmp/webauthn-random.json build-native/ostiarius_native_test_webauthn
+
+# 段4。画面と QR
+npx tsx scripts/native/export-web.ts write      # Node 版の画面を native/web/ へ書き出す (check で確かめる)
+npx tsx scripts/native/qr-fixtures.ts fixture
+
+# 段4。Node 版と C++ 版を並べて起動し、同じ要求への応答・外部サービスへの要求・DB の行を比べる
+for i in $(seq 1 12); do sudo ip addr add "10.77.0.$i/32" dev lo; done    # 施設 LAN の端末役 (無ければその手順は飛ばす)
+OSTIARIUS_PARITY_LAN_ADDRESSES=$(seq -s, -f 10.77.0.%g 1 12) npx tsx scripts/native/parity/main.ts build-native/ostiarius-native
 ```

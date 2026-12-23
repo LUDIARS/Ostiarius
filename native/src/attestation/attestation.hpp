@@ -26,11 +26,15 @@ class GatewayKey {
 public:
     /** PKCS#8 PEM の Ed25519 秘密鍵。Ed25519 でなければ KeyError (Node 版の assertEd25519)。 */
     static GatewayKey from_private_pem(std::string_view pem);
+    /** 新しい鍵を作る。 */
+    static GatewayKey generate();
     /** SPKI PEM の Ed25519 公開鍵 (検証だけ)。 */
     static GatewayKey from_public_pem(std::string_view pem);
 
     /** SPKI PEM。Aedilis の gateway_registry に登録する値。 */
     std::string public_key_pem() const;
+    /** PKCS#8 PEM (暗号化なし)。鍵ファイルへ書くためだけに使う。 */
+    std::string private_key_pem() const;
     bool has_private() const noexcept { return has_private_; }
 
     std::string sign(std::string_view data) const;

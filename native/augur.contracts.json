@@ -110,6 +110,13 @@
       "criterion": "C-20 build_security_headers(scriptNonce): CSP (default-src self、inline script は nonce のみ)・X-Frame-Options DENY・nosniff・Referrer-Policy no-referrer を返す"
     },
     {
+      "id": "C-21",
+      "file": "src/kiosk/authorization.cpp",
+      "symbol": "kiosk_token_exchange_decision",
+      "module": "src/contracts/kiosk_token_exchange_decision.hpp",
+      "criterion": "C-21 kiosk_token_exchange_decision(transport): 共有 token と cookie の交換は loopback か TLS のときだけ許し、平文の LAN は secure_transport_required で断る"
+    },
+    {
       "id": "C-22",
       "file": "src/attestation/location_statement.cpp",
       "symbol": "sign_location_statement",

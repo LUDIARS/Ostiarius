@@ -1,0 +1,213 @@
+#include "server/service.hpp"
+
+#include <algorithm>
+#include <stdexcept>
+
+#include "attestation/location_statement.hpp"
+#include "checkin/attendance_sender.hpp"
+#include "checkin/login_checkin.hpp"
+#include "face/sidecar_client.hpp"
+#include "http_security/host_allowlist.hpp"
+#include "http_security/security_headers.hpp"
+#include "lapilli/text.hpp"
+#include "net/lan_route.hpp"
+#include "routes/mobile_checkin_routes.hpp"
+#include "routes/passkey_routes.hpp"
+#include "server/portus_server.hpp"
+
+namespace ostiarius::server {
+
+using lapilli::Json;
+
+namespace {
+
+constexpr std::int64_t kProximityChallengeTtlMs = 60'000;
+constexpr std::chrono::hours kEventRotationInterval{24};
+constexpr int kDrainTimeoutMs = 10'000;
+constexpr const char* kDefaultVersion = "0.1.0";
+
+/** `config.port` は Node 版と同じく Number() の結果。待ち受けられる番号でなければ起動しない。 */
+std::int64_t listen_port(double port) {
+    if (!(port >= 0 && port <= 65535) || port != static_cast<double>(static_cast<std::int64_t>(port))) {
+        throw std::runtime_error("OSTIARIUS_PORT は 0〜65535 の整数を指定してください");
+    }
+    return static_cast<std::int64_t>(port);
+}
+
+std::int64_t to_ttl_ms(double value) { return value > 0 ? static_cast<std::int64_t>(value) : 0; }
+
+/** 設定してあれば LAN DNS の更新を先に済ませるのが Node 版の起動手順。C++ 版はまだ持たないので、黙って古い経路を案内しない。 */
+void require_lan_dns_off(const config::Env& env) {
+    if (env("OSTIARIUS_LAN_DNS_MODE").value_or("off") != "off") {
+        throw std::runtime_error("OSTIARIUS_LAN_DNS_MODE は C++ 版では未対応です (移行の段6)");
+    }
+}
+
+checkin::PasskeyCheckinDeps passkey_deps(const config::OstiariusConfig& config, store::Store& db, http_security::ChallengeStore& challenges,
+                                         const attestation::GatewayKey& key, checkin::AttendanceSender send) {
+    return {db, challenges, config.lanId, config.facilityId, config.rpId, config.pwaOrigin, key, std::move(send)};
+}
+
+bool has_method(const std::vector<std::string>& methods, std::string_view name) {
+    return std::find(methods.begin(), methods.end(), name) != methods.end();
+}
+
+} // namespace
+
+Service::Service(config::OstiariusConfig config, const config::Env& env, LogLine log)
+    : config_(std::move(config)),
+      version_(env("npm_package_version").value_or(kDefaultVersion)),
+      log_(std::move(log)),
+      lan_https_port_(config::resolve_lan_https_port(env("OSTIARIUS_LAN_HTTPS_PORT"), config_.port, config_.tls.enabled)),
+      fetch_(make_fetch(turn_, cancel_)),
+      db_(store::Store::open(config_.dbPath)),
+      key_(attestation::load_or_create_key_pair(config_.privateKeyPem, config_.keyPath)),
+      challenges_(to_ttl_ms(config_.challengeTtlMs)),
+      proximity_challenges_(kProximityChallengeTtlMs),
+      kiosk_authorization_(config_.kioskToken),
+      checkin_passkey_(passkey_deps(config_, db_, challenges_, key_.key,
+                                    checkin::make_attendance_sender(config_.aedilisBaseUrl, config_.aedilisGatewayToken, fetch_))),
+      identity_passkey_(passkey_deps(config_, db_, challenges_, key_.key,
+                                     checkin::make_attendance_sender(config_.aedilisBaseUrl, config_.aedilisGatewayToken, fetch_)),
+                        [this](const std::string& session_id) { identity_sessions_.issue(session_id); }),
+      proximity_passkey_(passkey_deps(config_, db_, proximity_challenges_, key_.key,
+                                      checkin::make_attendance_sender(config_.aedilisBaseUrl, config_.aedilisGatewayToken, fetch_)),
+                         [this](const std::string& session_id) { identity_sessions_.issue(session_id); }) {
+    require_lan_dns_off(env);
+    if (key_.source == attestation::KeySource::generated) {
+        log_("[ostiarius] 新規 Ed25519 鍵を生成して保存: " + config_.keyPath.string());
+    }
+    const std::string lan_hostname = config_.tls.enabled ? config_.tls.hostname : config_.lanHostname;
+    http_security::HostAllowlistOptions hosts;
+    hosts.port = listen_port(config_.port);
+    if (lan_https_port_) hosts.additional_ports.push_back(*lan_https_port_);
+    hosts.lan_hostname = lan_hostname;
+
+    AppOptions options;
+    options.cors_origins = {config_.pwaOrigin};
+    options.allowed_hosts = [resolver = std::make_shared<http_security::AllowedHostsResolver>(std::move(hosts))] { return (*resolver)(); };
+    options.on_error = [this](std::string_view method, std::string_view path, std::string_view what) {
+        log_("[ostiarius] " + std::string(method) + " " + std::string(path) + " で例外: " + std::string(what));
+    };
+    app_ = std::make_unique<App>(turn_, std::move(options));
+    add_status_routes();
+    add_routes();
+
+    db_.rotate_face_events(config_.eventRetentionDays);
+    jobs_.push_back(std::make_unique<PeriodicJob>(kEventRotationInterval, [this] {
+        const Turn::Hold hold(turn_);
+        db_.rotate_face_events(config_.eventRetentionDays);
+    }));
+}
+
+Service::~Service() {
+    cancel_->store(true);
+    for (auto& server : servers_) server->close();
+}
+
+void Service::add_status_routes() {
+    auto issue_location = attestation::create_location_statement_issuer({config_.lanId, config_.facilityId, config_.facilityLocation, key_.key, {}});
+    net::LanBaseUrlOptions lan;
+    lan.port = lan_https_port_.value_or(listen_port(config_.port));
+    lan.protocol = config_.tls.enabled ? "https" : "http";
+    if (config_.tls.enabled) lan.hostname = config_.tls.hostname;
+    const auto resolve_lan_url = std::make_shared<net::LanBaseUrlResolver>(std::move(lan));
+    const face::SidecarClient sidecar(config_.faceSidecarUrl, fetch_);
+
+    app_->router().get("/api/health", [this, issue_location, resolve_lan_url, sidecar](Context&) {
+        const auto sidecar_health = sidecar.health();
+        const auto lan_url = (*resolve_lan_url)();
+        // パスワード / Bearer を送る互換経路は TLS のときだけ使える (平文 LAN では 403)。
+        Json methods = Json::array({"passkey"});
+        if (config_.tls.enabled) {
+            for (const auto& method : config_.legacyMethods) {
+                if (method == "session" || method == "password") methods.push_back(method);
+            }
+        }
+        Json body = Json{{"ok", true},
+                         {"service", "ostiarius"},
+                         {"version", version_},
+                         {"lanUrl", lan_url ? Json(*lan_url) : Json(nullptr)},
+                         {"lanId", config_.lanId},
+                         {"facilityId", config_.facilityId},
+                         {"credentials", db_.count_credentials()},
+                         {"faceTemplates", db_.count_face_templates(store::FaceTemplateState::active)},
+                         {"facePending", db_.count_face_templates(store::FaceTemplateState::pending)},
+                         {"sidecar", Json{{"ok", sidecar_health.ok}, {"modelId", sidecar_health.model_id}}},
+                         {"outbox", db_.count_outbox()},
+                         {"methods", std::move(methods)},
+                         {"lanTransport", config_.tls.enabled ? "https" : "http"},
+                         {"startupLanDns", "off"},
+                         {"secureContextMethods", http_security::kSecureContextMethods}};
+        // 位置の宣言 (GLAB が probe で受け取り GPS チェックインへ中継する)。未設定の会場は省く。
+        if (const auto statement = issue_location()) body["locationStatement"] = *statement;
+        return json_response(body);
+    });
+    app_->router().get("/api/location", [issue_location](Context&) {
+        const auto statement = issue_location();
+        return statement ? json_response(Json{{"locationStatement", *statement}}) : error_response("location_not_configured", 404);
+    });
+    app_->router().get("/gateway-public-key", [this](Context&) {
+        return json_response(Json{{"lanId", config_.lanId}, {"facilityId", config_.facilityId}, {"publicKeyPem", key_.public_key_pem}});
+    });
+}
+
+void Service::add_routes() {
+    auto& router = app_->router();
+    routes::add_checkin_routes(router, checkin_passkey_);
+    const routes::IdentityRouteDeps identity{identity_passkey_, kiosk_authorization_, identity_sessions_, config_.cernereFrontendUrl};
+    routes::add_identity_routes(router, "", identity);
+    routes::add_identity_routes(router, "/kiosk", identity);
+    routes::add_proximity_routes(router, {kiosk_authorization_, identity_sessions_, proximity_passkey_, config_.pwaOrigin, config_.rpId},
+                                 busy_proximity_);
+    routes::add_kiosk_routes(router, {kiosk_authorization_, identity_sessions_, config_.pwaOrigin});
+
+    checkin::LoginCheckinDeps login{config_.cernereBaseUrl, config_.facilityId, config_.lanId, challenges_, key_.key, {}, db_, fetch_, log_};
+    routes::add_mobile_checkin_routes(
+        router, {config_.wifiSsid, config_.wifiPassword, config_.aedilisBaseUrl, has_method(config_.legacyMethods, "session"),
+                 has_method(config_.legacyMethods, "password"), std::move(login),
+                 checkin::make_attendance_sender(config_.aedilisBaseUrl, config_.aedilisGatewayToken, fetch_)});
+}
+
+void Service::listen(portus::EventLoop& loop) {
+    const auto port = static_cast<int>(listen_port(config_.port));
+    const auto tls = config_.tls.enabled ? portus::TlsServerContext::from_pem(config_.tls.certificate_pem, config_.tls.private_key_pem) : nullptr;
+    const auto start = [&](std::shared_ptr<const portus::TlsServerContext> context, int wanted, const std::string& host) {
+        servers_.push_back(make_portus_server(loop, *app_, std::move(context)));
+        return servers_.back()->listen(wanted, host);
+    };
+    // TLS を有効にした会場では HTTP へ落ちない。別 port の LAN HTTPS を使うときだけ、従来の port を loopback の HTTP に残す。
+    int bound = 0;
+    if (lan_https_port_) {
+        bound = start(nullptr, port, "127.0.0.1");
+        start(tls, static_cast<int>(*lan_https_port_), "0.0.0.0");
+    } else {
+        bound = start(tls, port, "0.0.0.0");
+    }
+    log_(std::string("[ostiarius] listening on ") + (config_.tls.enabled && !lan_https_port_ ? "https" : "http") + "://" +
+         (lan_https_port_ ? "127.0.0.1" : "0.0.0.0") + ":" + std::to_string(bound));
+    log_startup();
+}
+
+void Service::log_startup() const {
+    log_("[ostiarius] lanId=" + config_.lanId + " facilityId=" + config_.facilityId);
+    log_("[ostiarius] rpId=" + config_.rpId + " pwaOrigin=" + config_.pwaOrigin);
+    log_("[ostiarius] cernere=" + config_.cernereBaseUrl);
+    log_("[ostiarius] key source=" + std::string(attestation::to_string(key_.source)));
+    log_(std::string("[ostiarius] location statement=") +
+         (config_.facilityLocation ? "enabled" : "disabled (OSTIARIUS_FACILITY_LAT/LON/RADIUS_M 未設定)"));
+}
+
+void Service::stop(std::function<void()> on_stopped) {
+    cancel_->store(true);
+    if (servers_.empty()) return on_stopped();
+    const auto remaining = std::make_shared<std::size_t>(servers_.size());
+    const auto done = std::make_shared<std::function<void()>>(std::move(on_stopped));
+    for (auto& server : servers_) {
+        server->drain(kDrainTimeoutMs, [remaining, done] {
+            if (--*remaining == 0) (*done)();
+        });
+    }
+}
+
+} // namespace ostiarius::server

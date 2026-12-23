@@ -1,0 +1,2 @@
+# 画面は C++ 版が埋め込んでそのまま配信する。Windows の checkout で改行を変えない。
+native/web/** text eol=lf
