@@ -70,6 +70,8 @@ private:
     LogLine log_;
     std::optional<checkin::AutomaticAttendanceConfig> automatic_attendance_;
     std::optional<std::int64_t> lan_https_port_;
+    /** 起動時の LAN DNS の更新の結果。資源 (DB・待ち受け) より先に済ませる。 */
+    std::string startup_lan_dns_;
     std::optional<cocoiru::NativeConfig> cocoiru_config_;
     std::shared_ptr<std::atomic<bool>> cancel_ = std::make_shared<std::atomic<bool>>(false);
     Turn turn_;

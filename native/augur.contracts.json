@@ -54,6 +54,13 @@
       "criterion": "C-7 resolve_tls_config(env): OSTIARIUS_TLS_MODE=required では証明書 3 値が揃った設定だけを返し、欠落・不正な hostname では throw して HTTP 起動へ落ちない (例外に鍵の中身を載せない)"
     },
     {
+      "id": "C-8",
+      "file": "src/net/lan_route.cpp",
+      "symbol": "detect_lan_base_url",
+      "module": "src/contracts/detect_lan_base_url.hpp",
+      "criterion": "C-8 detect_lan_base_url(options): 広告する LAN URL を証明書のホスト名か private IPv4 に限り、決められないときは値を返さない"
+    },
+    {
       "id": "C-9",
       "file": "src/cernere/credential_sync.cpp",
       "symbol": "start_cernere_sync",

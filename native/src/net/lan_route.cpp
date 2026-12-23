@@ -5,6 +5,8 @@
 #include <string_view>
 
 #include "lapilli/text.hpp"
+#include "contracts/contract_runtime.hpp" /* augur-inject:import:a41ff847 */
+#include "../contracts/detect_lan_base_url.hpp" /* augur-inject:contract-predicate:cbf196b1 */
 
 namespace ostiarius::net {
 
@@ -30,11 +32,15 @@ std::optional<std::string> detect_lan_ipv4(const LanRouteSources& sources) {
     return std::nullopt;
 }
 
+std::optional<std::string> detect_lan_base_url(const LanBaseUrlOptions& options) { return ::augur::invoke_observed(::augur::ContractSpec{"C-8", "01e4e308", "src/net/lan_route.cpp:33"}, ostiarius::contracts::detect_lan_base_url_checks, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:01e4e308 */
+    const auto host = options.hostname.empty() ? detect_lan_ipv4(options.sources) : std::optional<std::string>(options.hostname);
+    return host ? std::optional<std::string>(options.protocol + "://" + *host + ":" + std::to_string(options.port)) : std::nullopt;
+}, options); /* augur-inject:contract-end:01e4e308 */ }
+
 std::optional<std::string> LanBaseUrlResolver::operator()() {
     const std::lock_guard lock(mutex_);
     if (is_cached_ && options_.now() < expires_at_) return value_;
-    const auto host = options_.hostname.empty() ? detect_lan_ipv4(options_.sources) : std::optional<std::string>(options_.hostname);
-    value_ = host ? std::optional<std::string>(options_.protocol + "://" + *host + ":" + std::to_string(options_.port)) : std::nullopt;
+    value_ = detect_lan_base_url(options_);
     expires_at_ = options_.now() + kTtlMs;
     is_cached_ = true;
     return value_;

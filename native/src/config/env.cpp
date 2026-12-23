@@ -1,7 +1,10 @@
 #include "config/env.hpp"
 
+#include <algorithm>
+
 #ifdef _WIN32
 #include <windows.h>
+#include <shellapi.h>
 #else
 #include <cstdlib>
 #endif
@@ -42,6 +45,16 @@ std::optional<std::string> read_env(std::string_view name) {
     value.resize(written);
     return narrow(value);
 }
+
+/** main の argv は ANSI コードページなので、UTF-16 の元の文字列から分け直す。 */
+std::vector<std::string> read_args(int, char**) {
+    int count = 0;
+    wchar_t** items = CommandLineToArgvW(GetCommandLineW(), &count);
+    std::vector<std::string> out;
+    for (int i = 1; items && i < count; ++i) out.push_back(narrow(items[i]));
+    LocalFree(items);
+    return out;
+}
 #else
 std::optional<std::string> read_env(std::string_view name) {
     const std::string key(name);
@@ -49,11 +62,15 @@ std::optional<std::string> read_env(std::string_view name) {
     if (!value) return std::nullopt;
     return std::string(value);
 }
+
+std::vector<std::string> read_args(int argc, char** argv) { return {argv + std::min(argc, 1), argv + argc}; }
 #endif
 
 } // namespace
 
 Env process_env() { return [](std::string_view name) { return read_env(name); }; }
+
+std::vector<std::string> process_args(int argc, char** argv) { return read_args(argc, argv); }
 
 Env env_from_map(std::map<std::string, std::string, std::less<>> values) {
     return [values = std::move(values)](std::string_view name) -> std::optional<std::string> {

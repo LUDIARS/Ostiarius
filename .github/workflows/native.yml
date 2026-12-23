@@ -42,6 +42,9 @@ jobs:
       # Node 版と C++ 版を並べて起動し、同じ要求への応答を比べる (施設 LAN の端末役が要る手順は Linux だけ)。
       - name: Same answers as the Node server
         run: npx tsx scripts/native/parity/main.ts build-native/Release/ostiarius-native.exe
+      # 段6: ACME の CLI と LAN DNS の更新。相手は偽の ACME サーバー・Cloudflare・DNS で、外へは出ない。
+      - name: Same ACME and LAN DNS requests as the Node version
+        run: npx tsx scripts/native/acme-parity/main.ts build-native/Release/ostiarius_native_acme_probe.exe
 
   linux:
     runs-on: ubuntu-24.04
@@ -104,3 +107,6 @@ jobs:
           sudo ip link set venue0 up
           OSTIARIUS_PARITY_LAN_ADDRESSES="$(seq -s, -f '10.77.0.%g' 1 12)" OSTIARIUS_PARITY_VENUE=venue0,10.78.0.1,10.78.0.2 \
             npx tsx scripts/native/parity/main.ts build-native/ostiarius-native
+      # 段6: ACME の CLI と LAN DNS の更新。相手は偽の ACME サーバー・Cloudflare・DNS で、外へは出ない。
+      - name: Same ACME and LAN DNS requests as the Node version
+        run: npx tsx scripts/native/acme-parity/main.ts build-native/ostiarius_native_acme_probe
