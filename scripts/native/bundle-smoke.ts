@@ -105,7 +105,7 @@ try {
   check('知らない認証局の Cernere とは通信しない', refused.log.includes('passkey sync 失敗') && !refused.log.includes('HTTP 200'), refused.log);
   console.log(refused.log.split(/\r?\n/).find((line) => line.includes('passkey sync')));
   if (isWindows) {
-    const [mine, runtime] = [realpathSync.native(home).toLowerCase(), refused.modules.filter((file) => /\\(libcrypto|libssl|msvcp|vcruntime|concrt)[^\\]*\.dll$/i.test(file))];
+    const [mine, runtime] = [realpathSync.native(home).toLowerCase(), refused.modules.filter((file) => /\\(libcrypto|libssl|msvcp\d|vcruntime\d|concrt\d)[^\\]*\.dll$/i.test(file))];
     check('OpenSSL と VC ランタイムは一式のフォルダのもの', runtime.length >= 3 && runtime.every((file) => realpathSync.native(file).toLowerCase().startsWith(mine)), runtime.join('\n'));
   }
   trust(true);

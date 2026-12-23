@@ -53,12 +53,12 @@ jobs:
         if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}
         shell: pwsh
         run: |
-          1..12 | ForEach-Object { New-NetIPAddress -InterfaceAlias 'Loopback Pseudo-Interface 1' -IPAddress "10.77.0.$_" -PrefixLength 32 -SkipAsSource $true | Out-Null }
+          1..12 | ForEach-Object { New-NetIPAddress -InterfaceAlias 'Loopback Pseudo-Interface 1' -IPAddress "10.77.0.$_" -PrefixLength 32 -SkipAsSource $true -PolicyStore ActiveStore | Out-Null }
           # 既にある仮想スイッチの口 (Docker の nat) は固定のアドレスなので、足しても外との通信は切れない。
           try { New-VMSwitch -Name venue0 -SwitchType Internal -ErrorAction Stop | Out-Null } catch { Write-Warning "仮想スイッチを作れない: $_" }
           $venue = (Get-NetAdapter -Name 'vEthernet (venue0)', 'vEthernet (nat)' -ErrorAction SilentlyContinue | Where-Object Status -eq Up | Select-Object -First 1).Name
           if (-not $venue) { Get-NetAdapter | Format-Table; throw '会場の口の役にできるインタフェースが無い' }
-          1..2 | ForEach-Object { New-NetIPAddress -InterfaceAlias $venue -IPAddress "10.78.0.$_" -PrefixLength 24 | Out-Null }
+          1..2 | ForEach-Object { New-NetIPAddress -InterfaceAlias $venue -IPAddress "10.78.0.$_" -PrefixLength 24 -PolicyStore ActiveStore | Out-Null }
           for ($i = 0; $i -lt 60 -and (Get-NetIPAddress -AddressFamily IPv4 | Where-Object IPAddress -like '10.7[78].0.*' | Where-Object AddressState -ne Preferred); $i++) { Start-Sleep -Milliseconds 500 }
           Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress, PrefixLength, AddressState
           "OSTIARIUS_PARITY_LAN_ADDRESSES=$((1..12 | ForEach-Object { "10.77.0.$_" }) -join ',')" | Out-File $env:GITHUB_ENV -Append

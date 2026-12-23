@@ -1,7 +1,7 @@
 // 偽の ACME サーバー・Cloudflare API・Excubitor の secret-agent (HTTP 1 つ) と、偽の DNS サーバー (UDP・TCP)。
 // ACME の JWS と CSR は中身を開いて確かめ、比べられる形にして記録する。
 
-import { createHash, createPublicKey, verify, type webcrypto } from 'node:crypto';
+import { createHash, createPublicKey, randomInt, verify, type webcrypto } from 'node:crypto';
 import { createSocket, type Socket } from 'node:dgram';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { createServer as createTcpServer, type AddressInfo, type Server as TcpServer } from 'node:net';
@@ -61,7 +61,22 @@ export class Fakes {
     });
     await new Promise<void>((resolve) => { this.http.listen(0, '127.0.0.1', resolve); });
     this.base = `http://127.0.0.1:${(this.http.address() as AddressInfo).port}`;
-    for (const address of [RESOLVER, AUTHORITY]) await this.listenDns(address);
+    await this.startDns();
+  }
+
+  /** 2 つの DNS サーバーは同じ番号の UDP と TCP で待つ。Windows は番号の範囲を UDP か TCP の片方だけ予約することがあり、
+   *  OS に選ばせた番号がもう片方で断られるので、自動割り当ての範囲の外から選んで、だめなら選び直す。 */
+  private async startDns(): Promise<void> {
+    for (let attempt = 1; ; attempt += 1) {
+      this.dnsPort = 20_000 + randomInt(20_000);
+      try {
+        for (const address of [RESOLVER, AUTHORITY]) await this.listenDns(address);
+        return;
+      } catch (error) {
+        this.stopDns();
+        if (attempt >= 20) throw error;
+      }
+    }
   }
 
   private async listenDns(address: string): Promise<void> {
@@ -74,7 +89,6 @@ export class Fakes {
       });
     });
     await new Promise<void>((resolve, reject) => { tcp.on('error', reject); tcp.listen(this.dnsPort, address, resolve); });
-    this.dnsPort = (tcp.address() as AddressInfo).port;
     this.tcp.push(tcp);
     const udp = createSocket('udp4');
     udp.on('message', (query, from) => { udp.send(this.resolve(server, query, false), from.port, from.address); });
@@ -85,8 +99,12 @@ export class Fakes {
   stop(): void {
     this.http.closeAllConnections();
     this.http.close();
-    for (const socket of this.sockets) socket.close();
-    for (const server of this.tcp) server.close();
+    this.stopDns();
+  }
+
+  private stopDns(): void {
+    for (const socket of this.sockets.splice(0)) socket.close();
+    for (const server of this.tcp.splice(0)) server.close();
   }
 
   private count(key: string): number {

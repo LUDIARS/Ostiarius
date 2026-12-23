@@ -51,8 +51,8 @@ function describeFiles(dir: string, requestedKey: Buffer | null): unknown {
 async function runSide(scenario: Scenario, command: string[]): Promise<unknown> {
   const fakes = new Fakes(scenario);
   const dir = mkdtempSync(join(tmpdir(), 'ostiarius-acme-'));
-  await fakes.start();
   try {
+    await fakes.start();
     mkdirSync(join(dir, 'out'));
     for (const [name, text] of Object.entries(scenario.files ?? {})) writeFileSync(join(dir, name), text);
     const fill = (value: string) => value.replaceAll('{base}', fakes.base).replaceAll('{dir}', dir);
