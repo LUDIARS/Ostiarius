@@ -14,6 +14,7 @@
 | こと | 確かめ方 |
 |---|---|
 | どの PC で、何が Ostiarius を起動しているか | Excubitor の画面か `excubitorctl service ostiarius status --json`。Excubitor 以外 (手動・自動起動) なら §3 の 5〜7 をその起動方法に読み替える |
+| その PC の Excubitor が `runtime: native` を読めるか | 2026-12-14 の Excubitor #303 より新しい版で動いていること。古いと catalog が読めず、Ostiarius を起動できない |
 | `.env` / `.env.secrets` に頼っている設定が無いか | **C++ 版はこの 2 つを読まない。** 下の 1 行で名前だけを出し、catalog の `env` にも Vault の `ostiarius` の紐付けにも無いものを Vault に足す |
 | `OSTIARIUS_DATA` の実際の場所 | 未設定なら checkout の `data/`。どちらの版でも同じ |
 | ファイアウォール | Node 版は `node.exe` に許可が付いている。C++ 版は別の実行ファイルなので、許可を足す (§3 の 3) |
