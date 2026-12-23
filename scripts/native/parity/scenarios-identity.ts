@@ -13,12 +13,12 @@ const DAY_MS = 86_400_000;
 const staff = createSoftAuthenticator({ userHandle: 'staff-1' });
 
 /** 番号ごとに違う向きの特徴量。noise を足すと少しだけずれる。 */
-function face(index: number, noise = 0): Float32Array {
+export function face(index: number, noise = 0): Float32Array {
   const out = new Float32Array(512);
   for (let i = 0; i < 512; i += 1) out[i] = Math.sin((i + 1) * (index * 7 + 3)) + noise * Math.cos((i + 1) * 11);
   return out;
 }
-const encoded = (embedding: Float32Array): string => Buffer.from(embedding.buffer).toString('base64');
+export const encoded = (embedding: Float32Array): string => Buffer.from(embedding.buffer).toString('base64');
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 1, 2, 3, 0x0d, 0x0a, 0x2d, 0x2d, 0xff, 0xd9]);
 
 type Part = { name: string; value: string | Buffer; filename?: string; type?: string };
@@ -69,17 +69,17 @@ export async function newSession(side: Side): Promise<string> {
   return answer.json.sessionId as string;
 }
 
-async function staffLogin(side: Side): Promise<string> {
+export async function staffLogin(side: Side): Promise<string> {
   const begin = await side.send('/identity/staff/begin', { method: 'POST' });
   const finish = await side.send('/identity/staff/finish', { json: { response: staff.buildAssertion(begin.json.challenge, `http://localhost:${side.port}`, 'localhost') } });
   return finish.json.staffSession as string;
 }
 
-const EVENTS = 'SELECT kind, method, outcome, subject_user, actor_user, session_id, reason FROM verification_events ORDER BY id';
-const OUTBOX = 'SELECT target, payload, attempts, next_at FROM outbox ORDER BY id';
-const TEMPLATES = 'SELECT user_id, facility_id, length(template_enc) AS size, model_id, quality, version, state, consent_id, enrolled_by, enrolled_at FROM face_templates ORDER BY user_id';
-const PHOTOS = 'SELECT user_id, facility_id, length(photo_enc) AS size, content_type, consent_id, created_at FROM face_photos ORDER BY user_id';
-const CONSENTS = 'SELECT * FROM face_consents_copy ORDER BY user_id';
+export const EVENTS = 'SELECT kind, method, outcome, subject_user, actor_user, session_id, reason FROM verification_events ORDER BY id';
+export const OUTBOX = 'SELECT target, payload, attempts, next_at FROM outbox ORDER BY id';
+export const TEMPLATES = 'SELECT user_id, facility_id, length(template_enc) AS size, model_id, quality, version, state, consent_id, enrolled_by, enrolled_at FROM face_templates ORDER BY user_id';
+export const PHOTOS = 'SELECT user_id, facility_id, length(photo_enc) AS size, content_type, consent_id, created_at FROM face_photos ORDER BY user_id';
+export const CONSENTS = 'SELECT * FROM face_consents_copy ORDER BY user_id';
 
 /** 指示された動作をした顔。 */
 function moved(kind: string): Seen {

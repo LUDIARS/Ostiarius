@@ -106,9 +106,12 @@ export class Side {
   lanHttpsPort = 0;
   private child?: ChildProcess;
   private output = '';
+  /** commands のうち、いま動かしているもの。 */
+  private generation = 0;
   private readonly normalizer: Normalizer;
 
-  constructor(readonly name: 'node' | 'cpp', private readonly world: World, private readonly command: readonly string[]) {
+  /** commands は起動する順。2 つ目からは switchServer() で同じデータのまま入れ替わる。 */
+  constructor(readonly name: 'node' | 'cpp', private readonly world: World, private readonly commands: ReadonlyArray<readonly string[]>) {
     this.normalizer = new Normalizer(createPublicKey(createPrivateKey(world.privateKeyPem)), () => [
       [this.dataDir, '<data>'], [`:${this.port}`, ':<port>'], [`:${this.lanHttpsPort}`, ':<lan-port>'], [`:${this.upstream.port}`, ':<upstream>'],
     ]);
@@ -126,10 +129,24 @@ export class Side {
     // passkey の一覧は synced_at の新しい順。同じ ms に入れた行の並びは決まらないので、1 ms ずつずらす。
     db.exec('UPDATE credentials SET synced_at = synced_at + rowid');
     db.close();
+    await this.launch();
+  }
+
+  /** 動いているサーバーを (Excubitor の停止と同じく) 強制終了し、同じ port・同じデータで次のサーバーを起動する。 */
+  async switchServer(): Promise<void> {
+    await this.kill('SIGKILL');
+    this.generation += 1;
+    this.output += `--- ${this.generation + 1} 番目のサーバー\n`;
+    await this.launch();
+  }
+
+  private async launch(): Promise<void> {
+    const command = this.commands[this.generation]!;
+    const logStart = this.output.length;
     const fill = (value: string) => value.replaceAll('{port}', String(this.port)).replaceAll('{lanHttpsPort}', String(this.lanHttpsPort))
       .replaceAll('{upstream}', `http://127.0.0.1:${this.upstream.port}`).replaceAll('{data}', this.dataDir);
     const env = Object.fromEntries(Object.entries(this.world.env).map(([key, value]) => [key, fill(value)]));
-    this.child = spawn(this.command[0]!, this.command.slice(1), {
+    this.child = spawn(command[0]!, command.slice(1), {
       cwd: REPOSITORY,
       env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP,
         OSTIARIUS_PORT: String(this.port), OSTIARIUS_DATA: this.dataDir, OSTIARIUS_PRIVATE_KEY: this.world.privateKeyPem, ...env },
@@ -138,7 +155,7 @@ export class Side {
       const timer = setTimeout(() => reject(new Error(`${this.name} が起動しない:\n${this.output}`)), START_TIMEOUT_MS);
       const read = (chunk: Buffer) => {
         this.output += chunk.toString();
-        if (this.output.includes('listening on')) { clearTimeout(timer); resolve(); }
+        if (this.output.includes('listening on', logStart)) { clearTimeout(timer); resolve(); }
       };
       this.child!.stdout!.on('data', read);
       this.child!.stderr!.on('data', read);
@@ -240,6 +257,12 @@ export class Side {
     }
   }
 
+  /** DB の件数 (1 列 n の 1 行)。記録はしない。 */
+  count(sql: string): number {
+    const db = new Database(join(this.dataDir, 'ostiarius.db'), { readonly: true });
+    try { return (db.prepare(sql).get() as { n: number }).n; } finally { db.close(); }
+  }
+
   /** 起動ログのうち、指定した行頭のものを記録する。 */
   recordLog(label: string, prefixes: readonly string[]): void {
     const lines = this.output.split(/\r?\n/).filter((line) => prefixes.some((prefix) => line.startsWith(prefix)));
@@ -248,13 +271,17 @@ export class Side {
 
   get log(): string { return this.output; }
 
-  async stop(): Promise<void> {
+  private async kill(signal: NodeJS.Signals): Promise<void> {
     this.child?.removeAllListeners('exit');
     if (this.child && this.child.exitCode === null) {
       const exited = new Promise((resolve) => { this.child!.on('exit', resolve); });
-      this.child.kill('SIGTERM');
+      this.child.kill(signal);
       await exited;
     }
+  }
+
+  async stop(): Promise<void> {
+    await this.kill('SIGTERM');
     this.upstream.stop();
     rmSync(this.dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
@@ -267,6 +294,8 @@ export interface Scenario {
   needsLan?: boolean;
   /** 会場のインタフェース役を使う。 */
   needsVenue?: boolean;
+  /** 切り替えの通し稽古。ずっと Node 版の側と、Node 版 → C++ 版 → Node 版と入れ替える側を比べる。 */
+  isSwitch?: boolean;
   run: (side: Side) => Promise<void>;
 }
 
@@ -279,19 +308,21 @@ function lineDifference(expected = '', actual = ''): string {
 
 /** 1 つの手順を両方の側で同時に動かし、違いを返す。 */
 export async function runScenario(scenario: Scenario, binary: string): Promise<string[]> {
+  const node = [process.execPath, '--import', 'tsx', 'server/index.ts'];
+  const cpp = [binary, 'serve'];
   const sides = [
-    new Side('node', scenario.world, [process.execPath, '--import', 'tsx', 'server/index.ts']),
-    new Side('cpp', scenario.world, [binary, 'serve']),
+    new Side('node', scenario.world, scenario.isSwitch ? [node, node, node] : [node]),
+    new Side('cpp', scenario.world, scenario.isSwitch ? [node, cpp, node] : [cpp]),
   ];
   try {
     await Promise.all(sides.map(async (side) => { await side.start(); await scenario.run(side); }));
-    const [node, cpp] = sides.map((side) => side.transcript);
+    const [expectedLog, actualLog] = sides.map((side) => side.transcript);
     const differences: string[] = [];
-    for (let i = 0; i < Math.max(node!.length, cpp!.length); i += 1) {
-      const [expected, actual] = [JSON.stringify(node![i], null, 1), JSON.stringify(cpp![i], null, 1)];
-      if (expected !== actual) differences.push(`${scenario.name} の ${i + 1} 番目 ${JSON.stringify((node![i] as { label?: string })?.label)}\n${lineDifference(expected, actual)}`);
+    for (let i = 0; i < Math.max(expectedLog!.length, actualLog!.length); i += 1) {
+      const [expected, actual] = [JSON.stringify(expectedLog![i], null, 1), JSON.stringify(actualLog![i], null, 1)];
+      if (expected !== actual) differences.push(`${scenario.name} の ${i + 1} 番目 ${JSON.stringify((expectedLog![i] as { label?: string })?.label)}\n${lineDifference(expected, actual)}`);
     }
-    console.log(`${differences.length ? 'NG' : 'ok'} - ${scenario.name} (${node!.length} 件)`);
+    console.log(`${differences.length ? 'NG' : 'ok'} - ${scenario.name} (${expectedLog!.length} 件)`);
     if (process.env.PARITY_VERBOSE) console.log(sides[1]!.log);
     return differences;
   } catch (error) {
