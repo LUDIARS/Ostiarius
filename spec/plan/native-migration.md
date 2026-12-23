@@ -139,6 +139,13 @@ better-sqlite3 13.0.3 + tsx。
 - 照合の流れ・職員セッション・登録セッション・nonce の台帳は、期限の切れたものを新しく作るときに片付ける。外から見える答えは同じ。
 - Cernere との同期の間隔は 1 秒を下限にする。
 
+### 段5で決めた Node 版との差
+
+- 学生プロフィールの WebSocket と Aedilis への自己登録は、それぞれ専用のスレッドが持つ。要求の側は実行権を手放して答えを待つ。
+- 顔データのバックアップは `VACUUM INTO` を別の接続で行い、書き出しの間も要求に答える。複製先を作れないときは警告して次の日にまた試す
+  (Node 版はそこでプロセスが終わる)。
+- WebSocket がつながらなかったときのログは 1 行。Node 版は同じ失敗を「再接続失敗」と「切断 (code=1006)」の 2 行で出す。
+
 ## 5. 変えない外部契約
 
 - HTTP: 経路・メソッド・JSON の形とキー順・状態コード・Cookie 名と属性・security headers・CORS。
@@ -163,7 +170,7 @@ Node 版は最終段まで消さない。各段は別 PR。Excubitor と同じ�
 | 2 DB と顔データの正本 | SQLite の 7 表、`face/local-key` `local-store` `backup` `revocation-sync` `template-roster` | **Node 版が作った DB と `face-keys.json` を C++ が読み、C++ が書いたものを Node 版が読める** (往復)。封緘 blob の互換 | **済**: `native/src/store/` (7 表・旧スキーマの移行・roles 列の追加を含む全関数)、`native/src/face/` (`local_key` `local_store` `backup`、roster・照合・連続一致・同意判定・失効と同意の適用)。物差しは `scripts/native/stage2-roundtrip.ts` の同じシナリオ (鍵の世代交代・生成鍵の書き戻し・過去鍵の行・失効・撤回・outbox・passkey・バックアップのローテート) を両方で書き、スキーマ文・全表の型付きの値・開いた平文の SHA-256・roster と照合スコア・バックアップの中身を正規形 JSON に落として比べる。Node が書いたものを C++ が読む / C++ が書いたものを C++ が読む (ctest `stage2`)、C++ が書いたものを Node が読む (CI `native.yml`) の 3 通りがすべて同じ JSON。変異 5 件 (撤回 0 の扱い・counter の後退防止・outbox の待ち上限・照合失敗の匿名化・バックアップ名) はすべてテストが落とす。**契約 C-1〜6 も C++ に置き直し**、ctest `contracts` で 20 件すべて観測・違反ゼロ (写真を テンプレート鍵で封緘する変異で C-5 が違反を出す) |
 | 3 WebAuthn | `native/src/webauthn/` (CBOR・COSE・assertion 検証)、challenge ストア | soft authenticator で作った成功・失敗の全パターン (rpIdHash 違い・origin 違い・UP/UV・counter 後退・署名改ざん・3 アルゴリズム) で simplewebauthn と同じ判定。fuzz の入口 | **済**: `native/src/webauthn/` (`cbor` `cose` `authenticator_data` `assertion` `base64`) と、begin / finish の本体 `native/src/checkin/passkey_checkin` (HTTP に触れず、状態コードと JSON を返す。経路は段4)。challenge ストアは段1で移植済み。物差しは `scripts/native/webauthn-fixtures.ts` が Node 版に出させた答え約 900 件 (3 アルゴリズム × 成功・失敗、拒否の理由も比べる。`/checkin/finish` の応答・counter・challenge の消費・監査イベント、`/checkin/begin` の応答)。CI は fixture を Node 版へ掛け直し、さらに乱数の入力 6 万件で比べる。fuzz の入口は `native/fuzz/` (ctest `webauthn_fuzz_smoke` が短く回す)。Augur 契約の対象は無い |
 | 4 HTTP サーバーと経路 | Portus の `HttpServer` (§0-4)、ルーター・守り・全経路・画面の `native/web/` 化・QR (自前) | 経路ごとに Node 版と応答が一致 (ダンプ比較、時刻と乱数を除く)。`test/*.test.ts` の HTTP 観点を移す | **済**: Portus の取り込み、`native/src/server/` (守り・経路表・起動と停止・定期処理)、Node 版の全経路 (出席・passkey・kiosk 画面・スマホ近接・簡易チェックイン・health・位置・公開鍵・顔照合・職員・登録・審査・写真・現地確認 MFA・会場登録・自動チェックイン・Cocoiru)、LAN URL の検出 (`net/`)、QR (`qr/`)。段5 のうち経路から呼ぶもの (service token・同意・face-sidecar・attestation の送信・composite・outbox・passkey と失効の同期) もここで移した。契約 C-9・12〜14・21・25・26。物差しは `scripts/native/parity/`: Node 版と C++ 版を同じ設定・同じ DB で並べて起動し、同じ手順の要求への応答 (状態・ヘッダ・JSON のキー順)・外部への要求・DB の行を比べる (HTTP・HTTPS・LAN の端末・会場の口・中継ヘッダ・不正な入力)。期限・同時の要求・サブネットの判定は `identity_test` |
-| 5 外部連携 | Cernere sync / service token / 同意 / MFA 送信 / composite upload、Aedilis 自己登録・outbox、face-sidecar クライアント、vantan WS | 偽サーバー相手の黒箱テスト、再試行・失敗時の縮退が Node 版と同じ | 一部済 (段4 の状態欄)。残りは vantan_user の WS・Aedilis の自己登録・顔データの定期バックアップ・再送の並走比較 |
+| 5 外部連携 | Cernere sync / service token / 同意 / MFA 送信 / composite upload、Aedilis 自己登録・outbox、face-sidecar クライアント、vantan WS | 偽サーバー相手の黒箱テスト、再試行・失敗時の縮退が Node 版と同じ | **済**: 経路から呼ぶもの (service token・同意・face-sidecar・attestation の送信・composite・outbox・同期) は段4 で移した。ここで学生プロフィールの WS (`cernere/profile_client`)・Aedilis の自己登録 (`checkin/gateway_registration`)・顔データの定期バックアップ・起動ログを足した。並走の比較は `scripts/native/parity/scenarios-external.ts` (偽の Cernere の WebSocket を含む。定期の同期・再送・自己登録のやり直し・切断と再接続・時間切れ) |
 | 6 LAN と TLS | LAN HTTPS 待受 (Portus の `tls`)、`lan-route` (UDP)、`lan-dns` (Cloudflare)、Cocoiru LAN 判定、ACME CLI (`ostiarius-native tls issue|renew`、§0-7) | Windows と Linux の会場端末で LAN URL 検出が一致、TLS 必須時に平文へ落ちない、偽 ACME サーバー相手に Node 版と同じ要求列で証明書を取れる | 未着手 |
 | 7 切り替え | catalog の `ostiarius` を C++ の実行ファイルへ (Excubitor の形式に揃える、§0-8)、会場で並走 | 会場 1 か所で 1 週間エラーなし、Aedilis / Cernere 側の検証失敗ゼロ | 未着手 |
 | 8 Node 版の退役 | `server/` の撤去 (face-sidecar 起動スクリプトは残す。ACME CLI も C++ に移っているので Node は残さない)、`package.json` の整理 | — | 未着手 |

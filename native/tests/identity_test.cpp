@@ -1,4 +1,4 @@
-// 段4 の後半: 顔照合・登録・現地確認・会場登録・Cocoiru・Cernere との同期のうち、実際の要求で比べる試験 (scripts/native/parity) では
+// 段4 の後半と段5: 顔照合・登録・現地確認・会場登録・Cocoiru・Cernere や Aedilis との連携のうち、実際の要求で比べる試験 (scripts/native/parity) では
 // 確かめにくいもの (期限・同時の要求・サブネットの判定・契約)。応答そのものは parity が Node 版と比べる。
 #include <atomic>
 #include <chrono>
@@ -13,7 +13,9 @@
 #include "cernere/composite.hpp"
 #include "cernere/consent_outbox.hpp"
 #include "cernere/credential_sync.hpp"
+#include "cernere/profile_client.hpp"
 #include "checkin/attendance_outbox.hpp"
+#include "checkin/gateway_registration.hpp"
 #include "face/challenge.hpp"
 #include "face/enrollment_session.hpp"
 #include "face/sidecar_client.hpp"
@@ -22,7 +24,9 @@
 #include "lapilli/crypto.hpp"
 #include "lapilli/test/check.hpp"
 #include "onsite_mfa/completion.hpp"
+#include "portus/socket.hpp"
 #include "server/form.hpp"
+#include "server/stoppable_wait.hpp"
 #include "temp_dir.hpp"
 #include "venue_registration/issue.hpp"
 
@@ -320,4 +324,54 @@ LAPILLI_TEST("the composite authority must be https or loopback") {
     for (const char* url : {"http://cernere.example", "https://user:pass@cernere.example", "https://cernere.example/path", "ws://localhost", "x"}) {
         LAPILLI_CHECK_THROWS_AS(make(url), cernere::CompositeError);
     }
+}
+
+LAPILLI_TEST("the profile client stops at any point of connecting") {
+    // 接続は受けるが、ハンドシェイクに答えない相手。
+    const auto silent = portus::listen_tcp("127.0.0.1", 0);
+    server::Turn turn;
+    std::atomic<int> logins = 0;
+    const auto client = [&](int status) {
+        return std::make_unique<cernere::ProfileClient>(
+            cernere::ProfileClientConfig{"http://127.0.0.1:" + std::to_string(silent.port), "id", "secret"},
+            [&logins, status](const std::string&, const portus::FetchRequest&) {
+                ++logins;
+                return answer(status, {{"accessToken", "token"}});
+            },
+            turn, [](const std::string&) {});
+    };
+    const auto started = std::chrono::steady_clock::now();
+    client(200).reset();
+    for (const int status : {200, 503}) {
+        logins = 0;
+        const auto running = client(status);
+        while (logins == 0) std::this_thread::sleep_for(1ms);
+        std::this_thread::sleep_for(20ms);
+        const server::Turn::Hold hold(turn);
+        LAPILLI_CHECK_THROWS_AS(running->get("user-1"), std::runtime_error);
+    }
+    LAPILLI_CHECK(std::chrono::steady_clock::now() - started < 4s);
+    portus::close_socket(silent.fd);
+}
+
+LAPILLI_TEST("the gateway key is registered until the wait is cut short") {
+    std::vector<std::string> bodies;
+    int waits = 0;
+    const checkin::RegistrationHooks hooks{[&](const std::string&, const portus::FetchRequest& request) -> portus::FetchResponse {
+                                               bodies.push_back(request.body);
+                                               throw portus::FetchError("no route");
+                                           },
+                                           [](const std::string&) {}, [&] { return ++waits < 2; }, 5'000};
+    LAPILLI_CHECK(!checkin::register_gateway_key({"http://aedilis.test", "token", "lan", "place", "pem", "label", 4}, hooks));
+    LAPILLI_CHECK_EQ(bodies.size(), std::size_t{2});
+    LAPILLI_CHECK_EQ(bodies.front(), std::string(R"({"lanId":"lan","publicKeyPem":"pem","facilityId":"place","label":"label"})"));
+}
+
+LAPILLI_TEST("a stoppable wait ends early when stopped") {
+    std::stop_source stop;
+    LAPILLI_CHECK(server::wait_unless_stopped(stop.get_token(), 1ms));
+    auto waiting = std::async(std::launch::async, [&] { return server::wait_unless_stopped(stop.get_token(), 60s); });
+    stop.request_stop();
+    LAPILLI_CHECK(!waiting.get());
+    LAPILLI_CHECK(!server::wait_unless_stopped(stop.get_token(), 60s));
 }

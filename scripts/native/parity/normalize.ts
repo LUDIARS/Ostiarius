@@ -39,6 +39,8 @@ export class Normalizer {
     return out
       .replace(/\b\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g, (iso) => this.time(Date.parse(iso), at) ?? iso)
       .replace(/\b1\d{12}\b/g, (digits) => this.time(Number(digits), at) ?? digits)
+      .replace(/\bostiarius-(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z\.db/g, (file, ...parts: string[]) =>
+        `ostiarius-${this.time(Date.parse(`${parts.slice(0, 3).join('-')}T${parts.slice(3, 6).join(':')}Z`), at) ?? file}.db`)
       .replace(/(nonce-|nonce=")([A-Za-z0-9+/]{22}==)/g, (_, before: string, nonce: string) => before + this.mark('csp', nonce))
       .replace(/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/g, (id) => this.mark('uuid', id))
       .replace(/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g, (id) => this.mark('random', id));

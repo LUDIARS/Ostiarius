@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { openDb } from '../../../server/db.ts';
 import { Normalizer } from './normalize.ts';
+import { ProjectSocket } from './project-socket.ts';
 
 const REPOSITORY = fileURLToPath(new URL('../../../', import.meta.url));
 const START_TIMEOUT_MS = 20_000;
@@ -59,6 +60,7 @@ async function freePort(): Promise<number> {
 class Upstream {
   readonly requests: UpstreamRequest[] = [];
   readonly background: UpstreamRequest[] = [];
+  readonly project = new ProjectSocket();
   private readonly handlers = new Map<string, UpstreamHandler>();
   private server!: Server;
   port = 0;
@@ -77,19 +79,22 @@ class Upstream {
         outgoing.end(reply.raw ?? JSON.stringify(reply.body ?? {}));
       });
     });
+    this.server.on('upgrade', (incoming, socket) => this.project.accept(incoming, socket));
     await new Promise<void>((resolve) => { this.server.listen(0, '127.0.0.1', resolve); });
     this.port = (this.server.address() as AddressInfo).port;
   }
   on(route: string, handler: UpstreamHandler): void { this.handlers.set(route, handler); }
-  stop(): void { this.server.closeAllConnections(); this.server.close(); }
+  stop(): void { this.project.destroy(); this.server.closeAllConnections(); this.server.close(); }
 }
 
 export interface World {
   privateKeyPem: string;
   /** 起動前の DB とデータ置き場へ書く。両方の側に同じものを書くこと。 */
   seed: (db: Database.Database, dataDir: string) => void;
-  /** `{port}`・`{lanHttpsPort}`・`{upstream}` は側ごとの値に置き換える。 */
+  /** `{port}`・`{lanHttpsPort}`・`{upstream}`・`{data}` は側ごとの値に置き換える。 */
   env: Record<string, string>;
+  /** 起動の前に決めておく、外部サービスの答え。 */
+  upstream?: Record<string, UpstreamHandler>;
 }
 
 /** 片側 (Node 版か C++ 版)。手順はこの型だけを使い、どちらの側かを見ない。 */
@@ -113,13 +118,14 @@ export class Side {
 
   async start(): Promise<void> {
     await this.upstream.start();
+    for (const [route, handler] of Object.entries(this.world.upstream ?? {})) this.upstream.on(route, handler);
     this.port = await freePort();
     this.lanHttpsPort = await freePort();
     const db = openDb(join(this.dataDir, 'ostiarius.db'));
     this.world.seed(db, this.dataDir);
     db.close();
     const fill = (value: string) => value.replaceAll('{port}', String(this.port)).replaceAll('{lanHttpsPort}', String(this.lanHttpsPort))
-      .replaceAll('{upstream}', `http://127.0.0.1:${this.upstream.port}`);
+      .replaceAll('{upstream}', `http://127.0.0.1:${this.upstream.port}`).replaceAll('{data}', this.dataDir);
     const env = Object.fromEntries(Object.entries(this.world.env).map(([key, value]) => [key, fill(value)]));
     this.child = spawn(this.command[0]!, this.command.slice(1), {
       cwd: REPOSITORY,
@@ -187,6 +193,11 @@ export class Side {
     return this.upstream.requests.slice(before).map((received) => this.describe(received, at));
   }
 
+  /** ここまでに path へ来た (要求の途中でない) 要求を記録する。 */
+  recordRequests(label: string, path: string): void {
+    this.transcript.push({ label, upstream: this.upstream.requests.filter((received) => received.path === path).map((received) => this.describe(received, Date.now())) });
+  }
+
   private describe(received: UpstreamRequest, at: number): unknown {
     return {
       method: received.method, path: this.normalizer.text(received.path, at),
@@ -197,13 +208,23 @@ export class Side {
     };
   }
 
+  /** 条件が成り立つまで待つ。 */
+  async until(what: string, isDone: () => boolean, timeoutMs = REQUEST_TIMEOUT_MS): Promise<void> {
+    for (const deadline = Date.now() + timeoutMs; !isDone();) {
+      if (Date.now() > deadline) throw new Error(`${this.name}: ${what} が来ない`);
+      await new Promise((resolve) => { setTimeout(resolve, 20); });
+    }
+  }
+
+  /** 手順が集めた値を、要求ごとに変わる部分を目印に置き換えて記録する。 */
+  record(label: string, value: unknown): void {
+    this.transcript.push({ label, value: this.normalizer.value(value, Date.now()) });
+  }
+
   /** 起動時と定期の同期で path へ来た count 件目までの要求を待って記録する。 */
   async recordBackground(label: string, path: string, count: number): Promise<void> {
     const found = () => this.upstream.background.filter((received) => received.path.split('?')[0] === path);
-    for (const until = Date.now() + REQUEST_TIMEOUT_MS; found().length < count;) {
-      if (Date.now() > until) throw new Error(`${this.name}: ${path} への要求が ${count} 件来ない`);
-      await new Promise((resolve) => { setTimeout(resolve, 20); });
-    }
+    await this.until(`${path} への要求 ${count} 件`, () => found().length >= count);
     this.transcript.push({ label, background: found().slice(0, count).map((received) => this.describe(received, Date.now())) });
   }
 

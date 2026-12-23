@@ -9,7 +9,9 @@
 #include "cernere/face_sync.hpp"
 #include "checkin/attendance_outbox.hpp"
 #include "checkin/attendance_sender.hpp"
+#include "checkin/gateway_registration.hpp"
 #include "checkin/login_checkin.hpp"
+#include "face/backup.hpp"
 #include "http_security/host_allowlist.hpp"
 #include "http_security/security_headers.hpp"
 #include "http_security/venue_lan.hpp"
@@ -26,6 +28,7 @@
 #include "routes/staff_routes.hpp"
 #include "routes/venue_registration_routes.hpp"
 #include "server/portus_server.hpp"
+#include "server/stoppable_wait.hpp"
 
 namespace ostiarius::server {
 
@@ -38,6 +41,8 @@ constexpr std::chrono::hours kEventRotationInterval{24};
 constexpr std::chrono::seconds kAttendanceRetryInterval{30};
 constexpr std::chrono::seconds kConsentRetryInterval{60};
 constexpr std::chrono::seconds kEnrollmentSweepInterval{60};
+constexpr std::chrono::hours kBackupInterval{24};
+constexpr std::chrono::milliseconds kRegistrationRetryDelay{5'000};
 constexpr const char* kFaceModelId = "insightface/glintr100@1";
 constexpr int kDrainTimeoutMs = 10'000;
 constexpr const char* kDefaultVersion = "0.1.0";
@@ -68,9 +73,13 @@ face::FaceFlowOptions face_options(const config::OstiariusConfig& config) {
     return {config.faceMatchThreshold, config.faceMargin, config.livenessThreshold, config.faceChallengeRequired};
 }
 
+bool has_project_credentials(const config::OstiariusConfig& config) {
+    return !config.cernereProjectClientId.empty() && !config.cernereProjectClientSecret.empty();
+}
+
 /** 固定 token は、project client credential が無いときの運用者の一時確認用。 */
 cernere::ServiceTokenProvider service_token(const config::OstiariusConfig& config, const Fetch& fetch, Turn& turn) {
-    if (config.cernereProjectClientId.empty() || config.cernereProjectClientSecret.empty()) {
+    if (!has_project_credentials(config)) {
         return cernere::static_service_token_provider(config.cernereServiceToken);
     }
     return cernere::make_service_token_provider({config.cernereBaseUrl, config.cernereProjectClientId, config.cernereProjectClientSecret}, fetch, turn);
@@ -137,6 +146,13 @@ Service::Service(config::OstiariusConfig config, const config::Env& env, LogLine
         log_("[ostiarius] " + std::string(method) + " " + std::string(path) + " で例外: " + std::string(what));
     };
     app_ = std::make_unique<App>(turn_, std::move(options));
+    if (has_project_credentials(config_)) {
+        profiles_ = std::make_unique<cernere::ProfileClient>(
+            cernere::ProfileClientConfig{config_.cernereBaseUrl, config_.cernereProjectClientId, config_.cernereProjectClientSecret}, fetch_, turn_, log_);
+    } else {
+        log_("[ostiarius] CERNERE_PROJECT_CLIENT_ID/_SECRET 未設定 → vantan_user プロフィール enrichment は無効 "
+             "(モバイルチェックインは department/grade/name を表示しません)");
+    }
     add_status_routes();
     add_routes();
 
@@ -207,6 +223,7 @@ void Service::add_routes() {
     routes::add_kiosk_routes(router, {kiosk_authorization_, identity_sessions_, config_.pwaOrigin});
 
     checkin::LoginCheckinDeps login{config_.cernereBaseUrl, config_.facilityId, config_.lanId, challenges_, key_.key, {}, db_, fetch_, log_};
+    if (profiles_) login.profile = [this](const std::string& user_id) { return profiles_->get(user_id); };
     routes::add_mobile_checkin_routes(
         router, {config_.wifiSsid, config_.wifiPassword, config_.aedilisBaseUrl, has_method(config_.legacyMethods, "session"),
                  has_method(config_.legacyMethods, "password"), std::move(login),
@@ -279,8 +296,27 @@ void Service::start_cernere_sync() {
     }}));
 }
 
+/** 起動時に 1 回と日次。書き出しの間も要求に答えられるよう、別の接続で読む (WAL なので書き込みとも並ぶ)。 */
+void Service::start_backup() {
+    if (config_.backupDir.empty()) {
+        log_("[ostiarius] OSTIARIUS_BACKUP_DIR 未設定 → 施設内バックアップは無効 (ホスト故障時は全員再登録になります)");
+        return;
+    }
+    const auto backup = [this] {
+        try {
+            auto snapshot = store::Store::open(config_.dbPath);
+            face::run_face_backup(snapshot, {config_.backupDir, config_.dataDir}, snapshot.now());
+        } catch (const std::exception& error) {
+            // 媒体が外れているときなど。次の日にまた試す。
+            log_(std::string("[ostiarius] バックアップに失敗: ") + error.what());
+        }
+    };
+    jobs_.push_back(std::make_unique<PeriodicJob>(kBackupInterval, backup, PeriodicJob::FirstRun::now));
+}
+
 void Service::start_jobs() {
     start_cernere_sync();
+    start_backup();
     const auto every = [this](std::chrono::milliseconds interval, std::function<void()> work) {
         jobs_.push_back(std::make_unique<PeriodicJob>(interval, [this, work = std::move(work)] {
             const Turn::Hold hold(turn_);
@@ -319,6 +355,7 @@ void Service::listen(portus::EventLoop& loop) {
     log_(std::string("[ostiarius] listening on ") + (config_.tls.enabled && !lan_https_port_ ? "https" : "http") + "://" +
          (lan_https_port_ ? "127.0.0.1" : "0.0.0.0") + ":" + std::to_string(bound));
     log_startup();
+    provision_gateway_key();
 }
 
 void Service::log_startup() {
@@ -329,10 +366,33 @@ void Service::log_startup() {
     log_(std::string("[ostiarius] location statement=") +
          (config_.facilityLocation ? "enabled" : "disabled (OSTIARIUS_FACILITY_LAT/LON/RADIUS_M 未設定)"));
     log_("[ostiarius] credentials cached: " + std::to_string(db_.count_credentials()));
+    log_(std::string("[ostiarius] mobile-checkin: wifiQr=") + (config_.wifiSsid.empty() ? "off" : "on") +
+         " vantanUserEnrichment=" + (profiles_ ? "on" : "off") + " aedilis=" + (config_.aedilisBaseUrl.empty() ? "(未設定)" : config_.aedilisBaseUrl));
+}
+
+/** 公開鍵を Aedilis に登録する。設定が無ければ、運用者が登録できるようにログへ出す。 */
+void Service::provision_gateway_key() {
+    if (config_.aedilisBaseUrl.empty() || config_.aedilisAdminToken.empty()) {
+        log_("[ostiarius] AEDILIS_BASE_URL / AEDILIS_ADMIN_TOKEN 未設定 → 手動 provision");
+        log_("[ostiarius] ── gateway public key (PEM) — Aedilis の POST /api/admin/gateways に登録 ──");
+        log_(lapilli::text::js_trim(key_.public_key_pem));
+        log_("[ostiarius] ──────────────────────────────────────────────────────────────────");
+        return;
+    }
+    log_("[ostiarius] 公開鍵を Aedilis に自己登録します: " + config_.aedilisBaseUrl);
+    registration_ = std::jthread([this](const std::stop_token& stop) {
+        const Fetch fetch = [this](const std::string& url, const portus::FetchRequest& request) {
+            const Turn::Hold hold(turn_);
+            return fetch_(url, request);
+        };
+        checkin::register_gateway_key({config_.aedilisBaseUrl, config_.aedilisAdminToken, config_.lanId, config_.facilityId, key_.public_key_pem, config_.label},
+                                      {fetch, log_, [&stop] { return wait_unless_stopped(stop, kRegistrationRetryDelay); }, kRegistrationRetryDelay.count()});
+    });
 }
 
 void Service::stop(std::function<void()> on_stopped) {
     cancel_->store(true);
+    if (profiles_) profiles_->close();
     if (servers_.empty()) return on_stopped();
     const auto remaining = std::make_shared<std::size_t>(servers_.size());
     const auto done = std::make_shared<std::function<void()>>(std::move(on_stopped));
