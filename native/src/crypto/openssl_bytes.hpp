@@ -1,4 +1,4 @@
-// Domain: attestation-signing
+// Domain: native-runtime
 #pragma once
 // OpenSSL へ渡すバイト列と長さ。char と unsigned char の読み替えと int への変換を、ここだけで行う (RULE_CODE_CPP §C2.5 / §C2.6)。
 

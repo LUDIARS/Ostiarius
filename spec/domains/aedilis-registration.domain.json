@@ -8,12 +8,6 @@
       "pathPattern": "/server/aedilis-register\\.ts"
     },
     {
-      "namePattern": "registerGatewayKey"
-    },
-    {
-      "namePattern": "provisionGatewayKey"
-    },
-    {
       "pathPattern": "(^|/)server/aedilis-register\\.ts$"
     },
     {

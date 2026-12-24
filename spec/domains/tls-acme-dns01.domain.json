@@ -8,24 +8,6 @@
       "pathPattern": "/server/acme/"
     },
     {
-      "namePattern": "issueCertificate"
-    },
-    {
-      "namePattern": "decideRenewal"
-    },
-    {
-      "namePattern": "createOrder"
-    },
-    {
-      "namePattern": "cloudflare"
-    },
-    {
-      "namePattern": "^acme"
-    },
-    {
-      "namePattern": "runAcmeCli"
-    },
-    {
       "pathPattern": "(^|/)server/acme/[^/]+$"
     },
     {
