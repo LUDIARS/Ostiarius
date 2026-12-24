@@ -124,3 +124,38 @@ CI では確かめられない、会場の PC・本物の相手・本物の端�
 - 待ち受けは IPv4 だけ (ログの表示どおり `0.0.0.0`)。`localhost` は IPv4 に切り替わって届く。catalog の health は `127.0.0.1` で書く。
 - Node 版は `tsx watch` で、`server/` の更新を取り込むと自分で再起動した。C++ 版は一式を置き換えて再起動するまで変わらない。
 - 落ちたときに Excubitor が自動で起動し直すかは catalog の `restart_policy` で決まる。案では今と同じ (起動し直さない) にしてある。
+- **passkey は、この会場の所属者の分だけを受け取る** (Node 版は全会場の全員)。この版を会場へ入れる前に §8 を済ませる。
+
+## 8. 所属者だけを受け取る版を入れる前に
+
+`GET …/passkey/export?facilityId=` を呼ぶ版 (この節がある commit から後の一式) では、**Cernere でその会場の
+所属に登録していない人は、新しく会場で使えるようにならない。** Cernere も C++ 版になると、所属が外れた人と失効した passkey は会場の
+控えから消える。会場へ入れる時期は、下の人数を見てから利用者が決める。
+
+1. **会場ごとの人数** を Cernere の DB で見る (読むだけ。名前は出さない)。`everyone_with_passkey` と `members_with_passkey` の差が、
+   その会場で使えなくなる人の上限。
+
+   ```sql
+   SELECT o.id, count(DISTINCT m.user_id) AS members, count(DISTINCT p.user_id) AS members_with_passkey,
+          (SELECT count(DISTINCT user_id) FROM passkeys WHERE revoked_at IS NULL) AS everyone_with_passkey
+     FROM organizations o LEFT JOIN organization_members m ON m.organization_id = o.id
+     LEFT JOIN passkeys p ON p.user_id = m.user_id AND p.revoked_at IS NULL GROUP BY o.id;
+   ```
+
+2. **職員** が、その会場の組織に職員の役割 (`OSTIARIUS_STAFF_ROLES`、既定 `staff,admin`) で登録されていること。届く `roles` は
+   その会場の役割だけになるので、ここに職員でない役割で登録されている人は、ほかの会場で職員でも、次の同期から職員として入れなくなる。
+
+   ```sql
+   SELECT m.organization_id, m.role, count(DISTINCT m.user_id) AS members, count(DISTINCT p.user_id) AS members_with_passkey
+     FROM organization_members m LEFT JOIN passkeys p ON p.user_id = m.user_id AND p.revoked_at IS NULL
+    GROUP BY m.organization_id, m.role ORDER BY 1, 2;
+   ```
+
+3. 会場の `OSTIARIUS_FACILITY_ID` の行で、`members_with_passkey` が 0 でなく、職員の役割の人が 1 人以上いること。足りなければ
+   先に Cernere で所属を登録する。
+4. 一式を §6 の手順で置き換え、起動ログに `passkey sync ok` が出て、その件数が 1 と合うことを見る。職員が 1 回ログインしてみる。
+
+順番は **Ostiarius が先、Cernere の C++ 版が後**。直していない Ostiarius は C++ 版の Cernere から 400 を受け、前の控えのまま新しい人が増えない。
+Cernere が C++ 版になったあとに Ostiarius を Node 版へ戻した場合も同じ (前の控えの人はそのまま使える)。
+
+ログに `所属者が 0 件と返りました` か `読めない行がある` が出たら、控えは消していない。Cernere の登録か応答を直せば、次の同期で追いつく。

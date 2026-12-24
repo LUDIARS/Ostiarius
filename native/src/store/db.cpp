@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <iostream>
+#include <set>
 
 #include "lapilli/json.hpp"
 
@@ -450,6 +451,21 @@ void Store::upsert_credentials(const std::vector<CredentialInput>& rows) {
     sq::Transaction tx(db_);
     for (const auto& row : rows) write_credential(db_, row, now_());
     tx.commit();
+}
+
+std::int64_t Store::replace_credentials(const std::vector<CredentialInput>& rows) {
+    std::lock_guard lock(*mutex_);
+    std::set<std::string> kept;
+    for (const auto& row : rows) kept.insert(row.credentialId);
+    sq::Transaction tx(db_);
+    std::vector<std::string> gone;
+    db_.prepare("SELECT credential_id FROM credentials").for_each([&](const sq::Statement& r) {
+        if (auto id = r.column_text(0); !kept.contains(id)) gone.push_back(std::move(id));
+    });
+    for (const auto& id : gone) db_.prepare("DELETE FROM credentials WHERE credential_id = ?").bind_all(id).run();
+    for (const auto& row : rows) write_credential(db_, row, now_());
+    tx.commit();
+    return static_cast<std::int64_t>(gone.size());
 }
 
 std::optional<CredentialRow> Store::get_credential(const std::string& credential_id) {

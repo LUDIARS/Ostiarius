@@ -230,6 +230,8 @@ public:
     void upsert_credential(const CredentialInput& args);
     /** まとめて 1 トランザクションで取り込む。 */
     void upsert_credentials(const std::vector<CredentialInput>& rows);
+    /** 取り込みと同じ 1 トランザクションで、rows に無い行を消す。戻りは消した件数。 */
+    std::int64_t replace_credentials(const std::vector<CredentialInput>& rows);
     std::optional<CredentialRow> get_credential(const std::string& credential_id);
     std::vector<CredentialRow> list_credentials();
     std::int64_t count_credentials();

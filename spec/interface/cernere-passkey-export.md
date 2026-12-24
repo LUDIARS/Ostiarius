@@ -1,11 +1,12 @@
 # interface: Cernere passkey export (連携先 — 取得)
 
 Ostiarius が Cernere から passkey 公開鍵を取り込むための外部接点。Ostiarius は
-**クライアント側**。実装: `server/cernere-sync.ts`。
+**クライアント側**。実装: `native/src/cernere/credential_sync` (Node 版は `server/cernere-sync.ts`)。
 
 ## エンドポイント
 
-- `GET {CERNERE_BASE_URL}/api/auth/passkey/export`
+- `GET {CERNERE_BASE_URL}/api/auth/passkey/export?facilityId={OSTIARIUS_FACILITY_ID}` — この会場 (Cernere の組織) の所属者の分だけを
+  求める。Node 版の Ostiarius は `facilityId` を付けず、全会場の全員を受け取る。
 - 認証: `Authorization: Bearer {service token}`。通常は
   `CERNERE_PROJECT_CLIENT_ID` / `CERNERE_PROJECT_CLIENT_SECRET` で
   `POST /api/auth/login` を呼んで取得・更新する。`CERNERE_SERVICE_TOKEN` は
@@ -18,13 +19,16 @@ Ostiarius が Cernere から passkey 公開鍵を取り込むための外部接�
 
 ```jsonc
 {
+  "facilityId": "uuid",          // 任意。「これがこの会場の全部」の印 (C++ 版の Cernere だけが返す)
   "credentials": [
     {
       "userId": "string",          // 必須 (欠けると skip)
       "credentialId": "string",    // base64url、必須
       "publicKey": "string",       // base64 COSE、必須
       "counter": 0,                // 任意 (数値以外は 0)
-      "transports": ["internal"]   // 任意 (配列以外は [])
+      "transports": ["internal"],  // 任意 (配列以外は [])
+      "roles": ["member"],         // 任意。この会場での役割
+      "facilityIds": ["uuid"]      // 任意。あって自分の会場を含まない行は取り込まない
     }
   ]
 }
@@ -33,6 +37,17 @@ Ostiarius が Cernere から passkey 公開鍵を取り込むための外部接�
 - `credentials` が配列でなければ空配列扱い。
 - `userId` / `credentialId` / `publicKey` のいずれかが欠ける行は skip。
 - 取り込んだ行は `credentials` テーブルへ upsert ([data/credentials.md](../data/credentials.md))。
+
+### 控えから消すとき (C++ 版の Ostiarius だけ)
+
+応答の `facilityId` が自分の会場と同じなら、応答に無い行を、取り込みと同じ 1 つの transaction で消す (所属が外れた人・失効した passkey)。
+次のときは足すだけで、1 件も消さない。
+
+- 応答に `facilityId` が無い (Node 版の Cernere)。
+- 自分の会場の行が 0 件で、控えに行がある。所属の登録漏れで会場の全員が使えなくなるのを防ぐ。警告を残す。
+- 必須の値が欠けた行が混ざっている。応答が崩れていて、無い行が本当に無いとは言えない。警告を残す。
+
+`facilityId` があって自分の会場と違う応答は、失敗として扱い、取り込みもしない。
 
 ## エラー時の挙動 (Ostiarius 側)
 
