@@ -11,28 +11,10 @@
       "pathPattern": "/server/attestation-key\\.ts"
     },
     {
-      "namePattern": "signAttestation"
-    },
-    {
-      "namePattern": "verifyAttestation"
-    },
-    {
-      "namePattern": "loadOrCreateKeyPair"
-    },
-    {
-      "namePattern": "b64urlEncode"
-    },
-    {
-      "namePattern": "b64urlDecode"
-    },
-    {
       "pathPattern": "(^|/)server/attestation(?:-key)?\\.ts$"
     },
     {
       "pathPattern": "(^|/)native/src/attestation/(?:attestation|key_store|purpose_guard)\\.[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)native/src/crypto/[^/]+$"
     },
     {
       "pathPattern": "(^|/)native/src/contracts/(?:sign_attestation|attestation_purpose|foreign_attestation_purpose)\\.[^/]+$"

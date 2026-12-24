@@ -11,18 +11,6 @@
       "pathPattern": "/server/vantan-user-client\\.ts"
     },
     {
-      "namePattern": "startCernereSync"
-    },
-    {
-      "namePattern": "createVantanUserClient"
-    },
-    {
-      "namePattern": "getVantanUserProfile"
-    },
-    {
-      "namePattern": "VantanUserClient"
-    },
-    {
       "pathPattern": "(^|/)server/cernere-(?:sync|service-token)\\.ts$"
     },
     {

@@ -5,10 +5,7 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)server/contract-runtime\\.ts$"
-    },
-    {
-      "pathPattern": "^contract-runtime\\.ts$"
+      "pathPattern": "(^|/)contract-runtime\\.ts$"
     },
     {
       "pathPattern": "(^|/)contracts/[^/]+\\.contract\\.ts$"
@@ -18,9 +15,6 @@
     },
     {
       "pathPattern": "(^|/)native/src/contracts/(?:contract_runtime|support)\\.[^/]+$"
-    },
-    {
-      "pathPattern": "^native/augur\\.(?:contracts|inject)\\.json$"
     }
   ],
   "cardTemplate": "Summarise the \"contract-observation\" domain: Augur contract-wrap の観測ランタイムと述語モジュール。",

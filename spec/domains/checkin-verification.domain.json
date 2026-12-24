@@ -11,21 +11,6 @@
       "pathPattern": "/server/challenge-store\\.ts"
     },
     {
-      "namePattern": "makeCheckinRouter"
-    },
-    {
-      "namePattern": "ChallengeStore"
-    },
-    {
-      "namePattern": "sweep"
-    },
-    {
-      "namePattern": "consume"
-    },
-    {
-      "namePattern": "^checkin"
-    },
-    {
       "pathPattern": "(^|/)server/(?:passkey-checkin|challenge-store|kiosk-authorization|loopback)\\.ts$"
     },
     {

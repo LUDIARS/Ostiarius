@@ -11,18 +11,6 @@
       "pathPattern": "/server/routes/mobile-checkin\\.ts"
     },
     {
-      "namePattern": "makeMobileCheckinRouter"
-    },
-    {
-      "namePattern": "loginAndAttest"
-    },
-    {
-      "namePattern": "qrToBuffer"
-    },
-    {
-      "namePattern": "MobileCheckin"
-    },
-    {
       "pathPattern": "(^|/)server/mobile-checkin\\.ts$"
     },
     {

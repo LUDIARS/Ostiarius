@@ -11,21 +11,6 @@
       "pathPattern": "/server/lan-route\\.ts"
     },
     {
-      "namePattern": "resolveTlsConfig"
-    },
-    {
-      "namePattern": "detectLanIpv4"
-    },
-    {
-      "namePattern": "detectLanBaseUrl"
-    },
-    {
-      "namePattern": "detectDefaultRouteAddress"
-    },
-    {
-      "namePattern": "createLanBaseUrlResolver"
-    },
-    {
       "pathPattern": "(^|/)server/(?:tls-config|lan-route)\\.ts$"
     },
     {
