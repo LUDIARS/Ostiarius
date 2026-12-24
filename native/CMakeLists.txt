@@ -138,7 +138,10 @@ add_library(ostiarius_native_core STATIC
 target_include_directories(ostiarius_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(ostiarius_native_core PUBLIC Lapilli::core Lapilli::crypto lapilli::sqlite portus::portus OpenSSL::Crypto)
 if(WIN32)
+  target_sources(ostiarius_native_core PRIVATE src/net/dns_client_win.cpp)
   target_link_libraries(ostiarius_native_core PUBLIC iphlpapi ws2_32)
+else()
+  target_sources(ostiarius_native_core PRIVATE src/net/dns_client_posix.cpp)
 endif()
 ostiarius_configure_target(ostiarius_native_core)
 ostiarius_embed_web(ostiarius_native_core kiosk.html mobile-checkin.html mobile-checkin.wifi.html mobile-checkin.closed.html

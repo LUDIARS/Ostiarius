@@ -34,6 +34,7 @@
     { "glob": "native/src/lan_dns/*", "layer": "infrastructure" },
     { "glob": "native/src/net/*", "layer": "infrastructure" },
     { "glob": "native/src/store/*", "layer": "infrastructure" },
+    { "glob": "native/src/text/*", "layer": "shared" },
     { "glob": "contracts/*", "layer": "shared" },
     { "glob": "native/src/contracts/*", "layer": "shared" },
     { "glob": "native/tests/*", "layer": "shared" },

@@ -42,6 +42,7 @@ void sweep_rate_limit(RateLimitBuckets& buckets, std::int64_t now, std::int64_t 
 /** rateLimit middleware の状態 (bucket と掃除の間隔) を持つ。
  *  対象にするか (経路・loopback を除く) は呼び出し側が決める。アドレス不明は "unknown" の 1 bucket に入れる。 */
 // Thread-safety: thread-safe。
+// @spec HTTP 運用時のセキュリティ要件
 class RateLimiter {
 public:
     explicit RateLimiter(RateLimitPolicy policy = kDefaultRateLimit) : policy_(policy) {}

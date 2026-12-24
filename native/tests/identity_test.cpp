@@ -334,7 +334,8 @@ LAPILLI_TEST("the profile client stops at any point of connecting") {
     std::atomic<int> logins = 0;
     const auto client = [&](int status) {
         return std::make_unique<cernere::ProfileClient>(
-            cernere::ProfileClientConfig{"http://127.0.0.1:" + std::to_string(silent.port), "id", "secret"},
+            cernere::ProfileClientConfig{
+                .cernere_base_url = "http://127.0.0.1:" + std::to_string(silent.port), .client_id = "id", .client_secret = "secret"},
             [&logins, status](const std::string&, const portus::FetchRequest&) {
                 ++logins;
                 return answer(status, {{"accessToken", "token"}});
