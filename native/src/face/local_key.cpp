@@ -2,7 +2,6 @@
 #include "face/local_key.hpp"
 
 #include <cstring>
-#include <fstream>
 #include <iostream>
 #include <memory>
 
@@ -77,11 +76,11 @@ void write_key_file(const std::filesystem::path& path, const std::vector<StoredK
     file["keys"] = lapilli::Json::array();
     for (const auto& stored : keys) file["keys"].push_back(stored.raw);
     const std::string text = lapilli::json::stringify(file, 2) + "\n";
-    {
-        std::ofstream out(path, std::ios::binary | std::ios::trunc);
-        if (!out) throw FaceKeyError("[ostiarius] 顔鍵ファイルを書けません: " + path_text(path));
-        out.write(text.data(), static_cast<std::streamsize>(text.size()));
-        if (!out) throw FaceKeyError("[ostiarius] 顔鍵ファイルを書けません: " + path_text(path));
+    try {
+        // 途中で落ちても、前の鍵ファイルが壊れない (鍵を失うと、封じた顔データを開けなくなる)。
+        lapilli::fs::write_file_atomic(path, text, false);
+    } catch (const lapilli::fs::FsError&) {
+        throw FaceKeyError("[ostiarius] 顔鍵ファイルを書けません: " + path_text(path));
     }
     std::error_code ignored;  // Windows では実質効かない。ディスク暗号化が前提 (README)
     std::filesystem::permissions(path, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write,
@@ -135,7 +134,7 @@ const FaceKey* LocalFaceKeys::by_id(std::string_view key_id) const {
     return it == by_id_.end() ? nullptr : &it->second;
 }
 
-LocalFaceKeys load_local_face_keys(const std::filesystem::path& data_dir, std::int64_t now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-1", "155e2466", "src/face/local_key.cpp:136"}, ostiarius::contracts::load_local_face_keys_checks, [&]() -> LocalFaceKeys { /* augur-inject:contract-wrap:155e2466 */
+LocalFaceKeys load_local_face_keys(const std::filesystem::path& data_dir, std::int64_t now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-1", "155e2466", "src/face/local_key.cpp:135"}, ostiarius::contracts::load_local_face_keys_checks, [&]() -> LocalFaceKeys { /* augur-inject:contract-wrap:155e2466 */
     const auto path = data_dir / std::filesystem::path(std::string(kFaceKeyFileName));
     std::filesystem::create_directories(data_dir);
     auto keys = std::filesystem::exists(path) ? read_key_file(path) : std::vector<StoredKey>{};
