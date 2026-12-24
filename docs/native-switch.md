@@ -64,7 +64,7 @@ checkout (`${ARS_ROOT}\Ostiarius`) の直下で。1〜4 は Node 版が動いた
 
 5. 止める: `excubitorctl service ostiarius stop --json`。17590 を誰も待っていないことを確かめる (`Get-NetTCPConnection -LocalPort 17590 -State Listen`)。
 6. データ置き場を、**同じ PC の中で**丸ごと写しておく (`face-keys.json` を USB や NAS に出さない)。1 週間問題が無ければ消す。
-7. 起動設定を替える: [`native-switch/catalog.patch`](native-switch/catalog.patch) を当てた PR を main に入れ、PC の checkout に取り込む。
+7. 起動設定を替える: `excubitor.catalog.yaml` を C++ 版にする PR (#18) を main に入れ、PC の checkout に取り込む。
    Excubitor はファイルの変更を自分で読み直す。**この PR は一式を置く前に main に入れない** (取り込まれた PC で次の起動が
    「exec が存在しない」で止まる)。
 8. 起動する: `excubitorctl service ostiarius start --json` → §4 の「当日」。

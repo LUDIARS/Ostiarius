@@ -5,9 +5,9 @@ name: native
 on:
   push:
     branches: [main]
-    paths: ['native/**', 'server/**', 'contracts/**', 'scripts/native/**', 'test/webauthn-soft-authenticator.ts', 'package-lock.json', 'lib/lapilli', '.gitattributes', '.github/workflows/native.yml', 'excubitor.catalog.yaml', 'docs/native-switch/**']
+    paths: ['native/**', 'server/**', 'contracts/**', 'scripts/native/**', 'test/webauthn-soft-authenticator.ts', 'package-lock.json', 'lib/lapilli', '.gitattributes', '.github/workflows/native.yml']
   pull_request:
-    paths: ['native/**', 'server/**', 'contracts/**', 'scripts/native/**', 'test/webauthn-soft-authenticator.ts', 'package-lock.json', 'lib/lapilli', '.gitattributes', '.github/workflows/native.yml', 'excubitor.catalog.yaml', 'docs/native-switch/**']
+    paths: ['native/**', 'server/**', 'contracts/**', 'scripts/native/**', 'test/webauthn-soft-authenticator.ts', 'package-lock.json', 'lib/lapilli', '.gitattributes', '.github/workflows/native.yml']
 
 permissions:
   contents: read
@@ -109,9 +109,6 @@ jobs:
           node-version: "24.14.1"
           cache: npm
       - run: npm ci
-      # 段7 の起動設定の案が、いまの catalog に当たること (catalog を直したら案も作り直す)。
-      - name: Switch draft applies to the catalog
-        run: git apply --check docs/native-switch/catalog.patch
       - name: Stage 2 round trip (C++ writes, Node reads)
         run: |
           OSTIARIUS_STAGE2_OUT="$RUNNER_TEMP/stage2-cpp" build-native/ostiarius_native_test_stage2
