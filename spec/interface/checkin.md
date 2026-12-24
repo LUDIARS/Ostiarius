@@ -194,7 +194,7 @@ passkey-finish
 | 副作用 | 監査の記録を書き、Aedilis に出席が残る |
 | 使う相手 | `browser` (`/mobile-checkin`) |
 | 回数の上限 | 共通 |
-| `timeoutMs` | 142000。確認 120 秒、プロフィール 10 秒、記録 10 秒に 2 秒を足した |
+| `timeoutMs` | 30000。確認 8 秒、プロフィール 10 秒、記録 10 秒に 2 秒を足した |
 
 要求は `email:文字列, password:文字列` で、どちらも必須、空は不可。
 
@@ -218,7 +218,7 @@ Cernere はパスワードでのログインを廃止し、410 を返す。そ�
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 最長 140 秒待って、一度に返す |
+| 今の口 | 最長 28 秒待って、一度に返す |
 | 今の相手 | この PC が配る `/mobile-checkin` の画面だけ |
 | 変わること | 廃止するなら口が無くなる。残すなら、確認と記録が別々に届く |
 | 並べて動かす間 | 画面を同時に替えられるので、並べない |
@@ -234,7 +234,7 @@ Cernere はパスワードでのログインを廃止し、410 を返す。そ�
 | 副作用 | 監査の記録を書き、Aedilis に出席が残る |
 | 使う相手 | `browser` (Cernere の `/checkin`) |
 | 回数の上限 | 共通 |
-| `timeoutMs` | 142000。`checkin.password.submit` と同じ根拠 |
+| `timeoutMs` | 30000。`checkin.password.submit` と同じ根拠 |
 
 要求は、`authorization: Bearer <token>` か、本文の `accessToken:文字列`。どちらかが必須で、見出しを先に使う。
 
@@ -247,7 +247,7 @@ login-checkin
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 上限の時間 |
 |---|---|---|---|---|---|---|
-| `identify` | - | 必須 | `method, assurance` | `identity-refused` (再試行不可)、`identity-unavailable` (再試行可)。残る副作用は無い | `cernere` の `GET /api/auth/me` (`checkin.password.submit` では `POST /api/auth/login`) | 120 秒 |
+| `identify` | - | 必須 | `method, assurance` | `identity-refused` (再試行不可)、`identity-unavailable` (再試行可)。残る副作用は無い | `cernere` の `GET /api/auth/me` (`checkin.password.submit` では `POST /api/auth/login`) | 8 秒 |
 | `profile` | `identify` | 任意 | `departmentName:文字列, grade:数値` | `profile-unavailable` (再試行可) | `cernere` の WebSocket `managed_project.get_user_data` | 10 秒 |
 | `record` | `identify` | 必須 | `attendanceId, matchedReservation` | [上の表](#出席の証明と送信) | `aedilis` の `POST /api/checkin/gateway-verify` | 10 秒 |
 
@@ -274,7 +274,7 @@ login-checkin
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 最長 140 秒待って、一度に返す |
+| 今の口 | 最長 28 秒待って、一度に返す |
 | 今の相手 | Cernere の `frontend/src/pages/CheckinPage.tsx` |
 | 変わること | 確認、プロフィール、記録が別々に届く |
 | 並べて動かす間 | Cernere の画面を今の応答の形に合わせてから、一緒に替える |

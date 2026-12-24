@@ -15,6 +15,7 @@
 
 import type { ServiceTokenProvider } from '../cernere-service-token.ts';
 import { cernereTime } from '../cernere-time.ts';
+import { SCREEN_TIMEOUT_MS, SYNC_TIMEOUT_MS } from '../outbound-wait.ts';
 
 export interface CernereConsentClientOptions {
   baseUrl: string;
@@ -66,7 +67,7 @@ export class CernereConsentClient {
    */
   async fetchPolicy(): Promise<ConsentPolicy | null> {
     try {
-      const response = await fetch(`${this.options.baseUrl}/api/identity/face-consent/policy`);
+      const response = await fetch(`${this.options.baseUrl}/api/identity/face-consent/policy`, { signal: AbortSignal.timeout(SCREEN_TIMEOUT_MS) });
       if (!response.ok) return null;
       const body = await response.json() as { version?: unknown; text?: unknown } | null;
       if (typeof body?.version !== 'string' || !body.version || typeof body.text !== 'string' || !body.text) return null;
@@ -84,6 +85,7 @@ export class CernereConsentClient {
   async recordConsent(studentAccessToken: string, policyVersion: string): Promise<ConsentAnswer> {
     try {
       const response = await fetch(`${this.options.baseUrl}/api/identity/face-consent`, {
+        signal: AbortSignal.timeout(SCREEN_TIMEOUT_MS),
         method: 'POST',
         headers: { authorization: `Bearer ${studentAccessToken}`, 'content-type': 'application/json' },
         body: JSON.stringify({ policyVersion, facilityId: this.options.facilityId }),
@@ -105,6 +107,7 @@ export class CernereConsentClient {
   async revokeConsent(input: RevokeConsentInput): Promise<boolean> {
     try {
       const response = await fetch(`${this.options.baseUrl}/api/identity/face-consent/revoke`, {
+        signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
         method: 'POST',
         headers: { authorization: `Bearer ${await this.options.serviceToken()}`, 'content-type': 'application/json' },
         body: JSON.stringify({

@@ -19,6 +19,7 @@ import { getSyncState, setSyncState } from '../db.ts';
 import type { ServiceTokenProvider } from '../cernere-service-token.ts';
 import { cernereTime, MAX_TIME_MS } from '../cernere-time.ts';
 import { deleteFaceRegistration, storeFaceConsentCopy } from './local-store.ts';
+import { SYNC_TIMEOUT_MS } from '../outbound-wait.ts';
 import { contract } from '../contract-runtime.ts'; /* augur-inject:import:5d4a556e */
 import augurContract_679fab4e from '../../contracts/apply-face-revocations.contract.ts'; /* augur-inject:contract-predicate:34fa2187 */
 
@@ -88,7 +89,7 @@ function toConsent(value: unknown): FaceConsentRecord | null {
 }
 
 async function getJson(url: URL, serviceToken: ServiceTokenProvider): Promise<{ status: number; body: unknown }> {
-  const response = await fetch(url, { headers: { authorization: `Bearer ${await serviceToken()}` } });
+  const response = await fetch(url, { headers: { authorization: `Bearer ${await serviceToken()}` }, signal: AbortSignal.timeout(SYNC_TIMEOUT_MS) });
   if (!response.ok) return { status: response.status, body: null };
   return { status: response.status, body: await response.json() };
 }

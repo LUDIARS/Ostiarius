@@ -58,7 +58,9 @@ std::string new_boundary() { return "----ostiarius" + lapilli::crypto::random_he
 
 SidecarHealth SidecarClient::health() const {
     try {
-        const auto response = fetch_(base_url_ + "/v1/health", {});
+        portus::FetchRequest request;
+        request.timeout_ms = server::kHealthTimeoutMs;
+        const auto response = fetch_(base_url_ + "/v1/health", request);
         if (!response.ok()) return {};
         const auto body = lapilli::json::try_parse(response.body);
         return {is_true(body, "ok"), server::string_field(body, "modelId").value_or("")};
@@ -70,6 +72,7 @@ SidecarHealth SidecarClient::health() const {
 std::optional<SidecarFace> SidecarClient::analyze(std::string_view frame, std::string_view want) const {
     const std::string boundary = new_boundary();
     portus::FetchRequest request;
+    request.timeout_ms = server::kScreenTimeoutMs;
     request.method = "POST";
     request.headers = {{"content-type", "multipart/form-data; boundary=" + boundary}};
     request.body.reserve(frame.size() + 512);
@@ -90,6 +93,7 @@ std::optional<SidecarFace> SidecarClient::analyze(std::string_view frame, std::s
 
 SidecarEmbedding SidecarClient::embed(std::string_view image) const {
     portus::FetchRequest request;
+    request.timeout_ms = server::kScreenTimeoutMs;
     request.method = "POST";
     request.headers = {{"content-type", "application/json"}};
     request.body = lapilli::json::stringify(Json{{"images", Json::array({lapilli::crypto::base64_encode(image)})}});

@@ -211,7 +211,7 @@ cookie を使う画面は `/kiosk/identity/…` を呼ぶ。
 | 認証と認可 | 受付端末。機微な経路 |
 | 副作用 | セッションを進め、期限を延ばす。本人が決まった一枚だけ、監査の記録を書いて Aedilis へ出席を送る。確かめられなければ outbox に積む |
 | 使う相手 | `browser` (`/kiosk`) |
-| 待つ長さ | 判定に最長 120 秒。本人が決まった一枚は、Aedilis の 10 秒が加わる |
+| 待つ長さ | 判定に最長 8 秒。本人が決まった一枚は、Aedilis の 10 秒が加わる |
 
 要求は `multipart/form-data`。
 
@@ -371,7 +371,7 @@ Cernere の MFA を、受付端末の前での本人確認で通す。流れと�
 | 認証と認可 | 受付端末。機微な経路 |
 | 副作用 | [`identity.face.frame`](#identityfaceframe) と同じ。本人が決まった一枚で、出席の代わりに MFA の証明を Cernere へ一回送る |
 | 使う相手 | `browser` (`/kiosk`) |
-| 待つ長さ | 判定に最長 120 秒。本人が決まった一枚は、service token の 120 秒と送信の 10 秒が加わる |
+| 待つ長さ | 判定に最長 8 秒。本人が決まった一枚は、service token の 8 秒と送信の 10 秒が加わる |
 
 要求は `multipart/form-data` で、`identitySessionId` ([`identity.session.create`](#identitysessioncreate) の値) と `frame` が必須。
 `frame` の値域は `identity.face.frame` と同じ。成功は 200 で、`identity.face.frame` の応答から `attendance` を除き、`issued` のときだけ
@@ -424,7 +424,7 @@ Cernere の MFA を、受付端末の前での本人確認で通す。流れと�
 | 副作用 | challenge を使い切り、証明を Cernere へ一回送る。失敗しても送り直さない |
 | 使う相手 | `browser` (`/kiosk`) |
 | 回数の上限 | 共通 |
-| `timeoutMs` | 132000。service token の 120 秒と、送信の 10 秒に 2 秒を足した |
+| `timeoutMs` | 20000。service token の 8 秒と、送信の 10 秒に 2 秒を足した |
 
 要求は `response:object` で、必須。[`checkin.passkey.finish`](checkin.md#checkinpasskeyfinish) と同じ。
 
@@ -437,7 +437,7 @@ mfa-passkey-finish
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 上限の時間 |
 |---|---|---|---|---|---|---|
 | `verify` | - | 必須 | なし。利用者 ID は出さない | 下の拒否。受付の前に拒む | 自分 | 2 秒 |
-| `submit` | `verify` | 必須 | なし。受け付けたかどうかだけ | `mfa-rejected` (再試行不可)、`cernere-unreachable` (残る副作用は `unknown`)、`service-token-unavailable`。どれもセッションは終わる | `cernere` の `POST /api/auth/login` と `POST /api/mfa/onsite/attestations` | 130 秒 |
+| `submit` | `verify` | 必須 | なし。受け付けたかどうかだけ | `mfa-rejected` (再試行不可)、`cernere-unreachable` (残る副作用は `unknown`)、`service-token-unavailable`。どれもセッションは終わる | `cernere` の `POST /api/auth/login` と `POST /api/mfa/onsite/attestations` | 18 秒 |
 
 深さは 2、単位は最大 3。
 
@@ -458,7 +458,7 @@ mfa-passkey-finish
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 最長 130 秒待って、一度に返す |
+| 今の口 | 最長 18 秒待って、一度に返す |
 | 今の相手 | `/kiosk` の画面。ログイン中の端末は、結果を Cernere から受け取る |
 | 変わること | 1 秒で「確かめた。送信中」が分かる |
 | 並べて動かす間 | 画面を同時に替えられるので、並べない |

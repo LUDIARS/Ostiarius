@@ -15,6 +15,7 @@ bool is_attendance_payload(const std::string& payload) {
 
 bool resend(const std::string& url, const std::string& token, const std::string& payload, const server::Fetch& fetch) {
     portus::FetchRequest request;
+    request.timeout_ms = server::kSyncTimeoutMs;
     request.method = "POST";
     request.headers = {{"authorization", "Bearer " + token}, {"content-type", "application/json"}};
     request.body = payload;

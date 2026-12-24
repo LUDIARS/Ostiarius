@@ -13,6 +13,8 @@
 //   → 200 { tokenType: "project", accessToken, expiresIn }
 
 /** 呼ぶたびに「いま有効な」 Bearer を返す。 期限管理は実装側の責務。 */
+import { SCREEN_TIMEOUT_MS } from './outbound-wait.ts';
+
 export type ServiceTokenProvider = () => Promise<string>;
 
 /** 期限ぎりぎりの token を配らないための猶予。 通信と検証の往復ぶんを見込む。 */
@@ -51,6 +53,7 @@ export function createServiceTokenProvider(options: ServiceTokenOptions): Servic
 
   async function login(): Promise<CachedToken> {
     const response = await fetchImpl(`${baseUrl}/api/auth/login`, {
+      signal: AbortSignal.timeout(SCREEN_TIMEOUT_MS),
       method: 'POST',
       // The request body contains the client secret. Never follow a redirect
       // that could forward it to an unintended origin.

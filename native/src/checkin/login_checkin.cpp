@@ -54,6 +54,7 @@ LoginAttested attest(const LoginCheckinDeps& deps, const std::string& user_id, s
 std::variant<LoginAttested, LoginRefused> login_and_attest(const LoginCheckinDeps& deps, const std::string& email,
                                                            const std::string& password) {
     portus::FetchRequest request;
+    request.timeout_ms = server::kScreenTimeoutMs;
     request.method = "POST";
     request.headers = {{"content-type", "application/json"}};
     request.body = lapilli::json::stringify(Json{{"email", email}, {"password", password}});
@@ -82,6 +83,7 @@ std::variant<LoginAttested, LoginRefused> login_and_attest(const LoginCheckinDep
 
 std::variant<LoginAttested, LoginRefused> token_and_attest(const LoginCheckinDeps& deps, const std::string& access_token) {
     portus::FetchRequest request;
+    request.timeout_ms = server::kScreenTimeoutMs;
     request.headers = {{"authorization", "Bearer " + access_token}};
     portus::FetchResponse response;
     try {

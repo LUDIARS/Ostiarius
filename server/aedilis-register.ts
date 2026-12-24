@@ -13,6 +13,8 @@
 //
 // SRP: HTTP 登録だけに責務を絞る。 「やるか否か」 の判断 (env 揃い) は呼び出し側。
 
+import { SYNC_TIMEOUT_MS } from './outbound-wait.ts';
+
 export interface AedilisRegisterOptions {
   baseUrl: string; // 末尾スラッシュ無し (config 側で正規化済み)
   adminToken: string; // admin Cernere Bearer
@@ -57,7 +59,7 @@ export async function registerGatewayKey(opts: AedilisRegisterOptions): Promise<
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      let res = await fetch(url, { headers: { authorization: `Bearer ${opts.adminToken}` } });
+      let res = await fetch(url, { headers: { authorization: `Bearer ${opts.adminToken}` }, signal: AbortSignal.timeout(SYNC_TIMEOUT_MS) });
       if (res.ok && isRegistered(opts, await res.json().catch(() => null))) {
         console.log(`[ostiarius] 公開鍵は Aedilis に登録済みです: ${url} lanId=${opts.lanId}`);
         return true;
@@ -66,6 +68,7 @@ export async function registerGatewayKey(opts: AedilisRegisterOptions): Promise<
       if (res.ok || res.status === 404 || res.status === 405) {
         res = await fetch(url, {
           method: 'POST',
+          signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
           headers: {
             authorization: `Bearer ${opts.adminToken}`,
             'content-type': 'application/json',

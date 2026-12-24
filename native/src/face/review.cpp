@@ -59,6 +59,7 @@ std::vector<Json> roster_users(const ReviewRoster& roster) {
     portus::Url base;
     if (!portus::parse_url(roster.cernere_base_url, base)) throw std::runtime_error("Invalid URL");
     portus::FetchRequest request;
+    request.timeout_ms = server::kScreenTimeoutMs;
     request.headers = {{"authorization", "Bearer " + roster.service_token()}};
     const auto response = roster.fetch(base.origin() + "/api/identity/roster?facilityId=" + server::encode_uri_component(roster.facility_id), request);
     if (!response.ok()) throw std::runtime_error("roster failed: HTTP " + std::to_string(response.status));

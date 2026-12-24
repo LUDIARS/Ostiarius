@@ -20,6 +20,7 @@ constexpr double kFallbackTtlMs = 5 * 60'000;
 
 TimedToken login(const ServiceTokenOptions& options, const server::Fetch& fetch, const http_security::Clock& now) {
     portus::FetchRequest request;
+    request.timeout_ms = server::kScreenTimeoutMs;
     request.method = "POST";
     request.headers = {{"content-type", "application/json"}};
     request.body = lapilli::json::stringify(Json{{"grant_type", "project_credentials"},

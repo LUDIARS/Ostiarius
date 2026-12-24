@@ -27,6 +27,7 @@ std::optional<ResolvedStudent> StudentAuth::resolve(const std::optional<std::str
 std::optional<ResolvedStudent> StudentAuth::exchange(const std::string& code) const {
     try {
         portus::FetchRequest request;
+        request.timeout_ms = server::kScreenTimeoutMs;
         request.method = "POST";
         request.headers = {{"authorization", "Bearer " + service_token_()}, {"content-type", "application/json"}};
         request.body = lapilli::json::stringify(Json{{"code", code}});

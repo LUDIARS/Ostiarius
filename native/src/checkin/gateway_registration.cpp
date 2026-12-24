@@ -38,8 +38,10 @@ bool is_registered(const GatewayRegistration& registration, const std::string& b
 bool register_gateway_key(const GatewayRegistration& registration, const RegistrationHooks& hooks) {
     const std::string url = registration.base_url + "/api/admin/gateways";
     portus::FetchRequest lookup;
+    lookup.timeout_ms = server::kSyncTimeoutMs;
     lookup.headers = {{"authorization", "Bearer " + registration.admin_token}};
     portus::FetchRequest request;
+    request.timeout_ms = server::kSyncTimeoutMs;
     request.method = "POST";
     request.headers = {{"authorization", "Bearer " + registration.admin_token}, {"content-type", "application/json"}};
     request.body = lapilli::json::stringify(lapilli::Json{{"lanId", registration.lan_id},
