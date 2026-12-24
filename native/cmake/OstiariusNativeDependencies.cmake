@@ -57,7 +57,7 @@ lorica_harden_target(lapilli_sqlite)
 # --- Portus (HTTP サーバー / クライアント、WebSocket クライアント) --------------------------------
 # Portus は Lorica を find_package(Lorica 0.1 CONFIG) で探す (セットアップ済みのパッケージ前提)。Lapilli が
 # add_subdirectory した Lorica::boundary と lorica_harden_target() をそのまま使うよう、SQLite と同じ redirect を置く。
-# Portus のライブラリ本体は C++23、公開ヘッダは C++17 から読める (Ostiarius は C++20)。
+# Portus のライブラリ本体は C++23、公開ヘッダは C++17 から読める。
 file(WRITE "${CMAKE_FIND_PACKAGE_REDIRECTS_DIR}/lorica-config.cmake"
   "# Ostiarius native: Lorica::boundary と lorica_harden_target() は Lapilli が取り込んだ Lorica (cab4f12)\n")
 file(WRITE "${CMAKE_FIND_PACKAGE_REDIRECTS_DIR}/lorica-config-version.cmake"

@@ -10,7 +10,7 @@
 cmake_minimum_required(VERSION 3.24)
 project(OstiariusNative VERSION 0.1.0 LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -24,7 +24,7 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/OstiariusNativeDependencies.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/OstiariusWebAssets.cmake")
 
 function(ostiarius_configure_target target)
-  target_compile_features(${target} PUBLIC cxx_std_20)
+  target_compile_features(${target} PUBLIC cxx_std_23)
   target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
   if(MSVC)
     # /wd4100: Augur の契約ランタイム (写し、手で直さない) の check_pre が述語なしの分岐で引数を使わず、
