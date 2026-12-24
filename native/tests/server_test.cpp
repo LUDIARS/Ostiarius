@@ -178,7 +178,7 @@ LAPILLI_TEST("a handler failure hides its detail and still carries the defence h
     TestApp test;
     const auto failed = test.app.run(request("GET", "/throws"));
     LAPILLI_CHECK_EQ(failed.status, 500);
-    LAPILLI_CHECK_EQ(failed.body, std::string("Internal Server Error"));
+    LAPILLI_CHECK_EQ(failed.body, std::string(R"({"error":"internal_error"})"));
     LAPILLI_CHECK(failed.has("content-security-policy"));
     const auto bad = test.app.run(request("GET", "/a\\b"));
     LAPILLI_CHECK_EQ(bad.status, 400);

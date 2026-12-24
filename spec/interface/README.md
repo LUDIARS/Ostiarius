@@ -120,7 +120,7 @@ JSON を受ける口へは、`content-type: application/json` で送る。
 
 - 出席の口の一部は、`error` に利用者へ見せる文章を入れる。定義に「文章」と書く。
 - Cocoiru の口は、処理に入ってからの失敗に `retryable: false` を足す。
-- 500 と 503 は、文字列の本文 (`text/plain`) で返る。
+- 処理の待ち行列があふれたときの 503 は、文字列の本文 (`text/plain`) で返る。HTTP の部品 (Portus) が返す応答で、このリポでは形を替えられない。
 
 ### 共通の拒否
 
@@ -138,7 +138,7 @@ JSON を受ける口へは、`content-type: application/json` で送る。
 | 413 | `payload_too_large` | 本文の上限 | 小さくする |
 | 421 | `misdirected_host` | 許可していない `Host` | 案内された URL を使う |
 | 429 | `rate_limited` | 回数の上限。`retry-after` に秒数 | その秒数を待つ |
-| 500 | (文字列) | 処理の中の例外。`multipart/form-data` を読めないときも含む | 入力を確かめ、続くなら運用者へ |
+| 500 | `internal_error` | 処理の中の例外。`multipart/form-data` を読めないときも含む | 入力を確かめ、続くなら運用者へ |
 | 503 | (文字列) | 待ち行列があふれた、停止中 | 時間を置く |
 
 ### 一度に一つだけ処理する仕組み (Turn)
