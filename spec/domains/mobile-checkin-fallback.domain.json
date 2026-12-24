@@ -30,6 +30,12 @@
     },
     {
       "pathPattern": "(^|/)test/mobile-checkin\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/checkin/(?:login_checkin)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/routes/(?:mobile_checkin_routes)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"mobile-checkin-fallback\" domain: PC無し/未登録passkeyの来場者向けフォールバック: Wi-Fi QR 生成 + email/password ログイン → 同一署名形式の attestation 発行のオーケストレーション。passkey 経路より弱い本人確認をアクセシビリティとのトレードオフで許容。",

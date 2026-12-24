@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #include "http_security/lan_guard.hpp"
 
 #include <string>

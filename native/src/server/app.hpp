@@ -1,3 +1,4 @@
+// Domain: native-runtime
 #pragma once
 // server/http-security/install.ts と index.ts の app 組み立ての移植。要求の守りと経路の照合を持つ。
 //

@@ -1,3 +1,4 @@
+// Domain: gateway-bootstrap
 #pragma once
 // server/config.ts の移植。env 解決 (CONTRACTS.md §3 の config 表)。
 //

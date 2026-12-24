@@ -1,3 +1,4 @@
+// Domain: native-runtime
 #pragma once
 // 止める合図で打ち切れる待ち (setTimeout の代わりに、専用のスレッドで使う)。
 

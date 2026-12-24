@@ -1,3 +1,4 @@
+// Domain: face-verification
 #include "face/local_store.hpp"
 
 #include <cmath>
@@ -11,7 +12,7 @@
 
 namespace ostiarius::face {
 
-std::int64_t store_face_template(store::Store& db, const LocalFaceKeys& keys, const StoreTemplateInput& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-2", "55a0ad2e", "src/face/local_store.cpp:9"}, ostiarius::contracts::store_face_template_checks, [&]() -> std::int64_t { /* augur-inject:contract-wrap:55a0ad2e */
+std::int64_t store_face_template(store::Store& db, const LocalFaceKeys& keys, const StoreTemplateInput& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-2", "55a0ad2e", "src/face/local_store.cpp:10"}, ostiarius::contracts::store_face_template_checks, [&]() -> std::int64_t { /* augur-inject:contract-wrap:55a0ad2e */
     auto sealed = seal_face_template(keys, input.embedding);
     const std::int64_t version = input.version.value_or(db.now());
     db.upsert_face_template({input.userId, input.facilityId, std::move(sealed.sealed), sealed.keyId, input.modelId, input.quality,
@@ -34,7 +35,7 @@ bool activate_face_template(store::Store& db, const std::string& user_id) {
     return db.set_face_template_state(user_id, store::FaceTemplateState::active);
 }
 
-void store_face_photo(store::Store& db, const LocalFaceKeys& keys, const StorePhotoInput& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-5", "0ef5a86d", "src/face/local_store.cpp:32"}, ostiarius::contracts::store_face_photo_checks, [&]() -> void { /* augur-inject:contract-wrap:0ef5a86d */
+void store_face_photo(store::Store& db, const LocalFaceKeys& keys, const StorePhotoInput& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-5", "0ef5a86d", "src/face/local_store.cpp:33"}, ostiarius::contracts::store_face_photo_checks, [&]() -> void { /* augur-inject:contract-wrap:0ef5a86d */
     db.upsert_face_photo({input.userId, input.facilityId, seal_face_value(keys.photo_key(), input.bytes), keys.photo_key().keyId,
                           input.contentType, input.consentId, input.createdAt.value_or(db.now())});
 }, db, keys, input); /* augur-inject:contract-end:0ef5a86d */ }
@@ -62,7 +63,7 @@ bool is_face_consent_usable(const std::optional<store::FaceConsentCopyRow>& cons
     return now - consented_at <= kFaceConsentMaxAgeMs;
 }
 
-FaceRoster build_face_roster(store::Store& db, const LocalFaceKeys& keys, const std::string& model_id, std::int64_t now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-4", "b7f0fcd9", "src/face/local_store.cpp:60"}, ostiarius::contracts::build_face_roster_checks, [&]() -> FaceRoster { /* augur-inject:contract-wrap:b7f0fcd9 */
+FaceRoster build_face_roster(store::Store& db, const LocalFaceKeys& keys, const std::string& model_id, std::int64_t now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-4", "b7f0fcd9", "src/face/local_store.cpp:61"}, ostiarius::contracts::build_face_roster_checks, [&]() -> FaceRoster { /* augur-inject:contract-wrap:b7f0fcd9 */
     FaceRoster roster;
     for (const auto& row : db.list_face_templates(store::FaceTemplateState::active)) {
         if (row.model_id != model_id) continue;
@@ -166,7 +167,7 @@ double revocation_since(store::Store& db, std::int64_t lookback_ms, std::int64_t
     return std::isfinite(stored) && stored > 0 ? stored : static_cast<double>(now - lookback_ms);
 }
 
-std::int64_t apply_face_revocations(store::Store& db, const std::vector<FaceRevocation>& revocations) { return ::augur::invoke_observed(::augur::ContractSpec{"C-3", "f396fa1a", "src/face/local_store.cpp:164"}, ostiarius::contracts::apply_face_revocations_checks, [&]() -> std::int64_t { /* augur-inject:contract-wrap:f396fa1a */
+std::int64_t apply_face_revocations(store::Store& db, const std::vector<FaceRevocation>& revocations) { return ::augur::invoke_observed(::augur::ContractSpec{"C-3", "f396fa1a", "src/face/local_store.cpp:165"}, ostiarius::contracts::apply_face_revocations_checks, [&]() -> std::int64_t { /* augur-inject:contract-wrap:f396fa1a */
     std::int64_t applied = 0;
     for (const auto& revocation : revocations) {
         if (revocation.userId.empty()) continue;

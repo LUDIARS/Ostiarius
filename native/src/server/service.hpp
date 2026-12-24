@@ -1,3 +1,4 @@
+// Domain: gateway-bootstrap
 #pragma once
 // server/index.ts の移植 (組み立て・起動・停止)。設定から部品を作り、経路を足し、待ち受ける。
 // 部品の寿命はこの型が持つ (宣言の順に作り、逆順に片付ける)。

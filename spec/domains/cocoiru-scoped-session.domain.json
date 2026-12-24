@@ -8,7 +8,10 @@
     { "pathPattern": "(^|/)server/routes/cocoiru-(checkin|native-session)\\.ts$" },
     { "pathPattern": "(^|/)server/vendor/cernere-composite/" },
     { "pathPattern": "(^|/)test/cocoiru-(native-session|scoped-checkin)\\.test\\.ts$" },
-    { "pathPattern": "(^|/)test/cocoiru-authority-fixture\\.ts$" }
+    { "pathPattern": "(^|/)test/cocoiru-authority-fixture\\.ts$" },
+    { "pathPattern": "(^|/)native/src/cocoiru/[^/]+$" },
+    { "pathPattern": "(^|/)native/src/cernere/(?:composite)\\.[^/]+$" },
+    { "pathPattern": "(^|/)native/src/routes/(?:cocoiru_routes)\\.[^/]+$" }
   ],
   "specRefs": ["spec/feature/cocoiru-scoped-native-session.md", "spec/feature/cocoiru-lan-attendance.md", "spec/setup/cocoiru-native-session.md"]
 }

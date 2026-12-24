@@ -1,3 +1,4 @@
+// Domain: lan-https-endpoint
 #include "net/interfaces.hpp"
 
 #ifdef _WIN32

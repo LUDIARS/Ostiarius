@@ -1,3 +1,4 @@
+// Domain: gateway-bootstrap
 #pragma once
 // 秘密鍵などを、所有者だけが読める形で書く。
 

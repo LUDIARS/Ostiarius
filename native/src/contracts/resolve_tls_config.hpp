@@ -1,3 +1,4 @@
+// Domain: lan-https-endpoint
 #pragma once
 // C-7 resolve_tls_config: off のときだけ無効、required のときだけ有効で、有効なら 3 値が揃い
 // ホスト名に scheme・port・path が無い。TS 版の postThrow (エラー文に鍵を載せない) は C++ の

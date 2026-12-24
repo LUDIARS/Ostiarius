@@ -1,3 +1,4 @@
+// Domain: qr-encoding
 #include "qr/qr_code.hpp"
 
 #include <algorithm>

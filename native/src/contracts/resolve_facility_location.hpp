@@ -1,3 +1,4 @@
+// Domain: facility-location
 #pragma once
 // C-23 resolve_facility_location: 3 値のどれかが空なら null。返すなら緯度経度は範囲内、半径は正の整数。
 #include <cmath>

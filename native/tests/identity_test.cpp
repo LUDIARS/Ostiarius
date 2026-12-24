@@ -1,3 +1,4 @@
+// Domain: face-verification
 // 段4 の後半と段5: 顔照合・登録・現地確認・会場登録・Cocoiru・Cernere や Aedilis との連携のうち、実際の要求で比べる試験 (scripts/native/parity) では
 // 確かめにくいもの (期限・同時の要求・サブネットの判定・契約)。応答そのものは parity が Node 版と比べる。
 #include <atomic>

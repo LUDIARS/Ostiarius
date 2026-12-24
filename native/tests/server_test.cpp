@@ -1,3 +1,4 @@
+// Domain: native-runtime
 // 段4: HTTP サーバーの部品のうち、実際の要求で比べる試験 (scripts/native/parity) では確かめにくいもの
 // (期限切れ・LAN の選び方・実行権・停止)。経路と守りの応答そのものは parity が Node 版と比べる。
 #include <atomic>

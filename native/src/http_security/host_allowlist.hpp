@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // server/http-security/host-allowlist.ts の移植。DNS リバインディング対策の Host ヘッダ検査 (C-16)。
 //

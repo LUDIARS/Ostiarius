@@ -1,0 +1,28 @@
+{
+  "name": "lan-http-security",
+  "description": "LAN に開く HTTP の守り。Host と Origin の許可リスト、接続の種類 (TLS・中継・loopback) の判定、経路ごとの要求の分類、回数の制限、要求 nonce、防御ヘッダ、会場の LAN と同じサブネットかの判定を持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)server/http-security/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)test/lan-http-hardening\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/http_security/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/contracts/(?:build_security_headers|classify_transport|consume_request_nonce|hit_rate_limit|is_allowed_host|resolve_allowed_origin)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/(?:http_security_test)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"lan-http-security\" domain: LAN に開く HTTP の守り。Host と Origin の許可リスト、接続の種類 (TLS・中継・loopback) の判定、経路ごとの要求の分類、回数の制限、要求 nonce、防御ヘッダ、会場の LAN と同じサブネットかの判定を持つ。",
+  "specRefs": [
+    "spec/feature/lan-https-and-lan-url.md"
+  ],
+  "rationale": "どの機能の経路にも同じ規則で掛かる境界で、個々の機能の都合では変えない。"
+}

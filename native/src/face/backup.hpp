@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/face/backup.ts の移植。施設内バックアップ (日次、直近 7 世代)。
 //

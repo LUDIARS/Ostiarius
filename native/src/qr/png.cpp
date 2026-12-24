@@ -1,3 +1,4 @@
+// Domain: qr-encoding
 #include <cstdint>
 
 #include "qr/qr_code.hpp"

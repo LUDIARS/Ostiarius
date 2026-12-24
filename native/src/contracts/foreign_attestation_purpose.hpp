@@ -1,3 +1,4 @@
+// Domain: attestation-signing
 #pragma once
 // C-27 foreign_attestation_purpose: 返すのは既知の purpose で、期待した purpose 自身は返さない。
 #include "contracts/contract_runtime.hpp"

@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #pragma once
 // passkey の begin / finish を経路へつなぐ (server/passkey-checkin.ts の mountPasskeyCheckin と routes/checkin.ts、routes/identity.ts)。
 

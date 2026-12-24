@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #pragma once
 // server/passkey-checkin.ts の移植 (WebAuthn の begin / finish)。HTTP には触れず、状態コードと JSON 本文を返す。
 // 経路 (/checkin/*・/identity/passkey/*・/kiosk/mfa/:id/passkey/*) への組み込みは段4。

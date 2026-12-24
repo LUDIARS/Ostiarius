@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/face/local-store.ts・consent-policy.ts・template-roster.ts・matcher.ts・revocation-sync.ts (適用部分) の移植。
 // 顔データ (テンプレート・写真・同意の写し) の **ローカル正本** への読み書きと、照合 roster の構築。

@@ -1,3 +1,4 @@
+// Domain: credential-cache
 #include "store/db.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: mobile-checkin-fallback
 #pragma once
 // server/mobile-checkin.ts の移植。passkey の無い来場者向けに、Cernere のログイン (メール + パスワード) か
 // 既存のセッション (accessToken) で本人を確かめ、低保証の attestation を発行する。

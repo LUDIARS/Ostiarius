@@ -1,3 +1,4 @@
+// Domain: native-runtime
 #pragma once
 // setInterval の代わり。専用のスレッドで一定の間隔ごとに仕事をする (重ならない。前の回が長引けば次は遅れる)。
 

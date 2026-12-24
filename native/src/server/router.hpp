@@ -1,3 +1,4 @@
+// Domain: native-runtime
 #pragma once
 // 経路表。Hono の Router と同じ照合 (末尾スラッシュを区別・`:name` は 1 区切り・HEAD は GET で受ける) だけを持つ。
 // 接頭辞をまたぐ middleware は使わず、経路ごとの検査はハンドラの先頭に書く。

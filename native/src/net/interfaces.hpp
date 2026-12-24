@@ -1,3 +1,4 @@
+// Domain: lan-https-endpoint
 #pragma once
 // os.networkInterfaces() の代わり。libuv (Node) と同じ基準で、動いているインタフェースだけを返す。
 //   POSIX: IFF_UP かつ IFF_RUNNING。Windows: OperStatus が up。名前は Node と同じ (POSIX は eth0、Windows は「Wi-Fi」などの表示名)。

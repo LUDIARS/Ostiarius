@@ -1,3 +1,4 @@
+// Domain: attendance-delivery
 #pragma once
 // server/automatic-attendance.ts の移植。GLab が発行する短命な「この会場で出席する」証明を確かめる。
 

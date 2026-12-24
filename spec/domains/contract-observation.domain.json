@@ -15,6 +15,12 @@
     },
     {
       "pathPattern": "(^|/)augur\\.(?:contracts|inject)\\.json$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/contracts/(?:contract_runtime|support)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/augur\\.(?:contracts|inject)\\.json$"
     }
   ],
   "cardTemplate": "Summarise the \"contract-observation\" domain: Augur contract-wrap の観測ランタイムと述語モジュール。",

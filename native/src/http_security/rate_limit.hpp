@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // server/http-security/rate-limit.ts の移植 (C-18)。LAN 向けの開始・照合系 API の IP 単位レート制限
 // (メモリ上の固定窓)。単一ゲートウェイ前提なので再起動で消えてよい。

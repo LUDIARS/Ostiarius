@@ -1,3 +1,4 @@
+// Domain: lan-https-endpoint
 #pragma once
 // server/lan-route.ts の移植。会場端末が今つながっている LAN で、ブラウザから届く URL を求める。
 // Wi-Fi のインタフェースを優先し、無ければ OS の既定経路、それも無ければ候補が 1 つのときだけそれを使う。

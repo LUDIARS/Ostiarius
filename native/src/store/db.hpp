@@ -1,3 +1,4 @@
+// Domain: credential-cache
 #pragma once
 // server/db.ts の移植。Ostiarius の永続層 (SQLite、lapilli::sqlite)。
 //

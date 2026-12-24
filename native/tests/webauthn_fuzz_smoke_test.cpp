@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 // fuzz の入口 (native/fuzz/webauthn_fuzz.cpp) を、fixture の入力を崩したもので短く回す。落ちなければよい。
 #include <cstdint>
 #include <random>

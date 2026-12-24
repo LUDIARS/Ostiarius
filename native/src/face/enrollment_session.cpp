@@ -1,3 +1,4 @@
+// Domain: face-verification
 #include "face/enrollment_session.hpp"
 
 #include <cmath>

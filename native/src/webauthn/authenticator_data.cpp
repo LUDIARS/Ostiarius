@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #include "webauthn/authenticator_data.hpp"
 
 #include <algorithm>

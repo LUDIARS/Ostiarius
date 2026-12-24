@@ -1,3 +1,4 @@
+// Domain: native-runtime
 #pragma once
 // 要求行のターゲットを Node 版と同じパスとして読む。
 //   1. @hono/node-server: `new URL()` で正規化する (ドットの区切りの解決・`#` 以降の切り捨て)。`\` は 400。

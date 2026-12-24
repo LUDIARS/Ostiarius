@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/face/challenge.ts の移植。写真や動画の提示を見分けるための動作の指示と、その進み具合の判定。
 

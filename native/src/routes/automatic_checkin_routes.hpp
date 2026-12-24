@@ -1,3 +1,4 @@
+// Domain: attendance-delivery
 #pragma once
 // server/routes/automatic-checkin.ts の移植。GLab の証明を持つ端末が会場の LAN に居るときだけ、出席の証明を返す。
 

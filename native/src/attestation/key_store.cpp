@@ -1,3 +1,4 @@
+// Domain: attestation-signing
 #include "attestation/key_store.hpp"
 
 #include "config/private_file.hpp"

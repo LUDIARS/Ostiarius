@@ -1,3 +1,4 @@
+// Domain: aedilis-registration
 #include "checkin/gateway_registration.hpp"
 
 

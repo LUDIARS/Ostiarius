@@ -1,3 +1,4 @@
+// Domain: lan-dns-publication
 #include "lan_dns/config.hpp"
 
 #include <algorithm>

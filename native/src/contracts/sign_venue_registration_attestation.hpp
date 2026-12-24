@@ -1,3 +1,4 @@
+// Domain: venue-registration
 #pragma once
 // C-24 sign_venue_registration_attestation: sub=null・lan・network・registration の会場登録 attestation。
 #include "contracts/contract_runtime.hpp"

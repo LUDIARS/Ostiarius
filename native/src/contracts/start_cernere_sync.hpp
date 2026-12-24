@@ -1,3 +1,4 @@
+// Domain: cernere-integration
 #pragma once
 // C-9 start_cernere_sync(schedule): 停止時に同期も止められるよう、止め方 (捨てると止まる値) を必ず返す。
 #include "contracts/contract_runtime.hpp"

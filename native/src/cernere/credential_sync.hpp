@@ -1,3 +1,4 @@
+// Domain: cernere-integration
 #pragma once
 // server/cernere-sync.ts の移植。Cernere の passkey 公開鍵を取り込み、以後の assertion を会場だけで検証できるようにする。
 // 届かなければ前回のキャッシュで続ける (警告だけ)。

@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // server/loopback.ts の移植。同一ホスト (loopback) からの接続かの判定。
 // プロキシヘッダは見ない (LAN 内の端末が loopback を名乗れてしまうため)。

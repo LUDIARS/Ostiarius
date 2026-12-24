@@ -1,3 +1,4 @@
+// Domain: onsite-mfa
 #pragma once
 // server/onsite-mfa/session-store.ts の移植。利用者端末が施設 LAN から届けた nonce を 1 件だけ持ち、kiosk の「確認待ち」に使う。
 // 同じ nonce は保持期間 (期限の後も含めて 10 分) に 1 回だけ。実行権を持って呼ぶ。
