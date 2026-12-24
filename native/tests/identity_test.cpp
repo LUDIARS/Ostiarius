@@ -135,7 +135,7 @@ LAPILLI_TEST("staff and enrollment sessions end after ten minutes") {
     face::StaffSessionStore staff(clock.read());
     const auto token = staff.create("staff-1");
     face::EnrollmentSessionStore enrollment(10 * 60'000, clock.read());
-    const auto id = enrollment.start("student-1", "staff-1", "student-token");
+    const auto id = enrollment.start("student-1", "staff-1", "student-token", "policy-1");
     LAPILLI_CHECK(!enrollment.add(id, embedding_text(1), 1));
     LAPILLI_CHECK(enrollment.consent(id, "consent-1"));
     LAPILLI_CHECK(!enrollment.get(id)->student_access_token);
@@ -214,7 +214,7 @@ LAPILLI_TEST("outbox rows are resent to their own target until they arrive") {
     LAPILLI_CHECK(!checkin::deliver_attestation(env.db, undelivered, att::sign_attestation(payload, key)));
     LAPILLI_CHECK_EQ(env.db.count_outbox(), std::int64_t{1});
     env.db.enqueue_outbox(std::string(checkin::kAttestationTarget), "not json");
-    cernere::enqueue_consent_revocation(env.db, {"student-1", std::nullopt, "staff-1"});
+    cernere::enqueue_consent_revocation(env.db, {"student-1", "staff-1"});
     env.db.enqueue_outbox(std::string(cernere::kConsentRevokeTarget), "{}");
 
     int status = 500;

@@ -17,6 +17,7 @@
 import type Database from 'better-sqlite3';
 import { getSyncState, setSyncState } from '../db.ts';
 import type { ServiceTokenProvider } from '../cernere-service-token.ts';
+import { cernereTime, MAX_TIME_MS } from '../cernere-time.ts';
 import { deleteFaceRegistration, storeFaceConsentCopy } from './local-store.ts';
 import { contract } from '../contract-runtime.ts'; /* augur-inject:import:5d4a556e */
 import augurContract_679fab4e from '../../contracts/apply-face-revocations.contract.ts'; /* augur-inject:contract-predicate:34fa2187 */
@@ -69,10 +70,11 @@ function toRevocation(value: unknown): FaceRevocation | null {
     userId: value.userId,
     facilityId: typeof value.facilityId === 'string' ? value.facilityId : '',
     reason: typeof value.reason === 'string' ? value.reason : 'unspecified',
-    at: typeof value.at === 'number' ? value.at : Date.now(),
+    at: cernereTime(value.at) ?? Date.now(),
   };
 }
 
+/** revokedAt が付いていれば、時刻として読めなくても失効として扱う。 */
 function toConsent(value: unknown): FaceConsentRecord | null {
   if (!isRecord(value) || typeof value.userId !== 'string' || !value.userId) return null;
   if (typeof value.consentId !== 'string' || !value.consentId) return null;
@@ -80,8 +82,8 @@ function toConsent(value: unknown): FaceConsentRecord | null {
     userId: value.userId,
     consentId: value.consentId,
     policyVersion: typeof value.policyVersion === 'string' ? value.policyVersion : 'unknown',
-    at: typeof value.at === 'number' ? value.at : Date.now(),
-    revokedAt: typeof value.revokedAt === 'number' ? value.revokedAt : null,
+    at: cernereTime(value.at) ?? Date.now(),
+    revokedAt: value.revokedAt === undefined || value.revokedAt === null ? null : cernereTime(value.revokedAt) ?? Date.now(),
   };
 }
 
@@ -94,7 +96,7 @@ async function getJson(url: URL, serviceToken: ServiceTokenProvider): Promise<{ 
 /** 失効指示の開始位置。未記録なら 30 日前 (バックアップ復元時の全量適用)。 */
 export function revocationSince(db: Database.Database, lookbackMs = DEFAULT_LOOKBACK_MS, now = Date.now()): number {
   const stored = Number(getSyncState(db, SINCE_STATE_KEY) ?? '');
-  return Number.isFinite(stored) && stored > 0 ? stored : now - lookbackMs;
+  return stored > 0 && stored <= MAX_TIME_MS ? stored : now - lookbackMs;
 }
 
 /**
@@ -118,7 +120,7 @@ export async function pullFaceRevocations(options: FaceSyncOptions, now = Date.n
   const since = revocationSince(options.db, options.lookbackMs, now);
   const url = new URL('/api/identity/face-revocations', options.baseUrl);
   url.searchParams.set('facilityId', options.facilityId);
-  url.searchParams.set('since', String(since));
+  url.searchParams.set('since', new Date(since).toISOString());
   try {
     const { status, body } = await getJson(url, options.serviceToken);
     if (status === 404) {
@@ -141,9 +143,27 @@ export async function pullFaceRevocations(options: FaceSyncOptions, now = Date.n
 }
 
 /**
- * 同意の全量を pull して写しを更新する。
- * 撤回済み (`revokedAt`) の同意はその場で登録ごと削除する (失効指示の取りこぼし対策)。
+ * 同意の全量を適用する。戻りは処理件数。
+ *
+ * 同じ人の同意は版を切り替えるたびに 1 件ずつ残るので、人ごとにまとめて決める。
+ * 有効な同意があれば最も新しいものを写し、1 件も無ければ登録ごと削除する
+ * (失効指示の取りこぼし対策)。
  */
+function applyFaceConsents(db: Database.Database, consents: readonly FaceConsentRecord[]): number {
+  const valid = new Map<string, FaceConsentRecord | null>();
+  for (const consent of consents) {
+    const newest = valid.get(consent.userId) ?? null;
+    if (consent.revokedAt || (newest && consent.at < newest.at)) valid.set(consent.userId, newest);
+    else valid.set(consent.userId, consent);
+  }
+  for (const [userId, consent] of valid) {
+    if (consent) storeFaceConsentCopy(db, consent);
+    else deleteFaceRegistration(db, userId);
+  }
+  return consents.length;
+}
+
+/** 同意の全量を pull して写しを更新する。 */
 export async function pullFaceConsents(options: FaceSyncOptions): Promise<FacePullResult> {
   const url = new URL('/api/identity/face-consents', options.baseUrl);
   url.searchParams.set('facilityId', options.facilityId);
@@ -157,17 +177,7 @@ export async function pullFaceConsents(options: FaceSyncOptions): Promise<FacePu
     const consents = Array.isArray(body.consents)
       ? body.consents.map(toConsent).filter((item): item is FaceConsentRecord => item !== null)
       : [];
-    let applied = 0;
-    for (const consent of consents) {
-      if (consent.revokedAt) {
-        deleteFaceRegistration(options.db, consent.userId);
-        applied += 1;
-        continue;
-      }
-      storeFaceConsentCopy(options.db, consent);
-      applied += 1;
-    }
-    return { ok: true, unsupported: false, applied };
+    return { ok: true, unsupported: false, applied: applyFaceConsents(options.db, consents) };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.warn(`[ostiarius] 同意の取得に失敗: ${message} — 前回の写しで継続します`);

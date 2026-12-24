@@ -67,10 +67,8 @@ void store_face_consent_copy(store::Store& db, const store::FaceConsentCopyRecor
 store::FaceSubjectRowCounts delete_face_registration(store::Store& db, const std::string& user_id);
 
 // --- 同意 (consent-policy.ts) ---
+/** Cernere を使わない運用 (consentSource = local) の同意の版と文面。Cernere を使うときは Cernere が配る版と文面を示す。 */
 inline constexpr std::string_view kFaceConsentPolicyVersion = "face-local-v2";
-/** Cernere が新版を受理しない間に使う旧版。 */
-inline constexpr std::string_view kFaceConsentFallbackPolicyVersion = "face-template-v1";
-/** kiosk で提示する同意文。 */
 inline constexpr std::string_view kFaceConsentText =
     "顔の特徴データ (テンプレート) と、職員が本人確認に使う顔写真 1 枚を保存します。"
     "保存先はこの施設の kiosk 端末のみで、施設の外 (クラウド) へは出しません。"
@@ -121,14 +119,21 @@ inline constexpr std::string_view kRevocationSinceKey = "face_revocations_since"
 inline constexpr std::int64_t kRevocationLookbackMs = 30LL * 24 * 60 * 60 * 1000;
 inline constexpr std::int64_t kRevocationSinceOverlapMs = 60'000;
 
+/** Cernere が返す時刻 (epoch ms の数か ISO 8601 の文字列) をミリ秒にする。読めなければ nullopt。 */
+std::optional<std::int64_t> cernere_time(const lapilli::Json* value);
 /** Cernere の応答 1 件を読む (userId が空・形違いは nullopt)。欠けた at は now。 */
 std::optional<FaceRevocation> to_face_revocation(const lapilli::Json& value, std::int64_t now);
+/** revokedAt が付いていれば、時刻として読めなくても失効として扱う。 */
 std::optional<store::FaceConsentCopyRecord> to_face_consent(const lapilli::Json& value, std::int64_t now);
 /** 失効指示の開始位置。未記録なら 30 日前 (バックアップ復元時の全量適用)。 */
 double revocation_since(store::Store& db, std::int64_t lookback_ms, std::int64_t now);
 /** 1 件につきテンプレート・写真・同意の写しを同時に物理削除する。戻りは実際に何か消えた件数。 */
 std::int64_t apply_face_revocations(store::Store& db, const std::vector<FaceRevocation>& revocations);
-/** 同意の全量を適用する。撤回済みは登録ごと削除、それ以外は写しを更新。戻りは処理件数。 */
+/**
+ * 同意の全量を適用する。戻りは処理件数。
+ * 同じ人の同意は版を切り替えるたびに 1 件ずつ残るので、人ごとにまとめて決める。
+ * 有効な同意があれば最も新しいものを写し、1 件も無ければ登録ごと削除する。
+ */
 std::int64_t apply_face_consents(store::Store& db, const std::vector<store::FaceConsentCopyRecord>& consents);
 
 } // namespace ostiarius::face

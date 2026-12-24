@@ -2,8 +2,10 @@
 #include "face/local_store.hpp"
 
 #include <cmath>
+#include <unordered_map>
 
 #include "lapilli/js_math.hpp"
+#include "portus/text.hpp"
 #include "contracts/contract_runtime.hpp" /* augur-inject:import:58441a3e */
 #include "../contracts/store_face_template.hpp" /* augur-inject:contract-predicate:d0b21c6d */
 #include "../contracts/apply_face_revocations.hpp" /* augur-inject:contract-predicate:16dad655 */
@@ -126,28 +128,37 @@ void ConsecutiveFaceVote::reset() {
 
 namespace {
 
+/** Date が表せる端 (±8.64e15 ms)。 */
+constexpr double kMaxTimeMs = 8.64e15;
+
 std::string string_or(const lapilli::Json& value, const char* key, std::string_view fallback) {
     const auto it = value.find(key);
     return it != value.end() && it->is_string() ? it->get<std::string>() : std::string(fallback);
 }
 
-std::optional<double> number_of(const lapilli::Json& value, const char* key) {
+/** 無い・null なら nullptr。 */
+const lapilli::Json* given(const lapilli::Json& value, const char* key) {
     const auto it = value.find(key);
-    if (it == value.end() || !it->is_number()) return std::nullopt;
-    return it->get<double>();
+    return it == value.end() || it->is_null() ? nullptr : &*it;
 }
 
-std::int64_t as_time(double value) { return static_cast<std::int64_t>(value); }
-
 } // namespace
+
+std::optional<std::int64_t> cernere_time(const lapilli::Json* value) {
+    if (!value) return std::nullopt;
+    if (value->is_string()) return portus::parse_iso8601_ms(value->get_ref<const std::string&>());
+    if (!value->is_number()) return std::nullopt;
+    const double ms = value->get<double>();
+    if (!std::isfinite(ms) || std::abs(ms) > kMaxTimeMs) return std::nullopt;
+    return static_cast<std::int64_t>(ms);
+}
 
 std::optional<FaceRevocation> to_face_revocation(const lapilli::Json& value, std::int64_t now) {
     if (!value.is_object()) return std::nullopt;
     const std::string user_id = string_or(value, "userId", "");
     if (user_id.empty()) return std::nullopt;
-    const auto at = number_of(value, "at");
     return FaceRevocation{user_id, string_or(value, "facilityId", ""), string_or(value, "reason", "unspecified"),
-                          at ? as_time(*at) : now};
+                          cernere_time(given(value, "at")).value_or(now)};
 }
 
 std::optional<store::FaceConsentCopyRecord> to_face_consent(const lapilli::Json& value, std::int64_t now) {
@@ -155,16 +166,16 @@ std::optional<store::FaceConsentCopyRecord> to_face_consent(const lapilli::Json&
     const std::string user_id = string_or(value, "userId", "");
     const std::string consent_id = string_or(value, "consentId", "");
     if (user_id.empty() || consent_id.empty()) return std::nullopt;
-    const auto at = number_of(value, "at");
-    const auto revoked_at = number_of(value, "revokedAt");
-    return store::FaceConsentCopyRecord{user_id, consent_id, string_or(value, "policyVersion", "unknown"), at ? as_time(*at) : now,
-                                        revoked_at ? std::optional<std::int64_t>(as_time(*revoked_at)) : std::nullopt};
+    std::optional<std::int64_t> revoked_at;
+    if (const auto* revoked = given(value, "revokedAt")) revoked_at = cernere_time(revoked).value_or(now);
+    return store::FaceConsentCopyRecord{user_id, consent_id, string_or(value, "policyVersion", "unknown"),
+                                        cernere_time(given(value, "at")).value_or(now), revoked_at};
 }
 
 double revocation_since(store::Store& db, std::int64_t lookback_ms, std::int64_t now) {
     // Number(getSyncState(...) ?? '')
     const double stored = lapilli::js_math::js_to_number(db.get_sync_state(std::string(kRevocationSinceKey)).value_or(""));
-    return std::isfinite(stored) && stored > 0 ? stored : static_cast<double>(now - lookback_ms);
+    return stored > 0 && stored <= kMaxTimeMs ? stored : static_cast<double>(now - lookback_ms);
 }
 
 std::int64_t apply_face_revocations(store::Store& db, const std::vector<FaceRevocation>& revocations) { return ::augur::invoke_observed(::augur::ContractSpec{"C-3", "f396fa1a", "src/face/local_store.cpp:165"}, ostiarius::contracts::apply_face_revocations_checks, [&]() -> std::int64_t { /* augur-inject:contract-wrap:f396fa1a */
@@ -178,16 +189,22 @@ std::int64_t apply_face_revocations(store::Store& db, const std::vector<FaceRevo
 }, db, revocations); /* augur-inject:contract-end:f396fa1a */ }
 
 std::int64_t apply_face_consents(store::Store& db, const std::vector<store::FaceConsentCopyRecord>& consents) {
-    std::int64_t applied = 0;
+    std::vector<std::string> users;
+    std::unordered_map<std::string, const store::FaceConsentCopyRecord*> valid;
     for (const auto& consent : consents) {
-        if (consent.revokedAt && *consent.revokedAt != 0) {
-            delete_face_registration(db, consent.userId);
-        } else {
-            store_face_consent_copy(db, consent);
-        }
-        applied += 1;
+        const auto [entry, is_new] = valid.try_emplace(consent.userId, nullptr);
+        if (is_new) users.push_back(consent.userId);
+        if (consent.revokedAt && *consent.revokedAt != 0) continue;
+        if (!entry->second || consent.at >= entry->second->at) entry->second = &consent;
     }
-    return applied;
+    for (const auto& user_id : users) {
+        if (const auto* consent = valid.at(user_id)) {
+            store_face_consent_copy(db, *consent);
+        } else {
+            delete_face_registration(db, user_id);
+        }
+    }
+    return static_cast<std::int64_t>(consents.size());
 }
 
 } // namespace ostiarius::face
