@@ -274,7 +274,12 @@ async function startEnrollment() {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-ostiarius-staff': staffSession },
     body: JSON.stringify({ studentAuthCode: studentCode.value.trim() }),
   });
-  if (!response.ok) throw new Error('enroll_start_failed');
+  if (!response.ok) {
+    const failure = await response.json().catch(() => ({}));
+    if (failure.error !== 'consent_policy_unavailable') throw new Error('enroll_start_failed');
+    enrollStatus.textContent = '同意文を取得できません。通信を確かめて、しばらくしてからもう一度始めてください。';
+    return;
+  }
   const result = await response.json();
   enrollId = result.enrollId; shotsRequired = result.shots.required;
   consentText.textContent = result.consent.text;
@@ -287,6 +292,13 @@ async function beginCapture() {
   const response = await fetch('/identity/enroll/consent', {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-ostiarius-staff': staffSession }, body: JSON.stringify({ enrollId, accepted: true }),
   });
+  if (response.status === 409) {
+    // 同意文が新しくなったので、この登録は取りやめになっている。
+    enrollId = undefined; consent.hidden = true; consentAccepted.checked = false; acceptConsent.disabled = true;
+    startEnroll.disabled = false; studentCode.value = '';
+    enrollStatus.textContent = '同意文が新しくなりました。生徒認証コードを新しく出して、始めからやり直してください。';
+    return;
+  }
   if (!response.ok) throw new Error('consent_failed');
   enrollmentStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
   video.srcObject = enrollmentStream; video.hidden = false;
