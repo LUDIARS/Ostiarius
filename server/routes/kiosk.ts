@@ -224,7 +224,7 @@ function base64UrlToBytes(value) {
 }
 
 function bytesToBase64Url(value) {
-  return btoa(String.fromCharCode(...new Uint8Array(value))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return btoa(String.fromCharCode(...new Uint8Array(value))).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
 }
 
 function publicKeyOptions(options) {
