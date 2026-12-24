@@ -5,6 +5,7 @@
 #include <openssl/evp.h>
 #include <openssl/pem.h>
 
+#include "crypto/openssl_bytes.hpp"
 #include "lapilli/crypto.hpp"
 #include "contracts/contract_runtime.hpp" /* augur-inject:import:47f9326a */
 #include "../contracts/sign_attestation.hpp" /* augur-inject:contract-predicate:e1e23452 */
@@ -23,7 +24,7 @@ constexpr std::size_t kMaxTokenBytes = 64 * 1024;
 
 std::shared_ptr<GatewayKey::Impl> read_pem(std::string_view pem, bool is_private) {
     if (pem.size() > kMaxPemBytes) throw KeyError("PEM が大きすぎる");
-    BIO* bio = BIO_new_mem_buf(pem.data(), static_cast<int>(pem.size()));
+    BIO* bio = BIO_new_mem_buf(pem.data(), crypto::openssl_length(pem.size()));
     if (!bio) throw KeyError("BIO_new_mem_buf に失敗");
     EVP_PKEY* pkey = is_private ? PEM_read_bio_PrivateKey(bio, nullptr, nullptr, nullptr)
                                 : PEM_read_bio_PUBKEY(bio, nullptr, nullptr, nullptr);
@@ -79,8 +80,8 @@ std::string GatewayKey::sign(std::string_view data) const {
     std::string sig(64, '\0');
     std::size_t sig_len = sig.size();
     const bool ok = EVP_DigestSignInit(ctx, nullptr, nullptr, nullptr, impl_->pkey) == 1 &&
-                    EVP_DigestSign(ctx, reinterpret_cast<unsigned char*>(sig.data()), &sig_len,
-                                   reinterpret_cast<const unsigned char*>(data.data()), data.size()) == 1;
+                    EVP_DigestSign(ctx, crypto::openssl_bytes(sig), &sig_len,
+                                   crypto::openssl_bytes(data), data.size()) == 1;
     EVP_MD_CTX_free(ctx);
     if (!ok) throw KeyError("Ed25519 署名に失敗");
     sig.resize(sig_len);
@@ -91,8 +92,8 @@ bool GatewayKey::verify(std::string_view data, std::string_view signature) const
     EVP_MD_CTX* ctx = EVP_MD_CTX_new();
     if (!ctx) return false;
     const bool ok = EVP_DigestVerifyInit(ctx, nullptr, nullptr, nullptr, impl_->pkey) == 1 &&
-                    EVP_DigestVerify(ctx, reinterpret_cast<const unsigned char*>(signature.data()), signature.size(),
-                                     reinterpret_cast<const unsigned char*>(data.data()), data.size()) == 1;
+                    EVP_DigestVerify(ctx, crypto::openssl_bytes(signature), signature.size(),
+                                     crypto::openssl_bytes(data), data.size()) == 1;
     EVP_MD_CTX_free(ctx);
     return ok;
 }
@@ -115,7 +116,7 @@ std::string sign_compact_payload(const lapilli::Json& payload, const GatewayKey&
     return body + "." + lapilli::crypto::base64url_encode(key.sign(body));
 }
 
-std::string sign_attestation(const SignableAttestation& payload, const GatewayKey& key) { return ::augur::invoke_observed(::augur::ContractSpec{"C-10", "281f53f4", "src/attestation/attestation.cpp:116"}, ostiarius::contracts::sign_attestation_checks, [&]() -> std::string { /* augur-inject:contract-wrap:281f53f4 */
+std::string sign_attestation(const SignableAttestation& payload, const GatewayKey& key) { return ::augur::invoke_observed(::augur::ContractSpec{"C-10", "281f53f4", "src/attestation/attestation.cpp:117"}, ostiarius::contracts::sign_attestation_checks, [&]() -> std::string { /* augur-inject:contract-wrap:281f53f4 */
     return sign_compact_payload(canonical_payload(payload), key);
 }, payload, key); /* augur-inject:contract-end:281f53f4 */ }
 

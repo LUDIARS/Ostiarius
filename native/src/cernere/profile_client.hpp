@@ -38,6 +38,7 @@ struct ProfileClientConfig {
 /** module_response の payload (Cernere の列名) を読む。行が無い・全部の列が空なら nullopt。 */
 std::optional<checkin::VantanUserProfile> profile_from(const lapilli::Json& payload);
 
+// Thread-safety: thread-safe。get は実行権 (Turn) を持って呼び、答えを待つ間だけ手放す。fetch と log の中から get を呼ばない。
 class ProfileClient {
 public:
     /** つなぎ始める。fetch は実行権を手放して待つもの (project のログインに使う)。 */

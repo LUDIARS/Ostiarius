@@ -8,6 +8,7 @@
 
 #include <openssl/evp.h>
 
+#include "crypto/openssl_bytes.hpp"
 #include "lapilli/crypto.hpp"
 #include "lapilli/fs.hpp"
 #include "lapilli/json.hpp"
@@ -134,7 +135,7 @@ const FaceKey* LocalFaceKeys::by_id(std::string_view key_id) const {
     return it == by_id_.end() ? nullptr : &it->second;
 }
 
-LocalFaceKeys load_local_face_keys(const std::filesystem::path& data_dir, std::int64_t now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-1", "155e2466", "src/face/local_key.cpp:135"}, ostiarius::contracts::load_local_face_keys_checks, [&]() -> LocalFaceKeys { /* augur-inject:contract-wrap:155e2466 */
+LocalFaceKeys load_local_face_keys(const std::filesystem::path& data_dir, std::int64_t now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-1", "155e2466", "src/face/local_key.cpp:136"}, ostiarius::contracts::load_local_face_keys_checks, [&]() -> LocalFaceKeys { /* augur-inject:contract-wrap:155e2466 */
     const auto path = data_dir / std::filesystem::path(std::string(kFaceKeyFileName));
     std::filesystem::create_directories(data_dir);
     auto keys = std::filesystem::exists(path) ? read_key_file(path) : std::vector<StoredKey>{};
@@ -168,7 +169,7 @@ Bytes seal_face_value(const FaceKey& key, const Bytes& plain) {
     if (!c.ctx || EVP_EncryptInit_ex(c.ctx, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) != 1 ||
         EVP_CIPHER_CTX_ctrl(c.ctx, EVP_CTRL_GCM_SET_IVLEN, static_cast<int>(kNonceBytes), nullptr) != 1 ||
         EVP_EncryptInit_ex(c.ctx, nullptr, nullptr, key.key.data(), out.data()) != 1 ||
-        (!plain.empty() && EVP_EncryptUpdate(c.ctx, out.data() + kNonceBytes, &length, plain.data(), static_cast<int>(plain.size())) != 1) ||
+        (!plain.empty() && EVP_EncryptUpdate(c.ctx, out.data() + kNonceBytes, &length, plain.data(), crypto::openssl_length(plain.size())) != 1) ||
         EVP_EncryptFinal_ex(c.ctx, out.data() + kNonceBytes + length, &length) != 1 ||
         EVP_CIPHER_CTX_ctrl(c.ctx, EVP_CTRL_GCM_GET_TAG, static_cast<int>(kTagBytes), out.data() + kNonceBytes + plain.size()) != 1) {
         throw SealError("AES-256-GCM seal failed");
@@ -188,7 +189,7 @@ Bytes open_face_value(const LocalFaceKeys& keys, std::string_view key_id, const 
     if (!c.ctx || EVP_DecryptInit_ex(c.ctx, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) != 1 ||
         EVP_CIPHER_CTX_ctrl(c.ctx, EVP_CTRL_GCM_SET_IVLEN, static_cast<int>(kNonceBytes), nullptr) != 1 ||
         EVP_DecryptInit_ex(c.ctx, nullptr, nullptr, key->key.data(), sealed.data()) != 1 ||
-        (body > 0 && EVP_DecryptUpdate(c.ctx, plain.data(), &length, sealed.data() + kNonceBytes, static_cast<int>(body)) != 1) ||
+        (body > 0 && EVP_DecryptUpdate(c.ctx, plain.data(), &length, sealed.data() + kNonceBytes, crypto::openssl_length(body)) != 1) ||
         EVP_CIPHER_CTX_ctrl(c.ctx, EVP_CTRL_GCM_SET_TAG, static_cast<int>(kTagBytes), tag.data()) != 1 ||
         EVP_DecryptFinal_ex(c.ctx, plain.data() + length, &length) != 1) {
         throw SealError("Unsupported state or unable to authenticate data");

@@ -16,6 +16,7 @@ namespace ostiarius::server {
 
 using portus::HeaderList;
 
+// Thread-safety: thread-compatible。1 つの要求は 1 つのスレッドで扱う。disconnected だけは接続の側のスレッドが立てる。
 struct Request {
     std::string method;
     /** 要求行のターゲット (パス + クエリ)。受け取ったまま。 */

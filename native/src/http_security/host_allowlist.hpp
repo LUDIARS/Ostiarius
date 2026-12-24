@@ -55,7 +55,8 @@ struct HostAllowlistOptions {
     std::function<std::int64_t()> now;
 };
 
-/** 会場の接続先は日によって変わるので、検出結果を 60 秒 cache して作り直す。複数スレッドから呼んでよい。 */
+/** 会場の接続先は日によって変わるので、検出結果を 60 秒 cache して作り直す。 */
+// Thread-safety: thread-safe。options の関数は lock の中で呼ぶので、その中からこの resolver を呼ばない。
 class AllowedHostsResolver {
 public:
     static constexpr std::int64_t kRefreshMs = 60'000;

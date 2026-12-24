@@ -25,7 +25,8 @@ inline constexpr std::string_view kRequestNonceHeader = "x-ostiarius-nonce";
 inline constexpr std::string_view kRequestNoncePath = "/api/lan/nonce";
 inline constexpr std::int64_t kRequestNonceTtlMs = 3 * 60'000;
 
-/** challenge 値そのものをキーにする (concurrent な begin を許す)。複数スレッドから呼んでよい。 */
+/** challenge 値そのものをキーにする (concurrent な begin を許す)。 */
+// Thread-safety: thread-safe。
 class ChallengeStore {
 public:
     explicit ChallengeStore(std::int64_t ttl_ms, Clock now = system_now_ms);
@@ -49,6 +50,7 @@ struct IssuedNonce {
 };
 
 /** 発行済みで未使用の nonce を持つストア。ChallengeStore に「残っているか」を足したもの。 */
+// Thread-safety: thread-safe。
 class RequestNonceStore {
 public:
     explicit RequestNonceStore(std::int64_t ttl_ms = kRequestNonceTtlMs, Clock now = system_now_ms);
