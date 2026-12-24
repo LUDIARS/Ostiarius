@@ -34,11 +34,6 @@ function(ostiarius_configure_target target)
   else()
     target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
   endif()
-  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    # Augur の契約ランタイム (src/contracts/contract_runtime.hpp、augur contracts runtime sync で同期する写し) の
-    # 日付書式に GCC が誤検知の -Wformat-truncation を出す。写しは手で直さない。
-    target_compile_options(${target} PRIVATE -Wno-format-truncation)
-  endif()
   lorica_harden_target(${target})
 endfunction()
 
