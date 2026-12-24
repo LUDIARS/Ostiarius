@@ -2,12 +2,12 @@
 #include "face/local_key.hpp"
 
 #include <cstring>
-#include <fstream>
 #include <iostream>
 #include <memory>
 
 #include <openssl/evp.h>
 
+#include "crypto/openssl_bytes.hpp"
 #include "lapilli/crypto.hpp"
 #include "lapilli/fs.hpp"
 #include "lapilli/json.hpp"
@@ -76,11 +76,11 @@ void write_key_file(const std::filesystem::path& path, const std::vector<StoredK
     file["keys"] = lapilli::Json::array();
     for (const auto& stored : keys) file["keys"].push_back(stored.raw);
     const std::string text = lapilli::json::stringify(file, 2) + "\n";
-    {
-        std::ofstream out(path, std::ios::binary | std::ios::trunc);
-        if (!out) throw FaceKeyError("[ostiarius] 顔鍵ファイルを書けません: " + path_text(path));
-        out.write(text.data(), static_cast<std::streamsize>(text.size()));
-        if (!out) throw FaceKeyError("[ostiarius] 顔鍵ファイルを書けません: " + path_text(path));
+    try {
+        // 途中で落ちても、前の鍵ファイルが壊れない (鍵を失うと、封じた顔データを開けなくなる)。
+        lapilli::fs::write_file_atomic(path, text, false);
+    } catch (const lapilli::fs::FsError&) {
+        throw FaceKeyError("[ostiarius] 顔鍵ファイルを書けません: " + path_text(path));
     }
     std::error_code ignored;  // Windows では実質効かない。ディスク暗号化が前提 (README)
     std::filesystem::permissions(path, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write,
@@ -168,7 +168,7 @@ Bytes seal_face_value(const FaceKey& key, const Bytes& plain) {
     if (!c.ctx || EVP_EncryptInit_ex(c.ctx, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) != 1 ||
         EVP_CIPHER_CTX_ctrl(c.ctx, EVP_CTRL_GCM_SET_IVLEN, static_cast<int>(kNonceBytes), nullptr) != 1 ||
         EVP_EncryptInit_ex(c.ctx, nullptr, nullptr, key.key.data(), out.data()) != 1 ||
-        (!plain.empty() && EVP_EncryptUpdate(c.ctx, out.data() + kNonceBytes, &length, plain.data(), static_cast<int>(plain.size())) != 1) ||
+        (!plain.empty() && EVP_EncryptUpdate(c.ctx, out.data() + kNonceBytes, &length, plain.data(), crypto::openssl_length(plain.size())) != 1) ||
         EVP_EncryptFinal_ex(c.ctx, out.data() + kNonceBytes + length, &length) != 1 ||
         EVP_CIPHER_CTX_ctrl(c.ctx, EVP_CTRL_GCM_GET_TAG, static_cast<int>(kTagBytes), out.data() + kNonceBytes + plain.size()) != 1) {
         throw SealError("AES-256-GCM seal failed");
@@ -188,7 +188,7 @@ Bytes open_face_value(const LocalFaceKeys& keys, std::string_view key_id, const 
     if (!c.ctx || EVP_DecryptInit_ex(c.ctx, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) != 1 ||
         EVP_CIPHER_CTX_ctrl(c.ctx, EVP_CTRL_GCM_SET_IVLEN, static_cast<int>(kNonceBytes), nullptr) != 1 ||
         EVP_DecryptInit_ex(c.ctx, nullptr, nullptr, key->key.data(), sealed.data()) != 1 ||
-        (body > 0 && EVP_DecryptUpdate(c.ctx, plain.data(), &length, sealed.data() + kNonceBytes, static_cast<int>(body)) != 1) ||
+        (body > 0 && EVP_DecryptUpdate(c.ctx, plain.data(), &length, sealed.data() + kNonceBytes, crypto::openssl_length(body)) != 1) ||
         EVP_CIPHER_CTX_ctrl(c.ctx, EVP_CTRL_GCM_SET_TAG, static_cast<int>(kTagBytes), tag.data()) != 1 ||
         EVP_DecryptFinal_ex(c.ctx, plain.data() + length, &length) != 1) {
         throw SealError("Unsupported state or unable to authenticate data");

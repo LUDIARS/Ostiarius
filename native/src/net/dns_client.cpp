@@ -135,6 +135,7 @@ public:
         fd_ = static_cast<portus::socket_t>(fd);
         if (fd_ == portus::kInvalidSocket) throw DnsError("cannot open a DNS socket");
         portus::set_nonblocking(fd_);
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): ソケット API は sockaddr* で受け取る (§C2.5)
         (void)::connect(fd, reinterpret_cast<const sockaddr*>(address.data), static_cast<socklen_t>(address.len));
     }
     ~Socket() { portus::close_socket(fd_); }
@@ -271,6 +272,7 @@ std::vector<std::string> system_dns_servers() {
     ULONG size = 0;
     if (GetNetworkParams(nullptr, &size) != ERROR_BUFFER_OVERFLOW) return {};
     std::vector<unsigned char> buffer(size);
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): GetNetworkParams はバイトの領域に構造体を並べて書く (§C2.5)
     auto* info = reinterpret_cast<FIXED_INFO*>(buffer.data());
     if (GetNetworkParams(info, &size) != NO_ERROR) return {};
     std::vector<std::string> out;

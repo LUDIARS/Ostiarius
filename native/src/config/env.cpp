@@ -59,7 +59,7 @@ std::vector<std::string> read_args(int, char**) {
 #else
 std::optional<std::string> read_env(std::string_view name) {
     const std::string key(name);
-    const char* value = std::getenv(key.c_str()); // NOLINT(concurrency-mt-unsafe): 起動時の読み取りだけ
+    const char* value = std::getenv(key.c_str()); // NOLINT(concurrency-mt-unsafe): 起動時の読み取りだけで、環境変数を書き換える処理は無い (§C9.4)
     if (!value) return std::nullopt;
     return std::string(value);
 }

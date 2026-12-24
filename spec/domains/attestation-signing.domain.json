@@ -32,6 +32,9 @@
       "pathPattern": "(^|/)native/src/attestation/(?:attestation|key_store|purpose_guard)\\.[^/]+$"
     },
     {
+      "pathPattern": "(^|/)native/src/crypto/[^/]+$"
+    },
+    {
       "pathPattern": "(^|/)native/src/contracts/(?:sign_attestation|attestation_purpose|foreign_attestation_purpose)\\.[^/]+$"
     },
     {

@@ -63,7 +63,7 @@ public:
     explicit CredentialIdError(const std::string& what) : std::runtime_error(what) {}
 };
 
-/** 複数スレッドから呼んでよい (deps の db と challenges も内部で直列化している)。 */
+// Thread-safety: thread-safe (deps の db と challenges も内部で直列化している)。
 class PasskeyCheckinService {
 public:
     using Notify = std::function<void(const std::string&)>;

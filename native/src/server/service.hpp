@@ -41,6 +41,7 @@ namespace ostiarius::server {
 /** 運用者向けの 1 行を書く。複数スレッドから呼ばれる。 */
 using LogLine = std::function<void(const std::string& line)>;
 
+// Thread-safety: listen と stop はループのスレッドだけが呼ぶ (stop は 1 回)。要求と定期処理は Turn で 1 つずつ動く。
 class Service {
 public:
     /** 設定が不正・DB や鍵を開けなければ例外 (起動しない)。 */

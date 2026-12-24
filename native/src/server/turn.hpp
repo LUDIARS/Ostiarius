@@ -8,6 +8,7 @@
 
 namespace ostiarius::server {
 
+// Thread-safety: thread-safe。再入はできない (Hold を持ったまま同じスレッドで Hold を作らない)。Release は Hold を持つスレッドだけが作る。
 class Turn {
 public:
     /** 実行権を取る。 */

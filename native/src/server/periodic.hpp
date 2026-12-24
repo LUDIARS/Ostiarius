@@ -10,6 +10,7 @@
 
 namespace ostiarius::server {
 
+// Thread-safety: thread-compatible。job は専用のスレッドで 1 回ずつ動き、破棄は動いている回が終わるまで待つ (job の中から破棄しない)。
 class PeriodicJob {
 public:
     enum class FirstRun { after_interval, now };
