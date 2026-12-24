@@ -244,7 +244,7 @@ LAPILLI_TEST("the sync runs at once, keeps the cache when Cernere fails, and sto
     std::atomic<int> runs = 0;
     int status = 200;
     const cernere::CredentialSyncOptions options{
-        env.db, "http://cernere.test", cernere::static_service_token_provider("token"),
+        env.db, "http://cernere.test", cernere::static_service_token_provider("token"), "place",
         [&](const std::string&, const portus::FetchRequest&) {
             return answer(status, {{"credentials", Json::array({Json{{"userId", "u"}, {"credentialId", "c"}, {"publicKey", "k"}, {"counter", 3}},
                                                                 Json{{"userId", "u"}}, Json(nullptr)})}});
@@ -262,6 +262,59 @@ LAPILLI_TEST("the sync runs at once, keeps the cache when Cernere fails, and sto
     status = 503;
     LAPILLI_CHECK_EQ(cernere::sync_credentials(options), std::int64_t{-1});
     LAPILLI_CHECK_EQ(env.db.get_credential("c")->counter, std::int64_t{3});
+}
+
+LAPILLI_TEST("only this venue's passkeys are kept, and nothing is removed unless Cernere says the list is complete") {
+    Database env;
+    std::string url;
+    std::string log;
+    Json body;
+    const cernere::CredentialSyncOptions options{
+        env.db, "http://cernere.test", cernere::static_service_token_provider("token"), "place",
+        [&](const std::string& requested, const portus::FetchRequest&) {
+            url = requested;
+            return answer(200, body);
+        },
+        [&](const std::string& line) { log += line + "\n"; }};
+    const auto row = [](const std::string& id, Json facilities = Json::array({"place"}), int counter = 0) {
+        return Json{{"userId", "user-" + id}, {"credentialId", id}, {"publicKey", "k"}, {"counter", counter}, {"facilityIds", std::move(facilities)}};
+    };
+    const auto sync = [&](Json next) {
+        body = std::move(next);
+        log.clear();
+        cernere::sync_credentials(options);
+        std::string ids;
+        for (const char* id : {"a", "b", "c", "other"}) ids += env.db.get_credential(id) ? std::string(id) + " " : "";
+        return ids;
+    };
+    // Node 版の Cernere: 印が無いので足すだけ。よその会場の行は取り込まない。
+    LAPILLI_CHECK_EQ(sync({{"credentials", Json::array({row("a", Json::array({"place"}), 7), row("b"), row("other", Json::array({"elsewhere"})), row("other", Json::array())})}}), std::string("a b "));
+    LAPILLI_CHECK_EQ(url, std::string("http://cernere.test/api/auth/passkey/export?facilityId=place"));
+    LAPILLI_CHECK_EQ(sync({{"credentials", Json::array({row("c")})}}), std::string("a b c "));
+    LAPILLI_CHECK(log.find("removed") == std::string::npos);
+
+    // C++ 版の Cernere: 応答に無い行を消す。残る行の counter は後退しない。
+    const auto complete = [](Json rows) { return Json{{"facilityId", "place"}, {"credentials", std::move(rows)}}; };
+    LAPILLI_CHECK_EQ(sync(complete(Json::array({row("a"), row("c")}))), std::string("a c "));
+    LAPILLI_CHECK_EQ(env.db.get_credential("a")->counter, std::int64_t{7});
+    LAPILLI_CHECK(log.find("upserted 2, removed 1 (cache total=2)") != std::string::npos);
+
+    // 0 件・読めない行・別の会場の応答では、1 件も消さない。
+    LAPILLI_CHECK_EQ(sync(complete(Json::array())), std::string("a c "));
+    LAPILLI_CHECK(log.find("所属者が 0 件") != std::string::npos);
+    LAPILLI_CHECK_EQ(sync(complete(Json::array({row("other", Json::array({"elsewhere"}))}))), std::string("a c "));
+    LAPILLI_CHECK_EQ(sync(complete(Json::array({row("b"), Json{{"userId", "u"}}}))), std::string("a b c "));
+    LAPILLI_CHECK(log.find("読めない行") != std::string::npos);
+    LAPILLI_CHECK_EQ(sync({{"facilityId", "elsewhere"}, {"credentials", Json::array({row("other")})}}), std::string("a b c "));
+    LAPILLI_CHECK(log.find("別の会場の応答") != std::string::npos);
+
+    // 控えが空なら、0 件は警告にしない。
+    Database fresh;
+    log.clear();
+    body = complete(Json::array());
+    const cernere::CredentialSyncOptions first{fresh.db, options.base_url, options.service_token, options.facility_id, options.fetch, options.log};
+    LAPILLI_CHECK_EQ(cernere::sync_credentials(first), std::int64_t{0});
+    LAPILLI_CHECK(log.find("警告") == std::string::npos);
 }
 
 LAPILLI_TEST("an onsite MFA session is used once and expires after five minutes") {

@@ -182,7 +182,7 @@ attestation の検証鍵として、ゲートウェイの公開鍵を Aedilis �
 
 ## Cernere passkey export
 
-Ostiarius は起動時 + 15min 毎に `GET {CERNERE_BASE_URL}/api/auth/passkey/export`
+Ostiarius は起動時 + 15min 毎に `GET {CERNERE_BASE_URL}/api/auth/passkey/export` (C++ 版は `?facilityId=` を付け、この会場の所属者だけ)
 (Bearer は project client credential から取り直した service token) を呼び、公開鍵を `credentials` テーブルへ upsert
 する。ネット不通時は前回キャッシュで継続 (warn ログのみ、起動は止めない)。
 

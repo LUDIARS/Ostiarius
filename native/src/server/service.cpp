@@ -284,7 +284,7 @@ void Service::add_identity_routes(const checkin::AttendanceSender& send_attendan
 }
 
 void Service::start_cernere_sync() {
-    const cernere::CredentialSyncOptions credentials{db_, config_.cernereBaseUrl, service_token_, fetch_, log_};
+    const cernere::CredentialSyncOptions credentials{db_, config_.cernereBaseUrl, service_token_, config_.facilityId, fetch_, log_};
     const cernere::FaceSyncOptions faces{db_, config_.cernereBaseUrl, service_token_, config_.facilityId, fetch_, log_};
     const bool uses_cernere_consent = config_.consentSource == config::ConsentSource::cernere;
     jobs_.push_back(cernere::start_cernere_sync({config_.syncIntervalMs, [this, credentials, faces, uses_cernere_consent] {

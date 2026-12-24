@@ -2,6 +2,7 @@
 #pragma once
 // server/cernere-sync.ts の移植。Cernere の passkey 公開鍵を取り込み、以後の assertion を会場だけで検証できるようにする。
 // 届かなければ前回のキャッシュで続ける (警告だけ)。
+// Node 版と違い、この会場の所属者だけを受け取る (spec/interface/cernere-passkey-export.md)。
 
 #include <cstdint>
 #include <functional>
@@ -18,6 +19,8 @@ struct CredentialSyncOptions {
     store::Store& db;
     std::string base_url;
     ServiceTokenProvider service_token;
+    /** Cernere の組織 UUID (小文字)。 */
+    std::string facility_id;
     server::Fetch fetch;
     std::function<void(const std::string& line)> log;
 };

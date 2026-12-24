@@ -3,7 +3,7 @@
 Ostiarius が Cernere から passkey 公開鍵を引いて `credentials` テーブルへキャッシュする
 機能。これにより会場で Cernere に届かなくても assertion を検証できる。
 
-- 実装: `server/cernere-sync.ts`
+- 実装: `native/src/cernere/credential_sync` (Node 版は `server/cernere-sync.ts`。下は、断りが無ければ両方に当てはまる)
 - 連携先 contract: [interface/cernere-passkey-export.md](../interface/cernere-passkey-export.md)
 - 格納先: [data/credentials.md](../data/credentials.md)
 
@@ -34,8 +34,10 @@ Ostiarius が Cernere から passkey 公開鍵を引いて `credentials` テー�
 
 - `CERNERE_BASE_URL` は末尾スラッシュを除去済み (`config.ts`)。
 - export は **公開鍵のみ** (個人データは含めない、Cernere 単一情報源)。
-- credential の正本は Cernere。Ostiarius は削除同期を行わない (export に無い既存行は残る)
-  — キャッシュは upsert のみで、失効は Cernere 側 export からの除外で運用上扱う想定。
+- credential の正本は Cernere。
+- **Node 版**: 全会場の全員を受け取り、upsert だけを行う (export に無い既存行は残る)。
+- **C++ 版**: この会場の所属者だけを受け取る (`?facilityId=`)。Cernere が「この会場の全部」と印を付けた応答なら、export に無い
+  既存行を消す。消さない場合の条件は [interface/cernere-passkey-export.md](../interface/cernere-passkey-export.md)。
 
 ## 関連
 
