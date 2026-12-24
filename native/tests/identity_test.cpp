@@ -68,6 +68,7 @@ struct Database {
 
 std::string embedding_text(float value) {
     const std::vector<float> values(512, value);
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): float の並びをそのままのバイト列で渡す (§C2.5)
     return lapilli::crypto::base64_encode(std::string_view(reinterpret_cast<const char*>(values.data()), values.size() * sizeof(float)));
 }
 
