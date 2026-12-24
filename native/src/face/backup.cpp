@@ -83,7 +83,7 @@ std::string backup_stamp(std::int64_t now) {
     unsigned month = 0;
     unsigned day = 0;
     civil_from_days(days, year, month, day);
-    char buffer[40];
+    char buffer[96]; // どの値でも切れない長さ
     std::snprintf(buffer, sizeof buffer, "%04lld%02u%02uT%02lld%02lld%02lldZ", static_cast<long long>(year), month, day,
                   static_cast<long long>(in_day / 3'600'000), static_cast<long long>(in_day / 60'000 % 60),
                   static_cast<long long>(in_day / 1000 % 60));
