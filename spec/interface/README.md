@@ -240,15 +240,15 @@ HTTP と CLI で運ぶ形は決まっていない。`チェーン (運び方は�
 | [`staff.face-photo.show`](staff-enroll.md#staffface-photoshow) | `GET /identity/face-photo/:userId` | 単発 | - | あり | `browser` |
 | [`staff.attendance.override`](staff-enroll.md#staffattendanceoverride) | `POST /identity/staff/override` | チェーン (運び方は未確定) | 12000 | あり | (なし) |
 | [`staff.identity.sync`](staff-enroll.md#staffidentitysync) | `POST /identity/admin/sync` | チェーン (運び方は未確定) | 362000 | あり | (なし) |
-| [`enroll.session.start`](staff-enroll.md#enrollsessionstart) | `POST /identity/enroll/start` | チェーン (運び方は未確定) | 242000 | あり | `browser` |
-| [`enroll.consent.record`](staff-enroll.md#enrollconsentrecord) | `POST /identity/enroll/consent` | チェーン (運び方は未確定) | 242000 | あり | `browser` |
+| [`enroll.session.start`](staff-enroll.md#enrollsessionstart) | `POST /identity/enroll/start` | チェーン (運び方は未確定) | 362000 | あり | `browser` |
+| [`enroll.consent.record`](staff-enroll.md#enrollconsentrecord) | `POST /identity/enroll/consent` | チェーン (運び方は未確定) | 122000 | あり | `browser` |
 | [`enroll.frame.add`](staff-enroll.md#enrollframeadd) | `POST /identity/enroll/frame` | 単発 | - | あり | `browser` |
 | [`enroll.photo.add`](staff-enroll.md#enrollphotoadd) | `POST /identity/enroll/photo` | 単発 | - | あり | `browser` |
 | [`enroll.template.commit`](staff-enroll.md#enrolltemplatecommit) | `POST /identity/enroll/commit` | 単発 | - | あり | `browser` |
 | [`enroll.session.cancel`](staff-enroll.md#enrollsessioncancel) | `DELETE /identity/enroll/:enrollId` | 単発 | - | あり | `browser` |
 | [`enroll.registration.delete`](staff-enroll.md#enrollregistrationdelete) | `DELETE /identity/enroll/registration/:userId` | 単発 | - | あり | (なし) |
 | [`review.candidates.list`](staff-enroll.md#reviewcandidateslist) | `GET /identity/review/candidates` | チェーン (運び方は未確定) | 242000 | なし | `browser` |
-| [`review.reenroll.start`](staff-enroll.md#reviewreenrollstart) | `POST /identity/review/reenroll/start` | チェーン (運び方は未確定) | 242000 | あり | `browser` |
+| [`review.reenroll.start`](staff-enroll.md#reviewreenrollstart) | `POST /identity/review/reenroll/start` | チェーン (運び方は未確定) | 362000 | あり | `browser` |
 | [`review.application.approve`](staff-enroll.md#reviewapplicationapprove) | `POST /identity/review/approve` | 単発 | - | あり | `browser` |
 | [`review.application.reject`](staff-enroll.md#reviewapplicationreject) | `POST /identity/review/reject` | 単発 | - | あり | `browser` |
 
