@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/routes/identity-enroll.ts の移植。職員立会いの顔登録と、kiosk での登録の削除。
 // 撮影フレームと写真はメモリ上でだけ扱い、ディスクへ書くのは封緘した後の値だけ。

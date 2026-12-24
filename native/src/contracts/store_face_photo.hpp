@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // C-5 store_face_photo(db, keys, input): 顔写真はテンプレートと別鍵で封緘して保存する
 // (spec/plan/biometric-data-policy.md §1.1)。写真バイトは理由に載せない。

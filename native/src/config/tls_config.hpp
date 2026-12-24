@@ -1,3 +1,4 @@
+// Domain: lan-https-endpoint
 #pragma once
 // server/tls-config.ts と server/lan-https-port.ts の移植。
 // OSTIARIUS_TLS_MODE=required のときだけ、必要な 3 値 (LAN ホスト名・証明書 PEM・秘密鍵 PEM) を fail-fast で検証する。

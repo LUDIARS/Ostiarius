@@ -1,3 +1,4 @@
+// Domain: aedilis-registration
 #pragma once
 // server/aedilis-register.ts の移植。この gateway の公開鍵を Aedilis に自己登録する (CONTRACTS §4)。
 // やるかどうか (接続先と管理 token がそろっているか) は呼び出し側が決める。

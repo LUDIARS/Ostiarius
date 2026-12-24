@@ -1,3 +1,4 @@
+// Domain: lan-dns-publication
 #include "net/dns_client.hpp"
 
 #ifdef _WIN32

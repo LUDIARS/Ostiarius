@@ -1,3 +1,4 @@
+// Domain: native-runtime
 #pragma once
 // c.req.parseBody() (multipart/form-data) に当たる本文の読み取り。ファイルは要求の本文の中の範囲で返す (写さない)。
 

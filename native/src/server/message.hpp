@@ -1,3 +1,4 @@
+// Domain: native-runtime
 #pragma once
 // HTTP の要求と応答 (ソケットから離した形)。Portus の RequestContext / Reply との変換は portus_server.cpp だけが持つ。
 

@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #pragma once
 // WebAuthn が使う範囲の CBOR (RFC 8949)。@simplewebauthn/server が使う @levischuck/tiny-cbor 0.2.11 と同じ値・同じ拒否。
 //

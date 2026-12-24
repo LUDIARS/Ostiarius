@@ -1,3 +1,4 @@
+// Domain: cocoiru-scoped-session
 #include "cernere/composite.hpp"
 
 #include <algorithm>

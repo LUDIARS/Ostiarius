@@ -1,3 +1,4 @@
+// Domain: face-verification
 // 段2の物差し: 顔データの正本 (SQLite・鍵ファイル・封緘・roster・失効・バックアップ) の往復。
 //
 // scripts/native/stage2-roundtrip.ts と同じシナリオ・同じ正規形 dump をここでも持ち、

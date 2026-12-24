@@ -1,3 +1,4 @@
+// Domain: attestation-signing
 #pragma once
 // server/attestation-key.ts の移植。ゲートウェイの署名鍵 (Ed25519) の供給と保存。
 //   1. 本番: OSTIARIUS_PRIVATE_KEY (PKCS#8 PEM)。あれば最優先で、ファイルは見ない。

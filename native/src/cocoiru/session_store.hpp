@@ -1,3 +1,4 @@
+// Domain: cocoiru-scoped-session
 #pragma once
 // server/cocoiru-session-store.ts・cocoiru-native-config.ts の移植。Cocoiru の画面から使う、このプロセスだけの短命なセッション。
 // 認可の正本は Cernere で、操作のたびに確かめる。実行権を持って呼ぶ。

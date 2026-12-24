@@ -1,3 +1,4 @@
+// Domain: cernere-integration
 #pragma once
 // C-13・C-25 に共通: Cernere の受け口へ送ってよい attestation と、結果の語彙。
 #include <algorithm>

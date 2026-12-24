@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/routes/identity-staff.ts の移植。職員の passkey 確認・名簿・手動の出席・顔写真の閲覧・Cernere との即時同期。
 // 顔写真は施設 LAN の中で職員の権限を持つ要求だけに 1 件ずつ返し、誰がどの生徒の写真を見たかを監査に残す。

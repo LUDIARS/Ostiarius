@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // server/cocoiru-lan.ts の移植。運用者が選んだ会場のインタフェースに届き、相手が同じサブネットに居る接続だけを「会場の LAN」と認める。
 // VPN など他のインタフェースから届いた要求と、中継された要求は認めない。端末が名乗る SSID などは見ない。

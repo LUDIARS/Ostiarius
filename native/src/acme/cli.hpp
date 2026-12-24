@@ -1,3 +1,4 @@
+// Domain: tls-acme-dns01
 #pragma once
 // server/acme/cli.ts・renewal.ts の移植。`ostiarius-native tls issue|renew` の中身。
 

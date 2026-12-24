@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // C-19 consume_request_nonce: 無ければ missing、出された nonce は以後使えない。
 #include "contracts/contract_runtime.hpp"

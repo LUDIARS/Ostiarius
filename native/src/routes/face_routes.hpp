@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/routes/identity-face.ts の移植。kiosk のカメラ画像 1 枚を照合へ渡し、本人が確定したら出席を送る。
 

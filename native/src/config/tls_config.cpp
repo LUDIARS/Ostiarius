@@ -1,3 +1,4 @@
+// Domain: lan-https-endpoint
 #include "config/tls_config.hpp"
 
 #include <vector>
@@ -32,7 +33,7 @@ bool is_dns_hostname(std::string_view text) {
     return true;
 }
 
-TlsConfig resolve_tls_config(const Env& env) { return ::augur::invoke_observed(::augur::ContractSpec{"C-7", "afe33f6b", "src/config/tls_config.cpp:33"}, ostiarius::contracts::resolve_tls_config_checks, [&]() -> TlsConfig { /* augur-inject:contract-wrap:afe33f6b */
+TlsConfig resolve_tls_config(const Env& env) { return ::augur::invoke_observed(::augur::ContractSpec{"C-7", "afe33f6b", "src/config/tls_config.cpp:34"}, ostiarius::contracts::resolve_tls_config_checks, [&]() -> TlsConfig { /* augur-inject:contract-wrap:afe33f6b */
     std::string mode = value(env, "OSTIARIUS_TLS_MODE");
     if (mode.empty()) mode = "off";
     if (mode == "off") return {};

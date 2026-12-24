@@ -30,6 +30,12 @@
     },
     {
       "pathPattern": "(^|/)test/acme-[a-z-]+\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/acme/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/(?:acme_probe|stage6_test)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"tls-acme-dns01\" domain: LAN 内ホスト名の TLS 証明書を ACME DNS-01 (Cloudflare TXT) で発行/更新する CLI。注文フロー・Cloudflare TXT ライフサイクル+権威DNS伝播確認・純関数の更新要否判定 (decideRenewal) から成る。tls:issue / tls:renew。",

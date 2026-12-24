@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // server/http-security/origin-allowlist.ts の純関数部分の移植 (C-17)。
 // CORS は明示した Origin の許可リストだけ。ワイルドカードや origin でない値は設定の段階で拒否する。

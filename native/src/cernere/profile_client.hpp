@@ -1,3 +1,4 @@
+// Domain: cernere-integration
 #pragma once
 // server/vantan-user-client.ts の移植。Cernere に project として WebSocket (`/ws/project`) で常時つなぎ、vantan_user の
 // 学生プロフィールを読む (簡易チェックインの確認画面用、読み取りだけ)。

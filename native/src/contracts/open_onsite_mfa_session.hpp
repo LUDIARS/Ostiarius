@@ -1,3 +1,4 @@
+// Domain: onsite-mfa
 #pragma once
 // C-12 open_onsite_mfa_session(store, nonce): 同時に有効な確認待ちは 1 件、期限は 5 分以内。断る理由は使用中か nonce の再送だけ。
 #include <variant>

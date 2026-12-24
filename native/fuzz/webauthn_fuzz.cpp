@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 // WebAuthn の入力を読む所の fuzz の入口 (CBOR・authenticatorData・assertion 全体)。
 //   cmake -S native -B build-fuzz -DOSTIARIUS_NATIVE_FUZZ=ON -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang
 //   build-fuzz/ostiarius_native_fuzz_webauthn -max_total_time=60

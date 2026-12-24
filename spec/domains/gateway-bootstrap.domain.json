@@ -21,6 +21,27 @@
     },
     {
       "pathPattern": "(^|/)server/(?:index|config)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/config/(?:config|env|facility_id|private_file)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/contracts/(?:resolve_facility_id)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/server/(?:service)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/tools/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/(?:config_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/facility-id\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)test/facility-id\\.test\\.ts$"
     }
   ],
   "cardTemplate": "Summarise the \"gateway-bootstrap\" domain: 起動シーケンスと HTTP 配線: env 解決 (必須未設定で exit)、Hono/CORS、health エンドポイント、各 router mount、Cernere sync/自己登録の起動、listen。全ドメインを束ねる合成層。",

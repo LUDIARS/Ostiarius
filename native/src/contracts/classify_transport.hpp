@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // C-15 classify_transport: TLS は tls、中継ヘッダ付きの平文は insecure、残りは loopback 判定どおり。
 #include "contracts/contract_runtime.hpp"

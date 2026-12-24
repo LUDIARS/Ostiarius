@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/face/local-key.ts の移植。顔テンプレート鍵・顔写真鍵の **ホスト内生成と保管** と AES-256-GCM の封緘。
 //

@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // C-3 apply_face_revocations(db, revocations): 失効指示はテンプレート・写真・同意の写しを同時に物理削除する
 // (spec/plan/biometric-data-policy.md §3)。適用後に残骸が無いことを確かめる。userId は理由に載せない。

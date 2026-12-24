@@ -1,10 +1,11 @@
+// Domain: onsite-mfa
 #include "onsite_mfa/completion.hpp"
 #include "contracts/contract_runtime.hpp" /* augur-inject:import:e1fd2c0f */
 #include "../contracts/complete_onsite_mfa.hpp" /* augur-inject:contract-predicate:3c0dc50f */
 
 namespace ostiarius::onsite_mfa {
 
-std::optional<View> complete_onsite_mfa(const CompletionDeps& deps, const std::string& session_id, const Identity& identity) { return ::augur::invoke_observed(::augur::ContractSpec{"C-14", "f7ba5b72", "src/onsite_mfa/completion.cpp:5"}, ostiarius::contracts::complete_onsite_mfa_checks, [&]() -> std::optional<View> { /* augur-inject:contract-wrap:f7ba5b72 */
+std::optional<View> complete_onsite_mfa(const CompletionDeps& deps, const std::string& session_id, const Identity& identity) { return ::augur::invoke_observed(::augur::ContractSpec{"C-14", "f7ba5b72", "src/onsite_mfa/completion.cpp:6"}, ostiarius::contracts::complete_onsite_mfa_checks, [&]() -> std::optional<View> { /* augur-inject:contract-wrap:f7ba5b72 */
     const auto nonce = deps.sessions.claim(session_id);
     if (!nonce) return std::nullopt;
     attestation::SignableAttestation payload;

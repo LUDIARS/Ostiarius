@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/face/enrollment-session.ts の移植。職員立会いの顔登録の途中経過 (メモリ上だけ、10 分)。実行権を持って呼ぶ。
 // 生徒本人の token は同意の記録にだけ使い、記録できた時点で捨てる。

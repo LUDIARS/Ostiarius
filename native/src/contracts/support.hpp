@@ -1,3 +1,4 @@
+// Domain: contract-observation
 #pragma once
 // 述語ヘッダが共有する小道具 (契約のモジュールではない)。
 

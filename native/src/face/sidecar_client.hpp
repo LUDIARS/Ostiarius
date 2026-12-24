@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/face/sidecar-client.ts の移植。顔の検出・生体性・特徴量を出す face-sidecar (同じホストの別プロセス) の HTTP クライアント。
 

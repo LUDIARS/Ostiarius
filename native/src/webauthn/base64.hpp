@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #pragma once
 // Node 版の経路が使う 2 つの寛容な base64 デコーダの再現。
 //

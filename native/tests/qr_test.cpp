@@ -1,3 +1,4 @@
+// Domain: qr-encoding
 // QR コードの符号化が Node 版 (qrcode npm) と同じ版・マスク・SVG になること (scripts/native/qr-fixtures.ts)。
 // PNG の画素は `OSTIARIUS_QR_PNG_OUT` に書き、Node 側で復号して比べる (CI の Stage 4)。
 #include <cstdio>

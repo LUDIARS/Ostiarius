@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // C-18 hit_rate_limit: 要求は key の bucket に数え、窓は now を含み、上限内は通し上限超えは断って再試行時刻を返す。
 #include "contracts/contract_runtime.hpp"

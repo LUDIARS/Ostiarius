@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/face/review-service.ts・review-candidates.ts の移植。写真から作った pending テンプレートの職員審査。
 // 承認は 2 通り: 撮り直して active を作る (reenroll、既定) か、写真由来の pending をそのまま使う (promote-photo)。

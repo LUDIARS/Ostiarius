@@ -1,3 +1,4 @@
+// Domain: cernere-integration
 #pragma once
 // server/cernere-service-token.ts の移植。Cernere の service Bearer を配る。
 // project client credential から取った token (TTL 60 分) を、期限が来る前に取り直す。

@@ -1,3 +1,4 @@
+// Domain: gateway-bootstrap
 // 段1の物差し: 設定の読み込み (config.ts / tls-config.ts / lan-https-port.ts) が Node 版と同じ答えを出すこと。
 // fixture は scripts/native/make-fixtures.ts が Node 版の関数から作る。
 #include <cmath>

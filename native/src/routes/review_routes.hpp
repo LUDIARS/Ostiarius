@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/routes/identity-review.ts の移植。写真由来の pending テンプレートを職員が審査する (候補の一覧・撮り直し・承認・却下)。
 

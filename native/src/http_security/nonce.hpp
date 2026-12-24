@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // server/challenge-store.ts と server/http-security/request-nonce.ts の移植。
 // challenge / 要求 nonce の短命 in-memory ストア (TTL 付き・consume で 1 回だけ)。単一ゲートウェイ前提。

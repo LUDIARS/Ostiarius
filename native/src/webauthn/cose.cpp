@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #include "webauthn/cose.hpp"
 
 #include <openssl/bn.h>

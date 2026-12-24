@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // C-1 load_local_face_keys(data_dir, now): 鍵は kiosk ホスト内で生成し、用途ごとに別の 32 byte 鍵を返す
 // (spec/plan/face-data-local-only.md §3)。理由文字列に鍵・パスを載せない。

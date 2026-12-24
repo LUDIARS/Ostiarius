@@ -1,3 +1,4 @@
+// Domain: attendance-delivery
 #include "checkin/attendance_sender.hpp"
 
 #include "attestation/purpose_guard.hpp"

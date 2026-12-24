@@ -1,3 +1,4 @@
+// Domain: face-verification
 #include "face/local_key.hpp"
 
 #include <cstring>
@@ -133,7 +134,7 @@ const FaceKey* LocalFaceKeys::by_id(std::string_view key_id) const {
     return it == by_id_.end() ? nullptr : &it->second;
 }
 
-LocalFaceKeys load_local_face_keys(const std::filesystem::path& data_dir, std::int64_t now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-1", "155e2466", "src/face/local_key.cpp:134"}, ostiarius::contracts::load_local_face_keys_checks, [&]() -> LocalFaceKeys { /* augur-inject:contract-wrap:155e2466 */
+LocalFaceKeys load_local_face_keys(const std::filesystem::path& data_dir, std::int64_t now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-1", "155e2466", "src/face/local_key.cpp:135"}, ostiarius::contracts::load_local_face_keys_checks, [&]() -> LocalFaceKeys { /* augur-inject:contract-wrap:155e2466 */
     const auto path = data_dir / std::filesystem::path(std::string(kFaceKeyFileName));
     std::filesystem::create_directories(data_dir);
     auto keys = std::filesystem::exists(path) ? read_key_file(path) : std::vector<StoredKey>{};

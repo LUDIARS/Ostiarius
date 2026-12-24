@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/face/cernere-consent-client.ts の移植。Cernere の同意記録の記録と撤回だけを担う (生体情報は運ばない)。
 // 記録は生徒本人の token でしかできず、撤回は service token で行う。
