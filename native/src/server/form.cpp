@@ -1,4 +1,5 @@
 // Domain: native-runtime
+// @spec 段4で決めた Node 版との差
 #include "server/form.hpp"
 
 #include <limits>
@@ -20,19 +21,19 @@ bool claims_multipart(const Request& request) {
 
 } // namespace
 
-std::optional<std::string> Form::field(const std::string& name) const {
+std::optional<std::string> FormView::field(const std::string& name) const {
     const auto it = parts_.fields.find(name);
     return it == parts_.fields.end() ? std::nullopt : std::optional(it->second);
 }
 
-std::optional<FormFile> Form::file(const std::string& name) const {
+std::optional<FormFileView> FormView::file(const std::string& name) const {
     const auto it = parts_.files.find(name);
     if (it == parts_.files.end()) return std::nullopt;
-    return FormFile{body_.substr(it->second.offset, it->second.length), it->second.content_type};
+    return FormFileView{body_.substr(it->second.offset, it->second.length), it->second.content_type};
 }
 
-Form parse_form(const Request& request) {
-    Form out;
+FormView parse_form(const Request& request) {
+    FormView out;
     if (!claims_multipart(request)) return out;
     // 本文全体の長さは経路ごとの上限で止めてある。ファイル 1 つの長さは経路のハンドラが見る。
     portus::MultipartLimits limits;

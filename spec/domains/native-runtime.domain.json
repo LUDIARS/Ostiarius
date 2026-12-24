@@ -1,6 +1,6 @@
 {
   "name": "native-runtime",
-  "description": "C++ 版の実行の土台。HTTP の受け口と経路の照合、要求の本文の読み取り、外部への HTTP、定期の仕事、止める合図で打ち切れる待ち、1 つずつ進める実行権、埋め込んだ画面の配信、所有者だけが読める形のファイルの書き込み、OpenSSL へ渡す値の読み替えと、テストの共通部品を持つ。どの経路に何を置くかは gateway-bootstrap と各ドメインが決める。",
+  "description": "C++ 版の実行の土台。HTTP の受け口と経路の照合、要求の本文の読み取り、外部への HTTP、定期の仕事、止める合図で打ち切れる待ち、1 つずつ進める実行権、埋め込んだ画面の配信、所有者だけが読める形のファイルの書き込み、OpenSSL へ渡す値の読み替え、Windows の文字列の変換と、テストの共通部品を持つ。どの経路に何を置くかは gateway-bootstrap と各ドメインが決める。",
   "presetRules": [],
   "templateRules": [],
   "membership": [
@@ -14,9 +14,12 @@
       "pathPattern": "(^|/)native/src/crypto/(?:openssl_bytes)\\.[^/]+$"
     },
     {
+      "pathPattern": "(^|/)native/src/text/(?:wide_text)\\.[^/]+$"
+    },
+    {
       "pathPattern": "(^|/)native/tests/(?:server_test|temp_dir)\\.[^/]+$"
     }
   ],
-  "cardTemplate": "Summarise the \"native-runtime\" domain: C++ 版の実行の土台。HTTP の受け口と経路の照合、要求の本文の読み取り、外部への HTTP、定期の仕事、止める合図で打ち切れる待ち、1 つずつ進める実行権、埋め込んだ画面の配信、所有者だけが読める形のファイルの書き込み、OpenSSL へ渡す値の読み替えと、テストの共通部品を持つ。どの経路に何を置くかは gateway-bootstrap と各ドメインが決める。",
+  "cardTemplate": "Summarise the \"native-runtime\" domain: C++ 版の実行の土台。HTTP の受け口と経路の照合、要求の本文の読み取り、外部への HTTP、定期の仕事、止める合図で打ち切れる待ち、1 つずつ進める実行権、埋め込んだ画面の配信、所有者だけが読める形のファイルの書き込み、OpenSSL へ渡す値の読み替え、Windows の文字列の変換と、テストの共通部品を持つ。どの経路に何を置くかは gateway-bootstrap と各ドメインが決める。",
   "rationale": "Node と Hono が担っていた部分の置き換えで、機能の規則は持たない最下層。"
 }

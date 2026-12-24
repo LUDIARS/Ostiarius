@@ -1,10 +1,13 @@
 // Domain: lan-https-endpoint
+// @spec LAN URL の検出
 #include "net/interfaces.hpp"
 
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <iphlpapi.h>
+
+#include "text/wide_text.hpp"
 #else
 #include <arpa/inet.h>
 #include <ifaddrs.h>
@@ -18,8 +21,6 @@
 #include <array>
 #include <bit>
 #include <cstdint>
-
-#include "lapilli/text.hpp"
 
 namespace ostiarius::net {
 
@@ -54,12 +55,6 @@ bool is_ip(const sockaddr* address) { return address && (address->sa_family == A
 
 #ifdef _WIN32
 
-std::string narrow(const wchar_t* text) {
-    static_assert(sizeof(wchar_t) == sizeof(char16_t));
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): Windows の wchar_t は UTF-16 (§C2.5)
-    return lapilli::text::to_utf8(reinterpret_cast<const char16_t*>(text));
-}
-
 void append_interfaces(std::vector<InterfaceAddress>& out) {
     ULONG size = 16 * 1024;
     std::vector<unsigned char> buffer;
@@ -79,7 +74,7 @@ void append_interfaces(std::vector<InterfaceAddress>& out) {
         for (auto* unicast = adapter->FirstUnicastAddress; unicast; unicast = unicast->Next) {
             const auto* address = unicast->Address.lpSockaddr;
             if (!is_ip(address)) continue;
-            out.push_back({narrow(adapter->FriendlyName), address_text(address), address->sa_family == AF_INET,
+            out.push_back({text::narrow_utf8(adapter->FriendlyName), address_text(address), address->sa_family == AF_INET,
                            adapter->IfType == IF_TYPE_SOFTWARE_LOOPBACK, unicast->OnLinkPrefixLength});
         }
     }

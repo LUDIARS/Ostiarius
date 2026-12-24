@@ -34,6 +34,7 @@ LAPILLI_TEST("mutated fixture inputs never crash the WebAuthn readers") {
             default: input.resize(at); break;
             }
         }
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): libFuzzer の入口はバイト列で受け取る (§C2.5)
         LAPILLI_CHECK_EQ(LLVMFuzzerTestOneInput(reinterpret_cast<const std::uint8_t*>(input.data()), input.size()), 0);
     }
 }

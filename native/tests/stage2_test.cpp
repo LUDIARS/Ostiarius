@@ -54,9 +54,13 @@ store::Bytes bytes(std::size_t length, std::size_t step) {
     return out;
 }
 
-std::string_view view(const store::Bytes& value) { return {reinterpret_cast<const char*>(value.data()), value.size()}; }
+std::string_view view(const store::Bytes& value) {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): バイト列を char の列として読む (§C2.5)
+    return {reinterpret_cast<const char*>(value.data()), value.size()};
+}
 std::string sha256(std::string_view data) { return lapilli::crypto::sha256_hex(data); }
 std::string float_bytes(const std::vector<float>& value) {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): float の並びをそのままのバイト列で比べる (§C2.5)
     return std::string(reinterpret_cast<const char*>(value.data()), value.size() * sizeof(float));
 }
 

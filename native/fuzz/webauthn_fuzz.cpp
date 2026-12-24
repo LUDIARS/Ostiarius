@@ -19,6 +19,7 @@ namespace wa = ostiarius::webauthn;
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
     if (size == 0) return 0;
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): libFuzzer が渡すバイト列を char の列として読む (§C2.5)
     const std::string_view input(reinterpret_cast<const char*>(data + 1), size - 1);
     switch (data[0] % 4) {
     case 0:
