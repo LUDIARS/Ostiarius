@@ -13,6 +13,7 @@ using lapilli::Json;
 
 constexpr const char* kUnreachable = "ログインサーバーに接続できませんでした。しばらくしてから再度お試しください。";
 constexpr const char* kBadCredentials = "メールアドレスまたはパスワードが正しくありません。";
+constexpr const char* kRetired = "メールアドレスとパスワードでのチェックインは終了しました。受付の端末でパスキーを使ってチェックインしてください。";
 constexpr const char* kBadSession = "セッションが無効です。もう一度ログインしてください。";
 constexpr const char* kMfaAccount =
     "このアカウントは多要素認証 (MFA) が有効なため、この簡易チェックインでは利用できません。PC のパスキーチェックインをご利用ください。";
@@ -64,6 +65,7 @@ std::variant<LoginAttested, LoginRefused> login_and_attest(const LoginCheckinDep
         log(deps, std::string("mobile-checkin login 失敗 (Cernere 不通): ") + error.what());
         return LoginRefused{kUnreachable};
     }
+    if (response.status == 410) return LoginRefused{kRetired};
     if (!response.ok()) return LoginRefused{kBadCredentials};
     const auto body = lapilli::json::try_parse(response.body);
     if (const auto* mfa = server::field(body, "mfaRequired"); mfa && *mfa == Json(true)) return LoginRefused{kMfaAccount};
