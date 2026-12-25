@@ -80,7 +80,7 @@ function seedPending(h: Harness, userId: string): void {
 }
 
 function shoot(enrollment: EnrollmentSessionStore, userId: string, staffUserId: string): string {
-  const enrollId = enrollment.start(userId, staffUserId);
+  const enrollId = enrollment.start(userId, staffUserId, null, 'face-policy-7');
   enrollment.consent(enrollId, 'consent-1');
   for (let index = 0; index < 6; index += 1) {
     enrollment.add(enrollId, Buffer.from(embedding(index).buffer).toString('base64'), 1);
@@ -168,7 +168,7 @@ describe('photo-seeded enrollment review', () => {
   it('rejects a re-enrollment approval that has too few shots', async () => {
     const h = harness();
     seedPending(h, 'student-1');
-    const enrollId = h.enrollment.start('student-1', 'staff-1');
+    const enrollId = h.enrollment.start('student-1', 'staff-1', null, 'face-policy-7');
     h.enrollment.consent(enrollId, 'consent-1');
     h.enrollment.add(enrollId, Buffer.from(embedding(0).buffer).toString('base64'), 1);
     await expect(h.review.approve({ userId: 'student-1', mode: 'reenroll', staffUserId: 'staff-1', enrollId }))
@@ -214,8 +214,10 @@ describe('photo-seeded enrollment review', () => {
   it('requires the student authCode for a re-enrollment session (consent needs the student token)', async () => {
     const h = harness();
     const token = h.staff.create('staff-1');
-    globalThis.fetch = (async () => new Response(
-      JSON.stringify({ userId: 'other-student', accessToken: 'student-access', expiresIn: 900 }),
+    globalThis.fetch = (async (input: Parameters<typeof fetch>[0]) => new Response(
+      JSON.stringify(String(input).endsWith('/face-consent/policy')
+        ? { version: 'face-policy-7', text: '同意文' }
+        : { userId: 'other-student', accessToken: 'student-access', expiresIn: 900 }),
       { status: 200 },
     )) as typeof fetch;
     const start = async (body: unknown): Promise<Response> => h.router.request('/identity/review/reenroll/start', {
@@ -227,6 +229,9 @@ describe('photo-seeded enrollment review', () => {
     expect((await start({ userId: 'student-1' })).status).toBe(401);
     // 交換結果が審査対象と別人なら 409。
     expect((await start({ userId: 'student-1', studentAuthCode: 'code-1' })).status).toBe(409);
+    // Cernere が配る版と文面を示す。
+    const started = await start({ userId: 'other-student', studentAuthCode: 'code-1' });
+    expect(await started.json()).toMatchObject({ consent: { policyVersion: 'face-policy-7', text: '同意文' } });
   });
 
   it('requires a staff session for every review route', async () => {

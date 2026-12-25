@@ -6,6 +6,7 @@
 
 #include "face/local_store.hpp"
 #include "portus/url.hpp"
+#include "portus/util.hpp"
 #include "server/message.hpp"
 #include "server/url_encode.hpp"
 
@@ -53,7 +54,7 @@ FacePullResult pull_revocations(const FaceSyncOptions& options) {
     const double since = face::revocation_since(options.db, face::kRevocationLookbackMs, now);
     try {
         const auto answer = get_json(options, "/api/identity/face-revocations?facilityId=" + server::encode_uri_component(options.facility_id) +
-                                                  "&since=" + lapilli::json::number_to_js_string(since));
+                                                  "&since=" + server::encode_uri_component(portus::iso_time(static_cast<std::int64_t>(since))));
         if (answer.status == 404) {
             options.log("[ostiarius] Cernere に face-revocations がまだありません — ローカル正本のまま継続します");
             return {false, true, 0};

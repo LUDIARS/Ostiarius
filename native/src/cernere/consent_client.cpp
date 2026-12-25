@@ -1,6 +1,7 @@
 // Domain: face-verification
 #include "cernere/consent_client.hpp"
 
+#include "face/local_store.hpp"
 #include "server/message.hpp"
 
 namespace ostiarius::cernere {
@@ -19,36 +20,39 @@ portus::FetchRequest json_post(const std::string& token, const Json& body) {
 
 } // namespace
 
-std::optional<RecordedConsent> ConsentClient::record_consent(const std::string& student_access_token,
-                                                             const std::vector<std::string_view>& policy_versions) const {
-    for (const auto version : policy_versions) {
-        portus::FetchResponse response;
-        try {
-            response = fetch_(base_url_ + "/api/identity/face-consent",
-                              json_post(student_access_token, Json{{"policyVersion", version}, {"facilityId", facility_id_}}));
-        } catch (const portus::FetchError&) {
-            return std::nullopt;
-        }
-        if (!response.ok()) {
-            if (response.status == 400 || response.status == 404 || response.status == 422) continue;
-            return std::nullopt;
-        }
+std::optional<ConsentPolicy> ConsentClient::fetch_policy() const {
+    try {
+        const auto response = fetch_(base_url_ + "/api/identity/face-consent/policy", {});
+        if (!response.ok()) return std::nullopt;
         const auto body = lapilli::json::try_parse(response.body);
-        const auto consent_id = server::string_field(body, "consentId");
-        if (!consent_id) return std::nullopt;
-        const auto* at = server::field(body, "at");
-        return RecordedConsent{*consent_id, std::string(version),
-                               at && at->is_number() ? static_cast<std::int64_t>(lapilli::json::js_number_value(*at)) : now_()};
+        auto version = server::string_field(body, "version");
+        auto text = server::string_field(body, "text");
+        if (!version || version->empty() || !text || text->empty()) return std::nullopt;
+        return ConsentPolicy{std::move(*version), std::move(*text)};
+    } catch (const portus::FetchError&) {
+        return std::nullopt;
     }
-    return std::nullopt;
+}
+
+ConsentAnswer ConsentClient::record_consent(const std::string& student_access_token, const std::string& policy_version) const {
+    portus::FetchResponse response;
+    try {
+        response = fetch_(base_url_ + "/api/identity/face-consent",
+                          json_post(student_access_token, Json{{"policyVersion", policy_version}, {"facilityId", facility_id_}}));
+    } catch (const portus::FetchError&) {
+        return {};
+    }
+    if (response.status == 409) return {std::nullopt, true};
+    if (!response.ok()) return {};
+    const auto body = lapilli::json::try_parse(response.body);
+    const auto consent_id = server::string_field(body, "consentId");
+    if (!consent_id) return {};
+    return {RecordedConsent{*consent_id, policy_version, face::cernere_time(server::field(body, "at")).value_or(now_())}, false};
 }
 
 bool ConsentClient::revoke_consent(const RevokeConsentInput& input) const {
     try {
-        const Json body{{"userId", input.user_id},
-                        {"consentId", input.consent_id ? Json(*input.consent_id) : Json(nullptr)},
-                        {"facilityId", facility_id_},
-                        {"revokedBy", input.revoked_by}};
+        const Json body{{"userId", input.user_id}, {"facilityId", facility_id_}, {"revokedBy", input.revoked_by}};
         return fetch_(base_url_ + "/api/identity/face-consent/revoke", json_post(service_token_(), body)).ok();
     } catch (const std::runtime_error&) {
         return false;

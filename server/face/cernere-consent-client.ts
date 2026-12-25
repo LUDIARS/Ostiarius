@@ -5,6 +5,7 @@
 // 書き込みは「同意の記録」と「同意の撤回」だけで、どちらも生体情報を運ばない。
 //
 // 契約 (spec/interface/cernere-face-template.md §A):
+//   - GET  /api/identity/face-consent/policy -> { version, text }  ※認証なし
 //   - POST /api/identity/face-consent        -> { consentId, at }  ※生徒本人 token
 //   - POST /api/identity/face-consent/revoke -> 204/200            ※service token
 //
@@ -13,6 +14,7 @@
 // accessToken を渡す。service token では 401 になる。
 
 import type { ServiceTokenProvider } from '../cernere-service-token.ts';
+import { cernereTime } from '../cernere-time.ts';
 
 export interface CernereConsentClientOptions {
   baseUrl: string;
@@ -20,23 +22,32 @@ export interface CernereConsentClientOptions {
   facilityId: string;
 }
 
+/** Cernere が配る、いまの同意の版と文面。 */
+export interface ConsentPolicy {
+  version: string;
+  text: string;
+}
+
 export interface RecordedConsent {
   consentId: string;
-  /** Cernere が実際に受理した版 (新版を拒否されたら fallback 版になる)。 */
+  /** 生徒に示した版。 */
   policyVersion: string;
   at: number;
 }
 
-export interface RevokeConsentInput {
-  userId: string;
-  consentId: string | null;
-  /** 立ち会った職員 (Cernere 側の audit に残る)。 */
-  revokedBy: string;
+export interface ConsentAnswer {
+  /** 記録できなければ null。 */
+  recorded: RecordedConsent | null;
+  /** 示した版がもう今の版ではない (409)。新しい文面を示し直す。 */
+  policyOutdated: boolean;
 }
 
-/** Cernere が版そのものを知らないときだけ次の版へ落とす (認可・通信の失敗では落とさない)。 */
-function isUnknownPolicyVersion(status: number): boolean {
-  return status === 400 || status === 404 || status === 422;
+const NOT_RECORDED: ConsentAnswer = { recorded: null, policyOutdated: false };
+
+export interface RevokeConsentInput {
+  userId: string;
+  /** 立ち会った職員 (Cernere 側の audit に残る)。 */
+  revokedBy: string;
 }
 
 /**
@@ -49,39 +60,42 @@ export class CernereConsentClient {
   constructor(private readonly options: CernereConsentClientOptions) {}
 
   /**
-   * 同意を記録して consentId を得る。失敗は null (呼び出し側が 503 に落とす)。
+   * 生徒に示す版と文面を取る。取れなければ null (同意を求めずに登録を始めない)。
    *
-   * `policyVersions` は新しい版から順に試す。Cernere がまだ新版を知らない場合に
-   * 同意経路そのものを止めないための後方互換 (受理された版を戻り値で返す)。
+   * @implements spec/plan/biometric-data-policy.md#4-同意
    */
-  /** @implements spec/plan/biometric-data-policy.md#4-同意 */
-  async recordConsent(
-    studentAccessToken: string,
-    policyVersions: readonly string[],
-  ): Promise<RecordedConsent | null> {
-    for (const policyVersion of policyVersions) {
-      try {
-        const response = await fetch(`${this.options.baseUrl}/api/identity/face-consent`, {
-          method: 'POST',
-          headers: { authorization: `Bearer ${studentAccessToken}`, 'content-type': 'application/json' },
-          body: JSON.stringify({ policyVersion, facilityId: this.options.facilityId }),
-        });
-        if (!response.ok) {
-          if (isUnknownPolicyVersion(response.status)) continue;
-          return null;
-        }
-        const body = await response.json() as { consentId?: unknown; at?: unknown };
-        if (typeof body.consentId !== 'string') return null;
-        return {
-          consentId: body.consentId,
-          policyVersion,
-          at: typeof body.at === 'number' ? body.at : Date.now(),
-        };
-      } catch {
-        return null;
-      }
+  async fetchPolicy(): Promise<ConsentPolicy | null> {
+    try {
+      const response = await fetch(`${this.options.baseUrl}/api/identity/face-consent/policy`);
+      if (!response.ok) return null;
+      const body = await response.json() as { version?: unknown; text?: unknown } | null;
+      if (typeof body?.version !== 'string' || !body.version || typeof body.text !== 'string' || !body.text) return null;
+      return { version: body.version, text: body.text };
+    } catch {
+      return null;
     }
-    return null;
+  }
+
+  /**
+   * 生徒に示した版そのもので同意を記録する。
+   *
+   * @implements spec/plan/biometric-data-policy.md#4-同意
+   */
+  async recordConsent(studentAccessToken: string, policyVersion: string): Promise<ConsentAnswer> {
+    try {
+      const response = await fetch(`${this.options.baseUrl}/api/identity/face-consent`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${studentAccessToken}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ policyVersion, facilityId: this.options.facilityId }),
+      });
+      if (response.status === 409) return { recorded: null, policyOutdated: true };
+      if (!response.ok) return NOT_RECORDED;
+      const body = await response.json() as { consentId?: unknown; at?: unknown } | null;
+      if (typeof body?.consentId !== 'string') return NOT_RECORDED;
+      return { recorded: { consentId: body.consentId, policyVersion, at: cernereTime(body.at) ?? Date.now() }, policyOutdated: false };
+    } catch {
+      return NOT_RECORDED;
+    }
   }
 
   /**
@@ -95,7 +109,6 @@ export class CernereConsentClient {
         headers: { authorization: `Bearer ${await this.options.serviceToken()}`, 'content-type': 'application/json' },
         body: JSON.stringify({
           userId: input.userId,
-          consentId: input.consentId,
           facilityId: this.options.facilityId,
           revokedBy: input.revokedBy,
         }),

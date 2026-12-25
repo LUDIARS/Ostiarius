@@ -286,7 +286,7 @@ void Service::add_identity_routes(const checkin::AttendanceSender& send_attendan
     routes::add_review_routes(router, {staff_sessions_,
                                        {db_, face_keys_, enrollment_, kFaceModelId, config_.facilityId},
                                        {config_.cernereBaseUrl, service_token_, config_.facilityId, config_.staffRoles, fetch_},
-                                       student_auth});
+                                       student_auth, consent, uses_cernere});
 }
 
 void Service::start_cernere_sync() {
