@@ -162,8 +162,10 @@ WebSocket の答えを待つ間だけ、実行権を手放す。待ち終わる�
 | Cernere への MFA と会場登録の証明の送信 | 10 秒 |
 | Cernere のプロフィールの WebSocket | 10 秒 |
 | Cocoiru 用の Cernere の口 | 交換と project のログインは 15 秒、ほかは 10 秒 |
-| そのほかの Cernere の口 (service token、ログイン、照会、authCode、同意、名簿、失効指示) | 120 秒 (HTTP クライアントの既定) |
-| 顔の判定の別プロセス | 120 秒 (同上) |
+| そのほかの Cernere の口のうち、画面や相手が待つもの (service token、ログイン、照会、authCode、同意の文面と記録、名簿) | 8 秒 |
+| 裏で動く同期、登録、再送 (失効指示、同意の写し、同意の撤回、出席の再送、Aedilis への公開鍵の登録) | 15 秒 |
+| 顔の判定の別プロセス | 判定は 8 秒、`/v1/health` は 1 秒 |
+| パスキーの公開鍵の同期 | 120 秒 (HTTP クライアントの既定)。裏で動く |
 
 再送は、outbox に積んだ出席 (30 秒ごとに見る) と同意の撤回 (60 秒ごとに見る) だけにある。口の中では再送しない。
 
@@ -205,8 +207,8 @@ HTTP と CLI で運ぶ形は決まっていない。`チェーン (運び方は�
 | [`checkin.passkey.finish`](checkin.md#checkinpasskeyfinish) | `POST /checkin/finish` | チェーン (運び方は未確定) | 12000 | あり | `browser` (Aedilis の画面) |
 | [`checkin.mobile-page.show`](checkin.md#checkinmobile-pageshow) | `GET /mobile-checkin` | 単発 | - | なし | `browser` |
 | [`checkin.wifi-qr.show`](checkin.md#checkinwifi-qrshow) | `GET /mobile-checkin/wifi-qr.png` | 単発 | - | なし | `browser` |
-| [`checkin.password.submit`](checkin.md#checkinpasswordsubmit) | `POST /checkin/mobile-login` | チェーン (運び方は未確定) | 142000 | あり | `browser` (`/mobile-checkin`) |
-| [`checkin.session.submit`](checkin.md#checkinsessionsubmit) | `POST /checkin/session` | チェーン (運び方は未確定) | 142000 | あり | `browser` (Cernere の `/checkin`) |
+| [`checkin.password.submit`](checkin.md#checkinpasswordsubmit) | `POST /checkin/mobile-login` | チェーン (運び方は未確定) | 30000 | あり | `browser` (`/mobile-checkin`) |
+| [`checkin.session.submit`](checkin.md#checkinsessionsubmit) | `POST /checkin/session` | チェーン (運び方は未確定) | 30000 | あり | `browser` (Cernere の `/checkin`) |
 | [`checkin.cocoiru.attest`](checkin.md#checkincocoiruattest) | `POST /checkin/cocoiru` | チェーン (運び方は未確定) | 47000 | あり | `cocoiru` |
 | [`checkin.automatic.attest`](checkin.md#checkinautomaticattest) | `POST /checkin/automatic` | 単発 | - | あり | `browser` (GLab の画面) |
 
@@ -228,7 +230,7 @@ HTTP と CLI で運ぶ形は決まっていない。`チェーン (運び方は�
 | [`kiosk.mfa.current`](kiosk.md#kioskmfacurrent) | `GET /kiosk/mfa/current` | 単発 | - | なし | `browser` |
 | [`kiosk.mfa.face-frame`](kiosk.md#kioskmfaface-frame) | `POST /kiosk/mfa/:sessionId/face/frame` | 単発 | - | あり | `browser` |
 | [`kiosk.mfa.passkey-begin`](kiosk.md#kioskmfapasskey-begin) | `POST /kiosk/mfa/:sessionId/passkey/begin` | 単発 | - | あり | `browser` |
-| [`kiosk.mfa.passkey-finish`](kiosk.md#kioskmfapasskey-finish) | `POST /kiosk/mfa/:sessionId/passkey/finish` | チェーン (運び方は未確定) | 132000 | あり | `browser` |
+| [`kiosk.mfa.passkey-finish`](kiosk.md#kioskmfapasskey-finish) | `POST /kiosk/mfa/:sessionId/passkey/finish` | チェーン (運び方は未確定) | 20000 | あり | `browser` |
 
 ### 職員と登録
 
@@ -239,16 +241,16 @@ HTTP と CLI で運ぶ形は決まっていない。`チェーン (運び方は�
 | [`staff.roster.list`](staff-enroll.md#staffrosterlist) | `GET /identity/staff/roster` | 単発 | - | なし | (なし) |
 | [`staff.face-photo.show`](staff-enroll.md#staffface-photoshow) | `GET /identity/face-photo/:userId` | 単発 | - | あり | `browser` |
 | [`staff.attendance.override`](staff-enroll.md#staffattendanceoverride) | `POST /identity/staff/override` | チェーン (運び方は未確定) | 12000 | あり | (なし) |
-| [`staff.identity.sync`](staff-enroll.md#staffidentitysync) | `POST /identity/admin/sync` | チェーン (運び方は未確定) | 362000 | あり | (なし) |
-| [`enroll.session.start`](staff-enroll.md#enrollsessionstart) | `POST /identity/enroll/start` | チェーン (運び方は未確定) | 362000 | あり | `browser` |
-| [`enroll.consent.record`](staff-enroll.md#enrollconsentrecord) | `POST /identity/enroll/consent` | チェーン (運び方は未確定) | 122000 | あり | `browser` |
+| [`staff.identity.sync`](staff-enroll.md#staffidentitysync) | `POST /identity/admin/sync` | チェーン (運び方は未確定) | 40000 | あり | (なし) |
+| [`enroll.session.start`](staff-enroll.md#enrollsessionstart) | `POST /identity/enroll/start` | チェーン (運び方は未確定) | 26000 | あり | `browser` |
+| [`enroll.consent.record`](staff-enroll.md#enrollconsentrecord) | `POST /identity/enroll/consent` | チェーン (運び方は未確定) | 10000 | あり | `browser` |
 | [`enroll.frame.add`](staff-enroll.md#enrollframeadd) | `POST /identity/enroll/frame` | 単発 | - | あり | `browser` |
 | [`enroll.photo.add`](staff-enroll.md#enrollphotoadd) | `POST /identity/enroll/photo` | 単発 | - | あり | `browser` |
 | [`enroll.template.commit`](staff-enroll.md#enrolltemplatecommit) | `POST /identity/enroll/commit` | 単発 | - | あり | `browser` |
 | [`enroll.session.cancel`](staff-enroll.md#enrollsessioncancel) | `DELETE /identity/enroll/:enrollId` | 単発 | - | あり | `browser` |
 | [`enroll.registration.delete`](staff-enroll.md#enrollregistrationdelete) | `DELETE /identity/enroll/registration/:userId` | 単発 | - | あり | (なし) |
-| [`review.candidates.list`](staff-enroll.md#reviewcandidateslist) | `GET /identity/review/candidates` | チェーン (運び方は未確定) | 242000 | なし | `browser` |
-| [`review.reenroll.start`](staff-enroll.md#reviewreenrollstart) | `POST /identity/review/reenroll/start` | チェーン (運び方は未確定) | 362000 | あり | `browser` |
+| [`review.candidates.list`](staff-enroll.md#reviewcandidateslist) | `GET /identity/review/candidates` | チェーン (運び方は未確定) | 18000 | なし | `browser` |
+| [`review.reenroll.start`](staff-enroll.md#reviewreenrollstart) | `POST /identity/review/reenroll/start` | チェーン (運び方は未確定) | 26000 | あり | `browser` |
 | [`review.application.approve`](staff-enroll.md#reviewapplicationapprove) | `POST /identity/review/approve` | 単発 | - | あり | `browser` |
 | [`review.application.reject`](staff-enroll.md#reviewapplicationreject) | `POST /identity/review/reject` | 単発 | - | あり | `browser` |
 
@@ -262,7 +264,7 @@ HTTP と CLI で運ぶ形は決まっていない。`チェーン (運び方は�
 | [`lan.nonce.issue`](lan-api.md#lannonceissue) | `POST /api/lan/nonce` | 単発 | - | あり | `browser` |
 | [`mfa.onsite.open`](lan-api.md#mfaonsiteopen) | `POST /api/mfa/onsite/sessions` | 単発 | - | あり | `browser` (Cernere の画面) |
 | [`mfa.onsite.read`](lan-api.md#mfaonsiteread) | `GET /api/mfa/onsite/sessions/:sessionId` | 単発 | - | なし | (なし) |
-| [`venue-registration.submit`](lan-api.md#venue-registrationsubmit) | `POST /api/venue-registration/sessions` | チェーン (運び方は未確定) | 132000 | あり | `browser` (Cernere の画面) |
+| [`venue-registration.submit`](lan-api.md#venue-registrationsubmit) | `POST /api/venue-registration/sessions` | チェーン (運び方は未確定) | 20000 | あり | `browser` (Cernere の画面) |
 | [`native-session.exchange`](lan-api.md#native-sessionexchange) | `POST /api/auth/native/exchange` | 単発 | - | あり | `cocoiru` |
 | [`native-session.logout`](lan-api.md#native-sessionlogout) | `POST /api/auth/native/logout` | 単発 | - | あり | `cocoiru` |
 

@@ -11,6 +11,13 @@
 
 namespace ostiarius::server {
 
+/** 画面や呼び出し元が待っている間に、外を一回呼ぶ上限。 */
+constexpr int kScreenTimeoutMs = 8'000;
+/** 裏で動く同期と再送が、外を一回呼ぶ上限。 */
+constexpr int kSyncTimeoutMs = 15'000;
+/** 死活の口が、外を一回呼ぶ上限。 */
+constexpr int kHealthTimeoutMs = 1'000;
+
 /** 通信できなければ portus::FetchError。リダイレクトには従わない (Node 版の fetch は従う。相手は固定の API だけ)。 */
 using Fetch = std::function<portus::FetchResponse(const std::string& url, const portus::FetchRequest& request)>;
 

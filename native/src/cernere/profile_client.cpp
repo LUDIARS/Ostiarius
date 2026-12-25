@@ -89,6 +89,7 @@ void ProfileClient::run(const std::stop_token& stop) {
 
 std::string ProfileClient::project_token() {
     portus::FetchRequest request;
+    request.timeout_ms = server::kScreenTimeoutMs;
     request.method = "POST";
     request.headers = {{"content-type", "application/json"}};
     request.body = lapilli::json::stringify(

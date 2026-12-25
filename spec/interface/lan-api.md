@@ -26,7 +26,7 @@ status: implemented
 | 認証と認可 | なし |
 | 副作用 | なし |
 | 使う相手 | `excubitor` (`excubitor.catalog.yaml` の `health`)、`glab` ([位置の宣言](../feature/gps-location-statement.md)を受け取る) |
-| 待つ長さ | 顔の判定の別プロセスの `/v1/health` を最長 120 秒。つながらなければすぐ `sidecar.ok: false` |
+| 待つ長さ | 顔の判定の別プロセスの `/v1/health` を最長 1 秒。つながらなければすぐ `sidecar.ok: false` |
 
 要求は無い。成功は 200。
 
@@ -188,7 +188,7 @@ status: implemented
 | 副作用 | nonce を使い切り、会場の証明を Cernere へ一回送る |
 | 使う相手 | `browser` (Cernere の `frontend/src/lib/venue-registration-api.ts`)。5 秒で待つのをやめ、結果は Cernere で見る |
 | 回数の上限 | 共通 |
-| `timeoutMs` | 132000。service token の 120 秒と、送信の 10 秒に 2 秒を足した |
+| `timeoutMs` | 20000。service token の 8 秒と、送信の 10 秒に 2 秒を足した |
 
 要求は `nonce:文字列` で、必須、43 文字の base64url。証明の形と、送るときの決まりは [会場の登録](../feature/venue-registration.md)にある。
 
@@ -201,7 +201,7 @@ venue-registration
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 上限の時間 |
 |---|---|---|---|---|---|---|
 | `sign` | - | 必須 | なし。証明は端末へ渡さない | 下の 400 と 409。受付の前に拒む | 自分 | 2 秒 |
-| `submit` | `sign` | 必須 | なし。受け付けたかどうかだけ | `registration-refused` (再試行不可)、`cernere-unreachable` (残る副作用は `unknown`)、`service-token-unavailable`、`submit-unauthorized` | `cernere` の `POST /api/auth/login` と `POST /api/auth/venue-registration/attestations` | 130 秒 |
+| `submit` | `sign` | 必須 | なし。受け付けたかどうかだけ | `registration-refused` (再試行不可)、`cernere-unreachable` (残る副作用は `unknown`)、`service-token-unavailable`、`submit-unauthorized` | `cernere` の `POST /api/auth/login` と `POST /api/auth/venue-registration/attestations` | 18 秒 |
 
 深さは 2、単位は最大 3。
 
@@ -223,7 +223,7 @@ venue-registration
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 最長 130 秒待って、一度に返す。画面は 5 秒で待つのをやめるが、送信は続く |
+| 今の口 | 最長 18 秒待って、一度に返す。画面は 5 秒で待つのをやめるが、送信は続く |
 | 今の相手 | Cernere の登録の画面 |
 | 変わること | 1 秒で「受け付けた。送信中」が返り、画面が先に諦めることが無くなる |
 | 並べて動かす間 | Cernere の画面を替えるまで今の口を残す |

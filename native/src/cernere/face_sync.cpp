@@ -26,6 +26,7 @@ Answer get_json(const FaceSyncOptions& options, const std::string& path_and_quer
     portus::Url base;
     if (!portus::parse_url(options.base_url, base)) throw std::runtime_error("Invalid URL");
     portus::FetchRequest request;
+    request.timeout_ms = server::kSyncTimeoutMs;
     request.headers = {{"authorization", "Bearer " + options.service_token()}};
     const auto response = options.fetch(base.origin() + path_and_query, request);
     if (!response.ok()) return {response.status, std::nullopt};

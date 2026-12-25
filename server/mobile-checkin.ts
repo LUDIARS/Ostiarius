@@ -16,6 +16,7 @@ import { b64urlEncode, signAttestation } from './attestation.ts';
 import { recordVerificationIssued } from './db.ts';
 import type { ChallengeStore } from './challenge-store.ts';
 import type { VantanUserProfile } from './vantan-user-client.ts';
+import { SCREEN_TIMEOUT_MS } from './outbound-wait.ts';
 
 /**
  * loginAndAttest が必要とする最小の vantan_user プロフィール取得インターフェース。
@@ -104,6 +105,7 @@ export async function loginAndAttest(
   let res: Response;
   try {
     res = await fetchImpl(`${deps.cernereBaseUrl}/api/auth/login`, {
+      signal: AbortSignal.timeout(SCREEN_TIMEOUT_MS),
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email, password }),
@@ -185,6 +187,7 @@ export async function tokenAndAttest(
   let res: Response;
   try {
     res = await fetchImpl(`${deps.cernereBaseUrl}/api/auth/me`, {
+      signal: AbortSignal.timeout(SCREEN_TIMEOUT_MS),
       headers: { authorization: `Bearer ${accessToken}` },
     });
   } catch (e) {

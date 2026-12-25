@@ -168,7 +168,7 @@ staff-override
 | 認証と認可 | 職員。Cernere へは service token (`face-revocation:read`、`face-consent:read`) を使う |
 | 副作用 | 失効した人と、有効な同意が 1 件も無い人の顔の登録、写真、同意の写しを消す。同意の写しを更新する。パスキーの公開鍵は同期しない |
 | 使う相手 | 公開しているリポに呼び出し元は無い |
-| `timeoutMs` | 362000。service token、失効の指示、同意の 120 秒ずつに 2 秒を足した |
+| `timeoutMs` | 40000。service token の 8 秒と、失効の指示、同意の 15 秒ずつに 2 秒を足した |
 
 要求の本文は読まない。
 
@@ -180,8 +180,8 @@ identity-sync
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 上限の時間 |
 |---|---|---|---|---|---|---|
-| `revocations` | - | 任意 | `applied:整数` | `cernere-unavailable` (再試行可)、`cernere-unsupported` (再試行不可。口が無い) | `cernere` の `GET /api/identity/face-revocations` | 240 秒 (service token を含む) |
-| `consents` | `revocations` | 任意 | `applied:整数` | 同上 | `cernere` の `GET /api/identity/face-consents` | 120 秒 |
+| `revocations` | - | 任意 | `applied:整数` | `cernere-unavailable` (再試行可)、`cernere-unsupported` (再試行不可。口が無い) | `cernere` の `GET /api/identity/face-revocations` | 23 秒 (service token を含む) |
+| `consents` | `revocations` | 任意 | `applied:整数` | 同上 | `cernere` の `GET /api/identity/face-consents` | 15 秒 |
 
 深さは 2、単位は最大 3。どちらかが失敗しても、もう一方は進め、根は `succeeded` とする。取り込みは何度やっても同じ結果になる。
 
@@ -201,7 +201,7 @@ identity-sync
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 最長 360 秒待って、一度に返す |
+| 今の口 | 最長 38 秒待って、一度に返す |
 | 今の相手 | 無し。同じ処理を、定期の同期も行う |
 | 変わること | 1 秒で `pending` になり、二つの結果が別々に届く |
 | 並べて動かす間 | 相手が無いので、並べない |
@@ -228,7 +228,7 @@ identity-sync
 | 認証と認可 | 職員。生徒は、自分で出した一回限りの認証コードで示す。Cernere へは service token (`auth-code:kiosk-exchange`) を使う |
 | 副作用 | 認証コードを使い切り、登録のセッションを作る |
 | 回数の上限 | 共通 |
-| `timeoutMs` | 362000。同意文、service token、交換の 120 秒ずつに 2 秒を足した |
+| `timeoutMs` | 26000。同意文、service token、交換の 8 秒ずつに 2 秒を足した |
 
 要求は `studentAuthCode:文字列` で、必須。`OSTIARIUS_FACE_CONSENT_SOURCE=local` の検証用の設定では、`local:<利用者 ID>` を受け、Cernere を呼ばない。
 
@@ -241,8 +241,8 @@ enroll-start
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 上限の時間 |
 |---|---|---|---|---|---|---|
-| `fetch-policy` | - | 必須 | なし。根の `data` に入れる | `policy-unavailable` (再試行可。コードは使っていない) | `cernere` の `GET /api/identity/face-consent/policy` | 120 秒 |
-| `resolve-student` | `fetch-policy` | 必須 | なし。根の `data` に入れる | `student-auth-failed` (再試行不可。コードは使い切ったかもしれない) | `cernere` の `POST /api/auth/login` と `POST /api/auth/code/exchange` | 240 秒 |
+| `fetch-policy` | - | 必須 | なし。根の `data` に入れる | `policy-unavailable` (再試行可。コードは使っていない) | `cernere` の `GET /api/identity/face-consent/policy` | 8 秒 |
+| `resolve-student` | `fetch-policy` | 必須 | なし。根の `data` に入れる | `student-auth-failed` (再試行不可。コードは使い切ったかもしれない) | `cernere` の `POST /api/auth/login` と `POST /api/auth/code/exchange` | 16 秒 |
 | `open` | `resolve-student` | 必須 | なし。根の `data` に入れる | なし | 自分 | 2 秒 |
 
 深さは 2、単位は最大 4。
@@ -270,7 +270,7 @@ enroll-start
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 最長 360 秒待って、一度に返す |
+| 今の口 | 最長 24 秒待って、一度に返す |
 | 今の相手 | `/kiosk` の画面 |
 | 変わること | 1 秒で返らなければ `pending`。`enrollId` は後から届く |
 | 並べて動かす間 | 画面を同時に替えられるので、並べない |
@@ -284,7 +284,7 @@ enroll-start
 | 口 | `POST /identity/enroll/consent` |
 | 認証と認可 | 職員。Cernere へは、`start` で受け取った生徒本人の access token で記録する |
 | 副作用 | Cernere に同意を残し、写しを置き、生徒の token を捨てる |
-| `timeoutMs` | 122000。同意の記録の 120 秒に 2 秒を足した |
+| `timeoutMs` | 10000。同意の記録の 8 秒に 2 秒を足した |
 
 要求は `enrollId:文字列, accepted:真偽` で、どちらも必須。`accepted` は `true` だけ。
 
@@ -296,7 +296,7 @@ enroll-consent
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 上限の時間 |
 |---|---|---|---|---|---|---|
-| `record` | - | 必須 | `policyVersion:文字列` | `policy-changed` (再試行不可。始め直す)、`consent-refused` (再試行不可)、`cernere-unavailable` (残る副作用は `unknown`) | `cernere` の `POST /api/identity/face-consent` | 120 秒 |
+| `record` | - | 必須 | `policyVersion:文字列` | `policy-changed` (再試行不可。始め直す)、`consent-refused` (再試行不可)、`cernere-unavailable` (残る副作用は `unknown`) | `cernere` の `POST /api/identity/face-consent` | 8 秒 |
 | `copy` | `record` | 必須 | なし | `enrollment-expired` (残る副作用は `partial`。Cernere の同意は残る) | 自分 | 2 秒 |
 
 深さは 2、単位は最大 3。
@@ -317,7 +317,7 @@ enroll-consent
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 最長 120 秒待って、一度に返す |
+| 今の口 | 最長 8 秒待って、一度に返す |
 | 今の相手 | `/kiosk` の画面 |
 | 変わること | 1 秒で返らなければ `pending`。撮影は、根が `succeeded` になってから始める |
 | 並べて動かす間 | 画面を同時に替えられるので、並べない |
@@ -331,7 +331,7 @@ enroll-consent
 | 口 | `POST /identity/enroll/frame` |
 | 認証と認可 | 職員 |
 | 副作用 | 特徴だけをメモリに足す。画像は残さない |
-| 待つ長さ | 顔の判定の別プロセスを最長 120 秒 |
+| 待つ長さ | 顔の判定の別プロセスを最長 8 秒 |
 
 要求は `multipart/form-data`。
 
@@ -363,7 +363,7 @@ enroll-consent
 | 口 | `POST /identity/enroll/photo` |
 | 認証と認可 | 職員 |
 | 副作用 | 写真と審査待ちの特徴を、封をして保存する。監査に残す。承認まで照合に使わない |
-| 待つ長さ | 顔の判定の別プロセスを最長 120 秒 |
+| 待つ長さ | 顔の判定の別プロセスを最長 8 秒 |
 
 要求は `multipart/form-data`。
 
@@ -466,7 +466,7 @@ enroll-consent
 | 口 | `GET /identity/review/candidates` |
 | 認証と認可 | 職員。Cernere へは service token (`identity-roster:read`) を使う |
 | 副作用 | なし |
-| `timeoutMs` | 242000。service token の 120 秒と、名簿の 120 秒に 2 秒を足した |
+| `timeoutMs` | 18000。service token の 8 秒と、名簿の 8 秒に 2 秒を足した |
 | `durable` | `false`。副作用が無いので、やり直せる |
 
 要求は無い。
@@ -480,7 +480,7 @@ review-candidates
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 上限の時間 |
 |---|---|---|---|---|---|---|
 | `pending` | - | 必須 | `candidates` の審査待ちの分 | なし | 自分 | 2 秒 |
-| `roster` | - | 任意 | `candidates` の未登録の分 | `cernere-unavailable` (再試行可) | `cernere` の `GET /api/identity/roster` | 240 秒 (service token を含む) |
+| `roster` | - | 任意 | `candidates` の未登録の分 | `cernere-unavailable` (再試行可) | `cernere` の `GET /api/identity/roster` | 16 秒 (service token を含む) |
 
 深さは 2、単位は最大 3。`pending` の結果は、`roster` を待たずに表示してよい。
 
@@ -500,7 +500,7 @@ review-candidates
 
 | 切り替え | 内容 |
 |---|---|
-| 今の口 | 審査待ちが分かっていても、名簿を最長 240 秒待ってから一度に返す |
+| 今の口 | 審査待ちが分かっていても、名簿を最長 16 秒待ってから一度に返す |
 | 今の相手 | `/kiosk` の画面 |
 | 変わること | 審査待ちがすぐ見え、未登録の人は後から足される |
 | 並べて動かす間 | 画面を同時に替えられるので、並べない |
@@ -514,7 +514,7 @@ review-candidates
 | 口 | `POST /identity/review/reenroll/start` |
 | 認証と認可 | 職員。生徒は一回限りの認証コードで示す |
 | 副作用 | [`enroll.session.start`](#enrollsessionstart) と同じ |
-| `timeoutMs` | 362000。`enroll.session.start` と同じ |
+| `timeoutMs` | 26000。`enroll.session.start` と同じ |
 
 要求は `userId:文字列, studentAuthCode:文字列` で、どちらも必須。チェーンの形と切り替えは `enroll.session.start` と同じ。成功は 200 で、
 `enrollId, consent, shots` (同じ形。`student` は無い)。

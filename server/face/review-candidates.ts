@@ -11,6 +11,7 @@
 import type Database from 'better-sqlite3';
 import { listFaceTemplates, listFacePhotoUserIds } from '../db.ts';
 import type { ServiceTokenProvider } from '../cernere-service-token.ts';
+import { SCREEN_TIMEOUT_MS } from '../outbound-wait.ts';
 
 export type ReviewCandidateState = 'pending' | 'unregistered';
 
@@ -63,7 +64,7 @@ function hintOf(userId: string, hint?: unknown): string {
 async function rosterUsers(options: ReviewCandidateOptions): Promise<RosterUser[]> {
   const url = new URL('/api/identity/roster', options.baseUrl);
   url.searchParams.set('facilityId', options.facilityId);
-  const response = await fetch(url, { headers: { authorization: `Bearer ${await options.serviceToken()}` } });
+  const response = await fetch(url, { headers: { authorization: `Bearer ${await options.serviceToken()}` }, signal: AbortSignal.timeout(SCREEN_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`roster failed: HTTP ${response.status}`);
   const body = await response.json() as { users?: unknown };
   return Array.isArray(body.users) ? body.users.filter(isRosterUser) : [];
