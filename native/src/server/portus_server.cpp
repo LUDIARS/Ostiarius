@@ -95,7 +95,7 @@ std::unique_ptr<portus::HttpServer> make_portus_server(portus::EventLoop& loop, 
     };
     options.not_found = [&app](const portus::RequestHead&) { return guarded(app, error_response("not_found", 404)); };
     options.body_too_large = [&app](const portus::RequestHead&) { return guarded(app, error_response("payload_too_large", 413)); };
-    options.internal_error = [&app](const portus::RequestHead&) { return guarded(app, text_response("Internal Server Error", 500)); };
+    options.internal_error = [&app](const portus::RequestHead&) { return guarded(app, error_response("internal_error", 500)); };
     return std::make_unique<portus::HttpServer>(loop, std::move(options));
 }
 
