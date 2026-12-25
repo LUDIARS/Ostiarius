@@ -367,7 +367,32 @@ LAPILLI_TEST("the gateway key is registered until the wait is cut short") {
                                            [](const std::string&) {}, [&] { return ++waits < 2; }, 5'000};
     LAPILLI_CHECK(!checkin::register_gateway_key({"http://aedilis.test", "token", "lan", "place", "pem", "label", 4}, hooks));
     LAPILLI_CHECK_EQ(bodies.size(), std::size_t{2});
-    LAPILLI_CHECK_EQ(bodies.front(), std::string(R"({"lanId":"lan","publicKeyPem":"pem","facilityId":"place","label":"label"})"));
+}
+
+LAPILLI_TEST("the gateway key is registered only when the place or the key changed") {
+    const auto run = [](int listed, const Json& items, int registered = 200) {
+        std::vector<std::string> sent;
+        const checkin::RegistrationHooks hooks{[&](const std::string& url, const portus::FetchRequest& request) {
+                                                   LAPILLI_CHECK_EQ(url, std::string("http://aedilis.test/api/admin/gateways"));
+                                                   LAPILLI_CHECK_EQ(request.headers.front().second, std::string("Bearer token"));
+                                                   sent.push_back(request.method + request.body);
+                                                   return request.method == "POST" ? answer(registered, Json::object()) : answer(listed, Json{{"items", items}});
+                                               },
+                                               [](const std::string&) {}, [] { return false; }, 5'000};
+        sent.push_back(checkin::register_gateway_key({"http://aedilis.test", "token", "lan", "place", "pem\n", "label", 4}, hooks) ? "ok" : "failed");
+        return sent;
+    };
+    const auto row = [](const char* lan, const char* place, const char* pem) { return Json{{"lan_id", lan}, {"facility_id", place}, {"public_key_pem", pem}}; };
+    const std::string body = R"(POST{"lanId":"lan","publicKeyPem":"pem\n","facilityId":"place","label":"label"})";
+    const std::vector<std::string> skipped{"GET", "ok"}, registered{"GET", body, "ok"};
+    LAPILLI_CHECK(run(200, Json::array({row("other", "place", "pem"), row("lan", "place", "pem")})) == skipped);
+    for (const auto& items : {Json::array(), Json::array({row("lan", "place", "old")}), Json::array({row("lan", "moved", "pem")}), Json(nullptr), Json::array({1, nullptr})}) {
+        LAPILLI_CHECK(run(200, items) == registered);
+    }
+    LAPILLI_CHECK(run(404, Json::array()) == registered);
+    LAPILLI_CHECK((run(403, Json::array()) == std::vector<std::string>{"GET", "failed"}));
+    LAPILLI_CHECK((run(503, Json::array()) == std::vector<std::string>{"GET", "failed"}));
+    LAPILLI_CHECK((run(200, Json::array(), 503) == std::vector<std::string>{"GET", body, "failed"}));
 }
 
 LAPILLI_TEST("a stoppable wait ends early when stopped") {
