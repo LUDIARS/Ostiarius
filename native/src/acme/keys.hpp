@@ -1,3 +1,4 @@
+// Domain: tls-acme-dns01
 #pragma once
 // ACME で使う鍵・CSR・証明書 (OpenSSL)。acme-client (npm) の crypto と、server/acme/renewal.ts の証明書の読み取りに当たる。
 

@@ -1,3 +1,4 @@
+// Domain: mobile-checkin-fallback
 #pragma once
 // server/routes/mobile-checkin.ts の移植。passkey の無い来場者向けの画面と、低保証の互換経路。
 

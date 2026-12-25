@@ -121,6 +121,9 @@ export async function loginAndAttest(
     body = null;
   }
 
+  if (res.status === 410) {
+    return { error: 'メールアドレスとパスワードでのチェックインは終了しました。受付の端末でパスキーを使ってチェックインしてください。' };
+  }
   if (!res.ok) {
     return { error: 'メールアドレスまたはパスワードが正しくありません。' };
   }

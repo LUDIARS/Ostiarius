@@ -11,18 +11,6 @@
       "pathPattern": "/server/vantan-user-client\\.ts"
     },
     {
-      "namePattern": "startCernereSync"
-    },
-    {
-      "namePattern": "createVantanUserClient"
-    },
-    {
-      "namePattern": "getVantanUserProfile"
-    },
-    {
-      "namePattern": "VantanUserClient"
-    },
-    {
       "pathPattern": "(^|/)server/cernere-(?:sync|service-token)\\.ts$"
     },
     {
@@ -30,6 +18,18 @@
     },
     {
       "pathPattern": "(^|/)test/(?:cernere-service-token|vantan-user-client)\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/cernere/(?:attestation_submit|credential_sync|profile_client|service_token|shared_token)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/contracts/(?:start_cernere_sync|submitted_attestation)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/cernere-attestation-submit\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)test/cernere-sync-lifecycle\\.test\\.ts$"
     }
   ],
   "cardTemplate": "Summarise the \"cernere-integration\" domain: Cernere を情報源とする外部取り込み: 起動時+定期の passkey export 同期 (best-effort, 不通は前回キャッシュ継続) と、モバイルチェックイン表示用の vantan_user プロフィール enrichment クライアント。",

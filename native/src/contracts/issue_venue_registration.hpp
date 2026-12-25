@@ -1,3 +1,4 @@
+// Domain: venue-registration
 #pragma once
 // C-26 issue_venue_registration(deps, nonce): 同じ nonce は 1 回だけ署名して送る。結果は固定語彙。
 #include "contracts/submitted_attestation.hpp"

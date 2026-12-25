@@ -1,3 +1,4 @@
+// Domain: gateway-bootstrap
 #pragma once
 // C-28 resolve_facility_id: 返すのは小文字の組織 UUID だけ。
 #include "contracts/contract_runtime.hpp"

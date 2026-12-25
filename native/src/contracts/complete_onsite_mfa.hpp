@@ -1,3 +1,4 @@
+// Domain: onsite-mfa
 #pragma once
 // C-14 complete_onsite_mfa(deps, session_id, identity): 1 回だけ送り、送った後は submitted か rejected になる。passkey は medium を超えない。
 #include "contracts/contract_runtime.hpp"

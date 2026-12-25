@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/face/staff-session.ts の移植。職員の passkey 確認で渡す、kiosk の特権操作用の短命な権限。実行権を持って呼ぶ。
 

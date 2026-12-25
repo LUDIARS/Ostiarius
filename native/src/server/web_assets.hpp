@@ -1,3 +1,4 @@
+// Domain: native-runtime
 #pragma once
 // native/web/ の画面 (scripts/native/export-web.ts が Node 版の描画から書き出す)。定義は CMake が作る
 // (cmake/OstiariusWebAssets.cmake)。`{{…}}` は配信時に置き換える目印。

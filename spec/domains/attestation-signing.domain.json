@@ -11,22 +11,22 @@
       "pathPattern": "/server/attestation-key\\.ts"
     },
     {
-      "namePattern": "signAttestation"
-    },
-    {
-      "namePattern": "verifyAttestation"
-    },
-    {
-      "namePattern": "loadOrCreateKeyPair"
-    },
-    {
-      "namePattern": "b64urlEncode"
-    },
-    {
-      "namePattern": "b64urlDecode"
-    },
-    {
       "pathPattern": "(^|/)server/attestation(?:-key)?\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/attestation/(?:attestation|key_store|purpose_guard)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/contracts/(?:sign_attestation|attestation_purpose|foreign_attestation_purpose)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/(?:attestation_test|stage1_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/attestation-purpose-guard\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)test/attestation-purpose(?:-guard)?\\.test\\.ts$"
     }
   ],
   "cardTemplate": "Summarise the \"attestation-signing\" domain: Ed25519 署名鍵の load/create (env→file→generated の3経路) と、CONTRACTS §1 固定形式 (base64url(payload).base64url(sig)) での attestation sign/verify。公開鍵 (SPKI PEM) の公開もここ。",

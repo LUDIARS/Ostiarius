@@ -1,3 +1,4 @@
+// Domain: venue-registration
 #pragma once
 // server/routes/venue-registration.ts の移植。会場ネットワーク限定の新規登録の利用者端末向け API。施設 LAN からだけ受ける。
 

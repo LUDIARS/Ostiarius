@@ -137,6 +137,16 @@ describe('POST /checkin/mobile-login', () => {
 });
 
 describe('loginAndAttest', () => {
+  it('Cernere が 410 を返したら、この方法が終わったことを伝える', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(410, { error: 'x' })) as unknown as typeof fetch;
+    const deps = makeDeps({ fetchImpl });
+
+    const result = await loginAndAttest(deps, 'alice@example.com', 'correct-horse');
+
+    expect(result).toEqual({ error: expect.stringContaining('終了しました') });
+    expect(deps.db.prepare('SELECT count(*) AS n FROM verification_events').get()).toEqual({ n: 0 });
+  });
+
   it('returns a valid attestation on successful login (round-trips through verifyAttestation)', async () => {
     const fetchImpl = vi.fn(async () =>
       jsonResponse(200, { user: { id: 'user-42' }, accessToken: 'tok-abc' }),

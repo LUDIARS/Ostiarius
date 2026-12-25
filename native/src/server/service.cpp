@@ -1,3 +1,4 @@
+// Domain: gateway-bootstrap
 #include "server/service.hpp"
 
 #include <algorithm>
@@ -145,7 +146,10 @@ Service::Service(config::OstiariusConfig config, const config::Env& env, LogLine
     app_ = std::make_unique<App>(turn_, std::move(options));
     if (has_project_credentials(config_)) {
         profiles_ = std::make_unique<cernere::ProfileClient>(
-            cernere::ProfileClientConfig{config_.cernereBaseUrl, config_.cernereProjectClientId, config_.cernereProjectClientSecret}, fetch_, turn_, log_);
+            cernere::ProfileClientConfig{.cernere_base_url = config_.cernereBaseUrl,
+                                         .client_id = config_.cernereProjectClientId,
+                                         .client_secret = config_.cernereProjectClientSecret},
+            fetch_, turn_, log_);
     } else {
         log_("[ostiarius] CERNERE_PROJECT_CLIENT_ID/_SECRET 未設定 → vantan_user プロフィール enrichment は無効 "
              "(モバイルチェックインは department/grade/name を表示しません)");
@@ -248,7 +252,10 @@ void Service::add_venue_lan_routes() {
     auto& router = app_->router();
     if (cocoiru_config_) {
         cocoiru_authority_ = std::make_unique<cernere::Composite>(
-            cernere::CompositeConfig{config_.cernereBaseUrl, cocoiru_config_->project_key, cocoiru_config_->client_id, cocoiru_config_->client_secret},
+            cernere::CompositeConfig{.cernere_url = config_.cernereBaseUrl,
+                                     .project_key = cocoiru_config_->project_key,
+                                     .client_id = cocoiru_config_->client_id,
+                                     .client_secret = cocoiru_config_->client_secret},
             fetch_, turn_);
         cocoiru_sessions_ = std::make_unique<cocoiru::SessionStore>(*cocoiru_authority_, cocoiru_config_->project_key);
         routes::add_cocoiru_routes(router, {*cocoiru_sessions_, db_, challenges_, key_.key, cocoiru_config_->public_origin, config_.facilityId,
@@ -279,7 +286,7 @@ void Service::add_identity_routes(const checkin::AttendanceSender& send_attendan
     routes::add_review_routes(router, {staff_sessions_,
                                        {db_, face_keys_, enrollment_, kFaceModelId, config_.facilityId},
                                        {config_.cernereBaseUrl, service_token_, config_.facilityId, config_.staffRoles, fetch_},
-                                       student_auth});
+                                       student_auth, consent, uses_cernere});
 }
 
 void Service::start_cernere_sync() {

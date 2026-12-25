@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #include "http_security/rate_limit.hpp"
 
 #include <algorithm>
@@ -7,7 +8,7 @@
 namespace ostiarius::http_security {
 
 RateLimitResult hit_rate_limit(RateLimitBuckets& buckets, const std::string& key, std::int64_t now,
-                               const RateLimitPolicy& policy) { return ::augur::invoke_observed(::augur::ContractSpec{"C-18", "655678f6", "src/http_security/rate_limit.cpp:7"}, ostiarius::contracts::hit_rate_limit_checks, [&]() -> RateLimitResult { /* augur-inject:contract-wrap:655678f6 */
+                               const RateLimitPolicy& policy) { return ::augur::invoke_observed(::augur::ContractSpec{"C-18", "655678f6", "src/http_security/rate_limit.cpp:9"}, ostiarius::contracts::hit_rate_limit_checks, [&]() -> RateLimitResult { /* augur-inject:contract-wrap:655678f6 */
     auto it = buckets.find(key);
     if (it == buckets.end() || now < it->second.window_started_at || now - it->second.window_started_at >= policy.window_ms) {
         it = buckets.insert_or_assign(key, RateLimitBucket{now, 0}).first;

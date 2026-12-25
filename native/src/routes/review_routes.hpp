@@ -1,6 +1,8 @@
+// Domain: face-verification
 #pragma once
 // server/routes/identity-review.ts の移植。写真由来の pending テンプレートを職員が審査する (候補の一覧・撮り直し・承認・却下)。
 
+#include "cernere/consent_client.hpp"
 #include "cernere/student_auth.hpp"
 #include "face/review.hpp"
 #include "face/staff_session.hpp"
@@ -13,6 +15,8 @@ struct ReviewRouteDeps {
     face::ReviewDeps review;
     face::ReviewRoster roster;
     cernere::StudentAuth student_auth;
+    cernere::ConsentClient consent;
+    bool uses_cernere_consent = true;
 };
 
 /** deps の参照は router より長く生きること。 */

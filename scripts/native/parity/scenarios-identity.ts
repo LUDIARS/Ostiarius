@@ -10,6 +10,8 @@ import { aedilisEnv, FACILITY_ID, nonce, recorded, student, world } from './scen
 
 const MODEL_ID = 'insightface/glintr100@1';
 const DAY_MS = 86_400_000;
+const CONSENT_POLICY = 'GET /api/identity/face-consent/policy';
+const consentPolicy: UpstreamHandler = () => ({ body: { version: 'face-policy-7', text: 'Cernere が配る同意文' } });
 const staff = createSoftAuthenticator({ userHandle: 'staff-1' });
 
 /** 番号ごとに違う向きの特徴量。noise を足すと少しだけずれる。 */
@@ -205,6 +207,14 @@ async function enroll(side: Side): Promise<void> {
   const post = (label: string, path: string, json: unknown, headers: Record<string, string> = actor) => side.request(label, `/identity/enroll/${path}`, { json, headers });
   const exchanged: UpstreamHandler = () => ({ body: { userId: 'student-7', accessToken: 'student-token', expiresIn: 900 } });
   await post('start: 権限なし', 'start', { studentAuthCode: 'code' }, {});
+  // 同意の版と文面が取れない間は始めない。
+  const policies: Array<[string, UpstreamHandler]> = [
+    ['なし', () => ({ status: 503, body: {} })], ['文面なし', () => ({ body: { version: 'face-policy-7' } })], ['null', () => ({ raw: 'null' })], ['切断', () => 'drop'], ['あり', consentPolicy],
+  ];
+  for (const [label, handler] of policies) {
+    side.upstream.on(CONSENT_POLICY, handler);
+    await post(`start: 同意文 ${label}`, 'start', { studentAuthCode: '' });
+  }
   const answers: Array<[string, UpstreamHandler]> = [
     ['拒否', () => ({ status: 401, body: { error: 'x' } })], ['JSON でない', () => ({ raw: 'x' })], ['期限が違う', () => ({ body: { userId: 'u', accessToken: 't', expiresIn: 3600 } })],
     ['期限なし', () => ({ body: { userId: 'u', accessToken: 't' } })], ['切断', () => 'drop'], ['成功', exchanged],
@@ -231,8 +241,8 @@ async function enroll(side: Side): Promise<void> {
   await post('consent: 権限なし', 'consent', { enrollId: id, accepted: true }, {});
   await post('consent: 知らない登録', 'consent', { enrollId: 'none', accepted: true });
   const consents: Array<[string, UpstreamHandler]> = [
-    ['500', () => ({ status: 500, body: {} })], ['どの版も知らない', () => ({ status: 422, body: {} })], ['形が違う', () => ({ body: { at: 1 } })], ['切断', () => 'drop'],
-    ['旧版だけ', ({ body }) => (body.includes('face-template-v1') ? { body: { consentId: 'consent-7', at: 1_700_000_000_000 } } : { status: 400, body: {} })],
+    ['500', () => ({ status: 500, body: {} })], ['知らない版', () => ({ status: 422, body: {} })], ['形が違う', () => ({ body: { at: 1 } })], ['切断', () => 'drop'],
+    ['記録', ({ body }) => (body.includes('face-policy-7') ? { body: { consentId: 'consent-7', at: '2023-11-14T22:13:20.000Z' } } : { status: 400, body: {} })],
   ];
   for (const [label, handler] of consents) {
     side.upstream.on('POST /api/identity/face-consent', handler);
@@ -280,6 +290,11 @@ async function enroll(side: Side): Promise<void> {
   await remove('取りやめ: 権限なし', second, {});
   await remove('取りやめ', second);
   await remove('取りやめ: 2 回目', second);
+  // 示した版が今の版でなくなっていたら、始めからやり直してもらう。
+  const outdated = (await side.send('/identity/enroll/start', { json: { studentAuthCode: 'code' }, headers: actor })).json.enrollId as string;
+  side.upstream.on('POST /api/identity/face-consent', () => ({ status: 409, body: { error: 'current_policy_consent_required' } }));
+  await post('consent: 版が変わった', 'consent', { enrollId: outdated, accepted: true });
+  await post('consent: 版が変わった後', 'consent', { enrollId: outdated, accepted: true });
   await remove('登録の削除: 権限なし', 'registration/student-1', {});
   await remove('登録の削除: 中継ヘッダ', 'registration/student-1', { ...actor, 'x-forwarded-for': '10.0.0.1' });
   await remove('登録の削除', 'registration/student-1');
@@ -316,6 +331,8 @@ async function review(side: Side): Promise<void> {
   await post('撮り直し: 権限なし', 'reenroll/start', { userId: 'new-1', studentAuthCode: 'code' }, {});
   await post('撮り直し: userId なし', 'reenroll/start', { studentAuthCode: 'code' });
   await post('撮り直し: code なし', 'reenroll/start', { userId: 'new-1' });
+  await post('撮り直し: 同意文なし', 'reenroll/start', { userId: 'new-1', studentAuthCode: 'code' });
+  side.upstream.on(CONSENT_POLICY, consentPolicy);
   await post('撮り直し: 別の生徒', 'reenroll/start', { userId: 'new-2', studentAuthCode: 'code' });
   const enrollId = (await post('撮り直し', 'reenroll/start', { userId: 'new-1', studentAuthCode: 'code' })).json.enrollId as string;
   await post('撮り直しの承認: 同意の前', 'approve', { userId: 'new-1', enrollId });
@@ -359,10 +376,12 @@ async function cernereSync(side: Side): Promise<void> {
   await sync('形が違う', () => ({ body: [] }), () => ({ body: { consents: 'x' } }));
   side.recordRows('同期の位置', 'SELECT key, CAST(value AS INTEGER) AS value FROM sync_state');
   const now = Date.now();
-  await sync('適用', () => ({ body: { revocations: [{ userId: 'student-1', reason: 'withdrawn', at: now }, { userId: 'nobody' }, { userId: '' }, null, { userId: 'pending-1' }] } }),
+  const iso = (ms: number): string => new Date(ms).toISOString();
+  await sync('適用', () => ({ body: { revocations: [{ userId: 'student-1', reason: 'withdrawn', at: iso(now) }, { userId: 'nobody' }, { userId: '' }, null, { userId: 'pending-1' }] } }),
     () => ({ body: { consents: [
-      { userId: 'student-2', consentId: 'c2', policyVersion: 'face-local-v2', at: now - 1000, revokedAt: null }, { userId: 'twin-a', consentId: 'ca', at: now - 366 * DAY_MS },
-      { userId: 'twin-b', consentId: 'cb', revokedAt: now }, { userId: 'x' }, 5,
+      { userId: 'student-2', consentId: 'c2', policyVersion: 'face-local-v2', at: iso(now - 1000), revokedAt: null }, { userId: 'twin-a', consentId: 'ca', at: now - 366 * DAY_MS },
+      { userId: 'twin-b', consentId: 'cb', revokedAt: iso(now) }, { userId: 'x' }, 5,
+      { userId: 'student-2', consentId: 'c2-old', at: iso(now - 2 * DAY_MS), revokedAt: iso(now - 1000) },
     ] } }));
   await side.recordBackground('6 回目の失効指示の位置', '/api/identity/face-revocations', 6);
   side.recordRows('テンプレート', TEMPLATES);

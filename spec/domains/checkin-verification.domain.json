@@ -11,21 +11,6 @@
       "pathPattern": "/server/challenge-store\\.ts"
     },
     {
-      "namePattern": "makeCheckinRouter"
-    },
-    {
-      "namePattern": "ChallengeStore"
-    },
-    {
-      "namePattern": "sweep"
-    },
-    {
-      "namePattern": "consume"
-    },
-    {
-      "namePattern": "^checkin"
-    },
-    {
       "pathPattern": "(^|/)server/(?:passkey-checkin|challenge-store|kiosk-authorization|loopback)\\.ts$"
     },
     {
@@ -36,6 +21,27 @@
     },
     {
       "pathPattern": "(^|/)test/webauthn-soft-authenticator\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/checkin/(?:passkey_checkin)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/kiosk/(?:authorization)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/contracts/(?:kiosk_token_exchange_decision)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/routes/(?:passkey_routes|kiosk_routes)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/webauthn/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/fuzz/webauthn_fuzz\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/(?:webauthn_test|webauthn_fuzz_smoke_test)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"checkin-verification\" domain: 会場LANの中核: 事前同期した公開鍵だけで passkey assertion をオフライン検証し、challenge の TTL/1-shot consume で replay を防ぎ、検証 OK なら presence-attestation を発行する begin/finish 2ステップ経路。",

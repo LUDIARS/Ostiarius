@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // C-6 run_face_backup(db, options, now): 暗号化 DB を複製し、設定した世代数でローテートする。鍵ファイルは含めない
 // (spec/plan/face-data-local-only.md §5)。パスは理由に載せない。

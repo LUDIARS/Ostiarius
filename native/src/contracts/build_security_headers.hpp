@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // C-20 build_security_headers: CSP は default-src 'self' から始め、inline script は nonce だけで許し、
 // framing・MIME sniffing・referrer を止める。

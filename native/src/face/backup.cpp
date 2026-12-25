@@ -1,3 +1,4 @@
+// Domain: face-verification
 #include "face/backup.hpp"
 
 #include <algorithm>
@@ -82,14 +83,14 @@ std::string backup_stamp(std::int64_t now) {
     unsigned month = 0;
     unsigned day = 0;
     civil_from_days(days, year, month, day);
-    char buffer[40];
+    char buffer[96]; // どの値でも切れない長さ
     std::snprintf(buffer, sizeof buffer, "%04lld%02u%02uT%02lld%02lld%02lldZ", static_cast<long long>(year), month, day,
                   static_cast<long long>(in_day / 3'600'000), static_cast<long long>(in_day / 60'000 % 60),
                   static_cast<long long>(in_day / 1000 % 60));
     return buffer;
 }
 
-FaceBackupResult run_face_backup(store::Store& db, const FaceBackupOptions& options, std::int64_t now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-6", "f4a82bc4", "src/face/backup.cpp:85"}, ostiarius::contracts::run_face_backup_checks, [&]() -> FaceBackupResult { /* augur-inject:contract-wrap:f4a82bc4 */
+FaceBackupResult run_face_backup(store::Store& db, const FaceBackupOptions& options, std::int64_t now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-6", "f4a82bc4", "src/face/backup.cpp:91"}, ostiarius::contracts::run_face_backup_checks, [&]() -> FaceBackupResult { /* augur-inject:contract-wrap:f4a82bc4 */
     const auto backup_dir = config::resolve_path(options.backupDir);
     if (backup_dir == config::resolve_path(options.dataDir)) {
         say(options, "[ostiarius] OSTIARIUS_BACKUP_DIR が OSTIARIUS_DATA と同じです — 鍵と DB を同じ媒体に置かないでください");

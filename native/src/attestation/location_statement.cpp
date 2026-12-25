@@ -1,3 +1,4 @@
+// Domain: facility-location
 #include "attestation/location_statement.hpp"
 
 #include <chrono>
@@ -18,7 +19,7 @@ lapilli::Json canonical_location_payload(const LocationStatementPayload& p) {
     return out;
 }
 
-std::string sign_location_statement(const LocationStatementPayload& payload, const GatewayKey& key) { return ::augur::invoke_observed(::augur::ContractSpec{"C-22", "696ed9dd", "src/attestation/location_statement.cpp:19"}, ostiarius::contracts::sign_location_statement_checks, [&]() -> std::string { /* augur-inject:contract-wrap:696ed9dd */
+std::string sign_location_statement(const LocationStatementPayload& payload, const GatewayKey& key) { return ::augur::invoke_observed(::augur::ContractSpec{"C-22", "696ed9dd", "src/attestation/location_statement.cpp:20"}, ostiarius::contracts::sign_location_statement_checks, [&]() -> std::string { /* augur-inject:contract-wrap:696ed9dd */
     return sign_compact_payload(canonical_location_payload(payload), key);
 }, payload, key); /* augur-inject:contract-end:696ed9dd */ }
 

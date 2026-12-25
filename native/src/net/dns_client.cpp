@@ -1,25 +1,21 @@
+// Domain: lan-dns-publication
 #include "net/dns_client.hpp"
 
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
-#include <iphlpapi.h>
 #else
-#include <arpa/inet.h>
-#include <netinet/in.h>
 #include <poll.h>
 #include <sys/socket.h>
-#include <unistd.h>
 #endif
 
 #include <algorithm>
 #include <array>
-#include <fstream>
 #include <optional>
-#include <sstream>
 
 #include "lapilli/crypto.hpp"
 #include "lapilli/text.hpp"
+#include "net/dns_platform.hpp"
 #include "portus/socket.hpp"
 
 namespace ostiarius::net {
@@ -34,18 +30,6 @@ constexpr int kMaxPointers = 32;
 constexpr std::uint16_t kInternetClass = 1;
 constexpr std::uint16_t kRecursionDesired = 0x0100;
 constexpr int kDnsPort = 53;
-
-#ifdef _WIN32
-int poll_one(portus::socket_t fd, short events, int timeout_ms) {
-    WSAPOLLFD item{static_cast<SOCKET>(fd), events, 0};
-    return WSAPoll(&item, 1, timeout_ms);
-}
-#else
-int poll_one(portus::socket_t fd, short events, int timeout_ms) {
-    pollfd item{fd, events, 0};
-    return poll(&item, 1, timeout_ms);
-}
-#endif
 
 /** 壊れた応答で範囲の外を読まない読み手。 */
 class Reader {
@@ -134,6 +118,7 @@ public:
         fd_ = static_cast<portus::socket_t>(fd);
         if (fd_ == portus::kInvalidSocket) throw DnsError("cannot open a DNS socket");
         portus::set_nonblocking(fd_);
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): ソケット API は sockaddr* で受け取る (§C2.5)
         (void)::connect(fd, reinterpret_cast<const sockaddr*>(address.data), static_cast<socklen_t>(address.len));
     }
     ~Socket() { portus::close_socket(fd_); }
@@ -166,7 +151,7 @@ public:
 private:
     void wait(short events, std::chrono::steady_clock::time_point deadline) const {
         const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()).count();
-        if (left <= 0 || poll_one(fd_, events, static_cast<int>(left)) <= 0) throw DnsError("DNS query timed out");
+        if (left <= 0 || detail::poll_one(fd_, events, static_cast<int>(left)) <= 0) throw DnsError("DNS query timed out");
     }
 
     portus::socket_t fd_ = portus::kInvalidSocket;
@@ -263,38 +248,6 @@ std::vector<DnsRecord> query_dns(const std::vector<DnsServer>& servers, const st
     }
     throw DnsError(failure);
 }
-
-#ifdef _WIN32
-
-std::vector<std::string> system_dns_servers() {
-    ULONG size = 0;
-    if (GetNetworkParams(nullptr, &size) != ERROR_BUFFER_OVERFLOW) return {};
-    std::vector<unsigned char> buffer(size);
-    auto* info = reinterpret_cast<FIXED_INFO*>(buffer.data());
-    if (GetNetworkParams(info, &size) != NO_ERROR) return {};
-    std::vector<std::string> out;
-    for (const IP_ADDR_STRING* item = &info->DnsServerList; item; item = item->Next) {
-        if (item->IpAddress.String[0] != '\0') out.emplace_back(item->IpAddress.String);
-    }
-    return out;
-}
-
-#else
-
-std::vector<std::string> system_dns_servers() {
-    std::ifstream file("/etc/resolv.conf");
-    std::vector<std::string> out;
-    for (std::string line; std::getline(file, line);) {
-        std::istringstream words(line);
-        std::string keyword;
-        std::string address;
-        if (words >> keyword >> address && keyword == "nameserver") out.push_back(address);
-    }
-    if (out.empty()) out.emplace_back("127.0.0.1");
-    return out;
-}
-
-#endif
 
 DnsQuery make_dns_query() {
     return [](const std::vector<std::string>& servers, const std::string& name, DnsType type) {

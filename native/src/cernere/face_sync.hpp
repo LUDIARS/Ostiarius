@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/face/revocation-sync.ts の移植 (Cernere からの取得)。失効指示と同意の写しを取り込む。受け取った後の適用は face/local_store。
 // Cernere に API がまだ無い (404) ときと通信断のときは、前回の状態で運用を続ける。

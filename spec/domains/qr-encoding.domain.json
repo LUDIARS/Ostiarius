@@ -1,0 +1,16 @@
+{
+  "name": "qr-encoding",
+  "description": "QR コードの符号化と PNG の書き出し。Node 版と同じ区切り方・版・マスクを選び、同じ文字列から同じ画像を作る。何を QR に載せるかは使う側が決める。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/qr/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/(?:qr_test)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"qr-encoding\" domain: QR コードの符号化と PNG の書き出し。Node 版と同じ区切り方・版・マスクを選び、同じ文字列から同じ画像を作る。何を QR に載せるかは使う側が決める。",
+  "rationale": "kiosk と来場者向けの画面の両方が使う、機能を知らない変換。"
+}

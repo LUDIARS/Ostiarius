@@ -21,7 +21,7 @@ Ostiarius の Node 版 (`server/`) を C++ へ移すためのツリー。調査�
 
 ## 依存
 
-- C++20、CMake 3.24 以上、GCC / Clang / MSVC (VS2022)
+- C++23、CMake 3.24 以上、GCC / Clang / MSVC (VS2022)
 - OpenSSL 3 以上の開発版
 - Lapilli native: `lib/lapilli` サブモジュール (`f4aa7d5`、Discutere・Excubitor と同じ) を `add_subdirectory`。
   Lorica・nlohmann_json 3.11.3 は Lapilli 経由で固定取得

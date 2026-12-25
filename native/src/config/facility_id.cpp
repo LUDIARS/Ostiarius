@@ -1,3 +1,4 @@
+// Domain: gateway-bootstrap
 #include "config/facility_id.hpp"
 
 #include "lapilli/text.hpp"
@@ -22,7 +23,7 @@ bool is_uuid(std::string_view s) {
 
 } // namespace
 
-std::string resolve_facility_id(std::string_view value) { return ::augur::invoke_observed(::augur::ContractSpec{"C-28", "98b05564", "src/config/facility_id.cpp:23"}, ostiarius::contracts::resolve_facility_id_checks, [&]() -> std::string { /* augur-inject:contract-wrap:98b05564 */
+std::string resolve_facility_id(std::string_view value) { return ::augur::invoke_observed(::augur::ContractSpec{"C-28", "98b05564", "src/config/facility_id.cpp:24"}, ostiarius::contracts::resolve_facility_id_checks, [&]() -> std::string { /* augur-inject:contract-wrap:98b05564 */
     std::string trimmed = lapilli::text::js_trim(value);
     if (!is_uuid(trimmed)) {
         throw FacilityIdConfigError(

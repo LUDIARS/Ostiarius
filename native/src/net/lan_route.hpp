@@ -1,3 +1,4 @@
+// Domain: lan-https-endpoint
 #pragma once
 // server/lan-route.ts の移植。会場端末が今つながっている LAN で、ブラウザから届く URL を求める。
 // Wi-Fi のインタフェースを優先し、無ければ OS の既定経路、それも無ければ候補が 1 つのときだけそれを使う。
@@ -34,7 +35,8 @@ struct LanBaseUrlOptions {
 /** 端末のブラウザに見せる URL。決められなければ nullopt。 */
 std::optional<std::string> detect_lan_base_url(const LanBaseUrlOptions& options);
 
-/** `/api/health` は定期的に叩かれるので、検出結果を 60 秒 cache する。複数スレッドから呼んでよい。 */
+/** `/api/health` は定期的に叩かれるので、検出結果を 60 秒 cache する。 */
+// Thread-safety: thread-safe。options の関数は lock の中で呼ぶので、その中からこの resolver を呼ばない。
 class LanBaseUrlResolver {
 public:
     static constexpr std::int64_t kTtlMs = 60'000;

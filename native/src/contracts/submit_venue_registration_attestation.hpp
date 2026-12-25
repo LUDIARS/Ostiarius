@@ -1,3 +1,4 @@
+// Domain: venue-registration
 #pragma once
 // C-25 submit_venue_registration_attestation(options, attestation): 送るのは purpose:"registration" の attestation だけ、結果は固定語彙。
 #include "contracts/submitted_attestation.hpp"

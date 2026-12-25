@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #pragma once
 // server/passkey-checkin.ts の移植 (WebAuthn の begin / finish)。HTTP には触れず、状態コードと JSON 本文を返す。
 // 経路 (/checkin/*・/identity/passkey/*・/kiosk/mfa/:id/passkey/*) への組み込みは段4。
@@ -62,7 +63,7 @@ public:
     explicit CredentialIdError(const std::string& what) : std::runtime_error(what) {}
 };
 
-/** 複数スレッドから呼んでよい (deps の db と challenges も内部で直列化している)。 */
+// Thread-safety: thread-safe (deps の db と challenges も内部で直列化している)。
 class PasskeyCheckinService {
 public:
     using Notify = std::function<void(const std::string&)>;

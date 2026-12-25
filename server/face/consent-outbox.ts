@@ -32,7 +32,6 @@ function parse(payload: string): RevokeConsentInput | null {
     if (typeof parsed.userId !== 'string' || !parsed.userId) return null;
     return {
       userId: parsed.userId,
-      consentId: typeof parsed.consentId === 'string' ? parsed.consentId : null,
       revokedBy: typeof parsed.revokedBy === 'string' ? parsed.revokedBy : '',
     };
   } catch {

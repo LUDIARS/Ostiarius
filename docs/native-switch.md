@@ -18,6 +18,10 @@
 | `.env` / `.env.secrets` に頼っている設定が無いか | **C++ 版はこの 2 つを読まない。** 下の 1 行で名前だけを出し、catalog の `env` にも Vault の `ostiarius` の紐付けにも無いものを Vault に足す |
 | `OSTIARIUS_DATA` の実際の場所 | 未設定なら checkout の `data/`。どちらの版でも同じ |
 | ファイアウォール | Node 版は `node.exe` に許可が付いている。C++ 版は別の実行ファイルなので、許可を足す (§3 の 3) |
+| **止める前に** Cloudflare の token | `OSTIARIUS_LAN_DNS_MODE=cloudflare` の会場は、起動のたびに `CLOUDFLARE_DNS_API_TOKEN` で DNS を見る。切れていると **Node 版も C++ 版も起動できず、戻すこともできない。** Excubitor 自身の `CF_API_TOKEN` とは別の token なので、Cloudflare の画面で有効なことを先に確かめる (値は写さない)。`/api/health` の `startupLanDns` が `off` なら関係ない |
+| 証明書の期限 | `OSTIARIUS_TLS_MODE=required` の会場だけ。ブラウザの証明書の表示で期限を見る。30 日を切っていたら、切り替えの前に更新する |
+| Cernere が同意文を配っているか | `Invoke-RestMethod <CERNERE_BASE_URL>/api/identity/face-consent/policy` (認証なし) が `version` と `text` を返すこと。返らない間は、**新しい顔の登録と撮り直しを始められない** (503 `consent_policy_unavailable`)。登録済みの人の出席と passkey は使える。`OSTIARIUS_FACE_CONSENT_SOURCE=local` なら関係ない |
+| Aedilis の gateway token | `AEDILIS_ADMIN_TOKEN` と `AEDILIS_GATEWAY_TOKEN` の両方がある会場か (名前だけ見る)。2026-12-25 より前の Node 版は起動のたびに公開鍵を登録し直し、token が替わっていた。いまの版は登録済みなら替えない |
 | 証明書の更新 | `npm run tls:renew` を定期的に回しているなら、`native-bin\ostiarius-native.exe tls renew` に替える (checkout の直下で、同じ環境変数で) |
 
 ```powershell
@@ -53,7 +57,7 @@ checkout (`${ARS_ROOT}\Ostiarius`) の直下で。1〜4 は Node 版が動いた
      -Program (Resolve-Path native-bin\ostiarius-native.exe) -RemoteAddress LocalSubnet
    ```
 
-4. いまの値を控える。§4 で比べる。HTTPS だけで待つ会場 (`OSTIARIUS_TLS_MODE=required` で LAN 用の別 port が無い) は、
+4. いまの値と、checkout の commit (`git rev-parse HEAD`) を控える。§4 で比べ、§5 で使う。HTTPS だけで待つ会場 (`OSTIARIUS_TLS_MODE=required` で LAN 用の別 port が無い) は、
    `https://<OSTIARIUS_LAN_HOSTNAME>:17590` に読み替える (catalog の health も同じ。`excubitor.catalog.yaml` のコメントを参照)。
 
    ```powershell
@@ -65,6 +69,7 @@ checkout (`${ARS_ROOT}\Ostiarius`) の直下で。1〜4 は Node 版が動いた
 5. 止める: `excubitorctl service ostiarius stop --json`。17590 を誰も待っていないことを確かめる (`Get-NetTCPConnection -LocalPort 17590 -State Listen`)。
 6. データ置き場を、**同じ PC の中で**丸ごと写しておく (`face-keys.json` を USB や NAS に出さない)。1 週間問題が無ければ消す。
 7. 起動設定を替える: `excubitor.catalog.yaml` を C++ 版にする PR (#18) を main に入れ、PC の checkout に取り込む。
+   Node 版が動いている間は取り込まない (`server/` の変更を見つけて自分で再起動する)。
    Excubitor はファイルの変更を自分で読み直す。**この PR は一式を置く前に main に入れない** (取り込まれた PC で次の起動が
    「exec が存在しない」で止まる)。
 8. 起動する: `excubitorctl service ostiarius start --json` → §4 の「当日」。
@@ -77,14 +82,14 @@ CI では確かめられない、会場の PC・本物の相手・本物の端�
 
 | # | 項目 | 期待 | 結果 |
 |---|---|---|---|
-| 1 | 起動ログ | `listening on` が出て、`key source=` が前と同じ | |
+| 1 | 起動ログ | `listening on` が出て、`key source=` が前と同じ。自己登録の会場では `公開鍵は Aedilis に登録済みです`。`gateway token が新しくなりました` と出たら、`AEDILIS_GATEWAY_TOKEN` に前の値を入れている会場では、管理者が発行し直すまで出席が Aedilis に届かない (`outbox` に残る) | |
 | 2 | `/gateway-public-key` | `key-before.json` と**完全に同じ**。違えば出席の署名が Aedilis で弾かれるので、すぐ戻す | |
-| 3 | `/api/health` の `credentials` `faceTemplates` `facePending` `outbox` | `health-before.json` と同じか、同期のぶんだけ違う | |
+| 3 | `/api/health` の `credentials` `faceTemplates` `facePending` `outbox` | `health-before.json` と同じか、同期のぶんだけ違う。`faceTemplates` は、Cernere で同意を取り消した人の分だけ減る (前の版は取り消しを読めていなかった)。心当たりのない減り方なら戻す | |
 | 4 | `/api/health` の `lanUrl` `lanTransport` `methods` `startupLanDns` `locationStatement` の有無 | 前と同じ (VPN や仮想スイッチのアドレスを案内していない) | |
 | 5 | `/api/health` の `sidecar.ok` | `true` | |
-| 6 | Cernere との同期 | ログに `passkey sync ok` | |
+| 6 | Cernere との同期 | ログに `passkey sync ok`。`失効指示の取得に失敗` `同意の取得に失敗` が続くなら、Cernere 側の scope (`face-revocation:read` `face-consent:read`) が足りない。出席は使えるが、同意の取り消しが会場に届かない | |
 | 7 | 別の端末 (スマホ) から `lanUrl` の画面 | 開く。HTTPS の会場では証明書の警告が出ない | |
-| 8 | kiosk の画面 (会場の PC の `http://localhost:17590/kiosk`) | 開き、カメラが映る | |
+| 8 | kiosk の画面 (会場の PC の `http://localhost:17590/kiosk`) | 開き、**ボタンが動き**、カメラが映る (2026-12-25 より前の版は、どちらもボタンが動かなかった) | |
 | 9 | 本物の passkey で出席 | Aedilis に出席が付く | |
 | 10 | 登録済みの人の顔で出席 | 本人と判定され、Aedilis に出席が付く | |
 | 11 | 職員のログイン、名簿、写真の表示 | 前と同じに見える | |
@@ -110,9 +115,12 @@ CI では確かめられない、会場の PC・本物の相手・本物の端�
 2. 起動設定を戻す。急ぐときは PC の checkout で `git checkout <§3-7 の 1 つ前の commit> -- excubitor.catalog.yaml`。そのあと
    GitHub で §3-7 の PR を取り消す PR を main に入れる (先に checkout を汚したままにしない)。
 3. `excubitorctl service ostiarius start --json` → §4 の 1〜3・6・7。
+   Node 版は取り込んだ後の `server/` で動く。`package-lock.json` が §3-4 で控えた commit から変わっていて起動できないときは、
+   `npm ci` をするか、checkout を控えた commit に戻す (`git switch --detach <控えた commit>`)。
 4. ログ (Excubitor の画面) と `switch-check\` を残す。原因を調べるのに使う。
 
 §3-6 の写しは、DB が開けないなど**データそのものが壊れたときだけ**使う。写しを取った後の出席と登録は失われる。
+同意の取り消しで消えた顔の登録を、写しから戻さない。
 
 ## 6. 版を上げるとき
 

@@ -1,0 +1,34 @@
+{
+  "name": "venue-registration",
+  "description": "会場ネットワーク限定の新規登録。会場の LAN から届いた nonce を 1 回だけ使い、会場登録の attestation を発行して Cernere へ送る。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)server/venue-registration/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/routes/venue-registration\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)test/venue-registration\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/venue_registration/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/attestation/(?:venue_registration)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/routes/(?:venue_registration_routes)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/contracts/(?:issue_venue_registration|sign_venue_registration_attestation|submit_venue_registration_attestation)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"venue-registration\" domain: 会場ネットワーク限定の新規登録。会場の LAN から届いた nonce を 1 回だけ使い、会場登録の attestation を発行して Cernere へ送る。",
+  "specRefs": [
+    "spec/feature/venue-registration.md"
+  ],
+  "rationale": "まだ利用者が決まっていない登録の証明で、出席や MFA の attestation とは内容も規則も違う。"
+}

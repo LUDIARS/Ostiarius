@@ -1,3 +1,4 @@
+// Domain: native-runtime
 #include "server/app.hpp"
 
 #include <algorithm>
@@ -171,7 +172,7 @@ Response App::dispatch(const Request& request, const Admitted& admitted) {
         return (*handler)(context);
     } catch (const std::exception& error) {
         if (options_.on_error) options_.on_error(request.method, context.path, error.what());
-        return text_response("Internal Server Error", 500);
+        return error_response("internal_error", 500);
     }
 }
 

@@ -1,3 +1,4 @@
+// Domain: native-runtime
 #pragma once
 // HTTP の要求と応答 (ソケットから離した形)。Portus の RequestContext / Reply との変換は portus_server.cpp だけが持つ。
 
@@ -15,6 +16,7 @@ namespace ostiarius::server {
 
 using portus::HeaderList;
 
+// Thread-safety: thread-compatible。1 つの要求は 1 つのスレッドで扱う。disconnected だけは接続の側のスレッドが立てる。
 struct Request {
     std::string method;
     /** 要求行のターゲット (パス + クエリ)。受け取ったまま。 */

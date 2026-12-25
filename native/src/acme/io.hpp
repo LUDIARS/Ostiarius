@@ -1,3 +1,4 @@
+// Domain: tls-acme-dns01
 #pragma once
 // ACME の CLI が外の世界に触る口。テストでは偽物を渡す。
 

@@ -1,3 +1,4 @@
+// Domain: attendance-delivery
 #include "checkin/automatic_attendance.hpp"
 
 #include <algorithm>

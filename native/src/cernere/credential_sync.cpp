@@ -1,3 +1,4 @@
+// Domain: cernere-integration
 #include "cernere/credential_sync.hpp"
 
 #include <algorithm>
@@ -75,7 +76,7 @@ std::int64_t sync_credentials(const CredentialSyncOptions& options) {
     }
 }
 
-std::unique_ptr<server::PeriodicJob> start_cernere_sync(CernereSyncSchedule schedule) { return ::augur::invoke_observed(::augur::ContractSpec{"C-9", "9984d7bb", "src/cernere/credential_sync.cpp:76"}, ostiarius::contracts::start_cernere_sync_checks, [&]() -> std::unique_ptr<server::PeriodicJob> { /* augur-inject:contract-wrap:9984d7bb */
+std::unique_ptr<server::PeriodicJob> start_cernere_sync(CernereSyncSchedule schedule) { return ::augur::invoke_observed(::augur::ContractSpec{"C-9", "9984d7bb", "src/cernere/credential_sync.cpp:77"}, ostiarius::contracts::start_cernere_sync_checks, [&]() -> std::unique_ptr<server::PeriodicJob> { /* augur-inject:contract-wrap:9984d7bb */
     const double interval = schedule.interval_ms >= kMinIntervalMs ? std::min(schedule.interval_ms, kMaxIntervalMs) : kMinIntervalMs;
     return std::make_unique<server::PeriodicJob>(std::chrono::milliseconds(static_cast<std::int64_t>(interval)), std::move(schedule.sync),
                                                  server::PeriodicJob::FirstRun::now);

@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #pragma once
 // server/routes/kiosk.ts と kiosk-proximity.ts の移植。kiosk 画面・出席用 QR・スマホを近づけて使うパスキー。
 

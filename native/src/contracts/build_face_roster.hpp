@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // C-4 build_face_roster(db, keys, model_id, now): 照合に載るのは state='active' かつ同意が有効 (未撤回・365 日以内)
 // のテンプレートだけ (spec/feature/face-photo-seeded-enrollment.md §2)。roster の userId は理由に載せない。

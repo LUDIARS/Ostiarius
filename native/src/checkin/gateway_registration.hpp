@@ -1,6 +1,7 @@
+// Domain: aedilis-registration
 #pragma once
 // server/aedilis-register.ts の移植。この gateway の公開鍵を Aedilis に自己登録する (CONTRACTS §4)。
-// やるかどうか (接続先と管理 token がそろっているか) は呼び出し側が決める。
+// 同じ場所・同じ鍵で登録済みなら何もしない。やるかどうか (接続先と管理 token がそろっているか) は呼び出し側が決める。
 
 #include <functional>
 #include <string>
@@ -31,7 +32,7 @@ struct RegistrationHooks {
     long long retry_delay_ms = 0;
 };
 
-/** 登録できれば true。4xx は設定の誤りなので繰り返さない。例外は投げない。 */
+/** 登録できたか、登録済みなら true。4xx は設定の誤りなので繰り返さない。例外は投げない。 */
 bool register_gateway_key(const GatewayRegistration& registration, const RegistrationHooks& hooks);
 
 } // namespace ostiarius::checkin

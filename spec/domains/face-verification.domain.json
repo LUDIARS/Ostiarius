@@ -21,6 +21,21 @@
     },
     {
       "pathPattern": "(^|/)test/(?:face[a-z0-9-]*|identity[a-z0-9-]*|no-biometric-log)\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/face/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/cernere/(?:consent_client|consent_outbox|face_sync|student_auth)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/contracts/(?:apply_face_revocations|build_face_roster|load_local_face_keys|run_face_backup|store_face_(?:photo|template))\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/routes/(?:enroll_routes|face_routes|review_routes|staff_routes)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/(?:identity_test|stage2_test)\\.[^/]+$"
     }
   ]
 }

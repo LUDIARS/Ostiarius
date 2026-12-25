@@ -1,3 +1,4 @@
+// Domain: attestation-signing
 #pragma once
 // server/attestation.ts の attestationPurpose と server/attestation-purpose-guard.ts の移植。
 // 送信経路ごとの purpose の取り違えを、送る前に検出する

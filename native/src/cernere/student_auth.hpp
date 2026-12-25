@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/face/student-auth-code.ts の移植。生徒本人の authCode を Cernere に交換させる 1 か所。
 // accessToken は同意記録 (本人 token 必須) にだけ使い、共有端末へ保存しない。

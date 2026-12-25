@@ -1,3 +1,4 @@
+// Domain: attestation-signing
 #pragma once
 // server/attestation.ts と server/attestation-key.ts の C++ 移植 (段0: 署名と検証だけ)。
 //

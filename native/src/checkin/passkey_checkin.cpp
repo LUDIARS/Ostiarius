@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #include "checkin/passkey_checkin.hpp"
 
 #include <utility>

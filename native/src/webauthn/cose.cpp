@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #include "webauthn/cose.hpp"
 
 #include <openssl/bn.h>
@@ -8,6 +9,7 @@
 
 #include <memory>
 
+#include "crypto/openssl_bytes.hpp"
 #include "webauthn/cbor.hpp"
 
 namespace ostiarius::webauthn {
@@ -33,8 +35,6 @@ using MdCtxPtr = std::unique_ptr<EVP_MD_CTX, Deleter<EVP_MD_CTX_free>>;
 using ParamBuilderPtr = std::unique_ptr<OSSL_PARAM_BLD, Deleter<OSSL_PARAM_BLD_free>>;
 using ParamsPtr = std::unique_ptr<OSSL_PARAM, Deleter<OSSL_PARAM_free>>;
 using NumberPtr = std::unique_ptr<BIGNUM, Deleter<BN_free>>;
-
-const unsigned char* bytes(std::string_view text) noexcept { return reinterpret_cast<const unsigned char*>(text.data()); }
 
 const std::string& required_bytes(const cbor::Value& key, double label, const char* name) {
     const cbor::Value* value = key.get(label);
@@ -82,8 +82,8 @@ KeyPtr rsa_key(const cbor::Value& key) {
     const std::string& n = required_bytes(key, kCrvOrN, "n (RSA)");
     const std::string& e = required_bytes(key, kXOrE, "e (RSA)");
     if (n.size() > 2048 || e.size() > 8) throw CoseError("RSA key is too large");
-    const NumberPtr n_value(BN_bin2bn(bytes(n), static_cast<int>(n.size()), nullptr));
-    const NumberPtr e_value(BN_bin2bn(bytes(e), static_cast<int>(e.size()), nullptr));
+    const NumberPtr n_value(BN_bin2bn(crypto::openssl_bytes(n), crypto::openssl_length(n.size()), nullptr));
+    const NumberPtr e_value(BN_bin2bn(crypto::openssl_bytes(e), crypto::openssl_length(e.size()), nullptr));
     const ParamBuilderPtr builder(OSSL_PARAM_BLD_new());
     if (!n_value || !e_value || !builder || OSSL_PARAM_BLD_push_BN(builder.get(), OSSL_PKEY_PARAM_RSA_N, n_value.get()) != 1 ||
         OSSL_PARAM_BLD_push_BN(builder.get(), OSSL_PKEY_PARAM_RSA_E, e_value.get()) != 1) {
@@ -98,7 +98,7 @@ KeyPtr ed25519_key(const cbor::Value& key) {
     require_number(key, kAlg, -8, "alg (OKP)");
     require_number(key, kCrvOrN, 6, "crv (OKP)");
     const std::string& x = required_bytes(key, kXOrE, "x (OKP)");
-    KeyPtr out(EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, nullptr, bytes(x), x.size()));
+    KeyPtr out(EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, nullptr, crypto::openssl_bytes(x), x.size()));
     if (!out) {
         ERR_clear_error();
         throw CoseError("Public key could not be imported");
@@ -110,7 +110,7 @@ bool verify(EVP_PKEY* key, const EVP_MD* digest, std::string_view data, std::str
     const MdCtxPtr ctx(EVP_MD_CTX_new());
     if (!ctx) throw CoseError("EVP_MD_CTX_new failed");
     const bool ok = EVP_DigestVerifyInit(ctx.get(), nullptr, digest, nullptr, key) == 1 &&
-                    EVP_DigestVerify(ctx.get(), bytes(signature), signature.size(), bytes(data), data.size()) == 1;
+                    EVP_DigestVerify(ctx.get(), crypto::openssl_bytes(signature), signature.size(), crypto::openssl_bytes(data), data.size()) == 1;
     if (!ok) ERR_clear_error();
     return ok;
 }

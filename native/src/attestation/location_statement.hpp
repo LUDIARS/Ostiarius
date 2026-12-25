@@ -1,3 +1,4 @@
+// Domain: facility-location
 #pragma once
 // server/location-statement.ts の移植。位置の宣言 (spec/feature/gps-location-statement.md §3)。
 // 形式は attestation と同じ compact 署名で、キー順は固定:

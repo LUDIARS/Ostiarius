@@ -1,3 +1,4 @@
+// Domain: attestation-signing
 #pragma once
 // C-11 attestation_purpose: purpose が無ければ attendance、あればそのまま返す。
 #include "contracts/contract_runtime.hpp"

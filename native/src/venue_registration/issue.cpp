@@ -1,3 +1,4 @@
+// Domain: venue-registration
 #include "venue_registration/issue.hpp"
 
 #include "attestation/venue_registration.hpp"
@@ -16,7 +17,7 @@ bool NonceLedger::claim(const std::string& nonce) {
     return seen_at_.emplace(nonce, now).second;
 }
 
-cernere::SubmitError issue_venue_registration(const IssueDeps& deps, const std::string& nonce) { return ::augur::invoke_observed(::augur::ContractSpec{"C-26", "b5b81028", "src/venue_registration/issue.cpp:17"}, ostiarius::contracts::issue_venue_registration_checks, [&]() -> cernere::SubmitError { /* augur-inject:contract-wrap:b5b81028 */
+cernere::SubmitError issue_venue_registration(const IssueDeps& deps, const std::string& nonce) { return ::augur::invoke_observed(::augur::ContractSpec{"C-26", "b5b81028", "src/venue_registration/issue.cpp:18"}, ostiarius::contracts::issue_venue_registration_checks, [&]() -> cernere::SubmitError { /* augur-inject:contract-wrap:b5b81028 */
     if (!deps.nonces.claim(nonce)) return std::string(kNonceReused);
     const auto token =
         attestation::sign_venue_registration_attestation({deps.facility_id, deps.lan_id, nonce, deps.nonces.now()}, deps.private_key);

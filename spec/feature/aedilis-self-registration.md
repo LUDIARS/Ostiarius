@@ -19,9 +19,12 @@ Aedilis は `lanId` から公開鍵を引けず attestation を検証できな�
 
 ## 自己登録の振る舞い (`registerGatewayKey`)
 
+- 先に `GET {AEDILIS_BASE_URL}/api/admin/gateways` の一覧を見て、同じ `lanId`・`facilityId`・公開鍵の行があれば何もしない (`true`)。
+  Aedilis は登録し直すたびに gateway token を替えるため。`label` だけの違いでは登録し直さない。一覧の口が無い (404 / 405) ときは、そのまま登録する。
 - `POST {AEDILIS_BASE_URL}/api/admin/gateways` に `Bearer {AEDILIS_ADMIN_TOKEN}` +
   body `{ lanId, publicKeyPem, facilityId, label }` を送る。
-- 2xx → 成功 (`true`)。
+- 2xx → 成功 (`true`)。gateway token が新しくなる。応答の token は記録にも出さず、保管もしない。`AEDILIS_GATEWAY_TOKEN` を使う会場では、
+  管理者が登録し直して受け取った token を設定する。同じ鍵と場所なら、以後の起動では替わらない。
 - **4xx** → 設定/権限ミスとみなし**即諦め** (`false`)、手動 provision に切替を促す
   (リトライしても直らない)。
 - **5xx / ネット不通** → warn しつつ最大 `maxAttempts` 回 (既定 4) を `retryDelayMs`

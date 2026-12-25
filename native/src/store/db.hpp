@@ -1,3 +1,4 @@
+// Domain: credential-cache
 #pragma once
 // server/db.ts の移植。Ostiarius の永続層 (SQLite、lapilli::sqlite)。
 //
@@ -173,6 +174,7 @@ struct StateChangeOptions {
     std::optional<std::string> reason;
 };
 
+// Thread-safety: thread-safe。公開の関数は 1 つの mutex で順に動く。渡した時刻の関数 (Clock) から Store を呼ばない (再入できない)。
 class Store {
 public:
     /** openDb: 親ディレクトリを作り、WAL で開いてスキーマを揃える。 */

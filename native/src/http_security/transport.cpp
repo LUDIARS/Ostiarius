@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #include "http_security/transport.hpp"
 
 #include "http_security/loopback.hpp"
@@ -13,7 +14,7 @@ bool has_forwarded_headers(const std::function<bool(std::string_view name)>& has
     return false;
 }
 
-TransportClass classify_transport(const TransportFacts& facts) { return ::augur::invoke_observed(::augur::ContractSpec{"C-15", "b0e2a60f", "src/http_security/transport.cpp:14"}, ostiarius::contracts::classify_transport_checks, [&]() -> TransportClass { /* augur-inject:contract-wrap:b0e2a60f */
+TransportClass classify_transport(const TransportFacts& facts) { return ::augur::invoke_observed(::augur::ContractSpec{"C-15", "b0e2a60f", "src/http_security/transport.cpp:15"}, ostiarius::contracts::classify_transport_checks, [&]() -> TransportClass { /* augur-inject:contract-wrap:b0e2a60f */
     if (facts.tls) return TransportClass::tls;
     if (facts.forwarded) return TransportClass::insecure;
     const auto address = facts.remote_address ? std::optional<std::string_view>(*facts.remote_address) : std::nullopt;

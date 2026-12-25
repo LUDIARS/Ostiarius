@@ -1,3 +1,4 @@
+// Domain: lan-https-endpoint
 #include "config/tls_config.hpp"
 
 #include <vector>
@@ -32,14 +33,16 @@ bool is_dns_hostname(std::string_view text) {
     return true;
 }
 
-TlsConfig resolve_tls_config(const Env& env) { return ::augur::invoke_observed(::augur::ContractSpec{"C-7", "afe33f6b", "src/config/tls_config.cpp:33"}, ostiarius::contracts::resolve_tls_config_checks, [&]() -> TlsConfig { /* augur-inject:contract-wrap:afe33f6b */
+TlsConfig resolve_tls_config(const Env& env) { return ::augur::invoke_observed(::augur::ContractSpec{"C-7", "afe33f6b", "src/config/tls_config.cpp:34"}, ostiarius::contracts::resolve_tls_config_checks, [&]() -> TlsConfig { /* augur-inject:contract-wrap:afe33f6b */
     std::string mode = value(env, "OSTIARIUS_TLS_MODE");
     if (mode.empty()) mode = "off";
     if (mode == "off") return {};
     if (mode != "required") throw TlsConfigError("OSTIARIUS_TLS_MODE must be \"off\" or \"required\"");
 
-    TlsConfig config{true, value(env, "OSTIARIUS_LAN_HOSTNAME"), value(env, "OSTIARIUS_TLS_CERTIFICATE_PEM"),
-                     value(env, "OSTIARIUS_TLS_PRIVATE_KEY_PEM")};
+    TlsConfig config{.enabled = true,
+                     .hostname = value(env, "OSTIARIUS_LAN_HOSTNAME"),
+                     .certificate_pem = value(env, "OSTIARIUS_TLS_CERTIFICATE_PEM"),
+                     .private_key_pem = value(env, "OSTIARIUS_TLS_PRIVATE_KEY_PEM")};
     std::vector<std::string> missing;
     if (config.hostname.empty()) missing.emplace_back("OSTIARIUS_LAN_HOSTNAME");
     if (config.certificate_pem.empty()) missing.emplace_back("OSTIARIUS_TLS_CERTIFICATE_PEM");

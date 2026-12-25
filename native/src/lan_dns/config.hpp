@@ -1,3 +1,4 @@
+// Domain: lan-dns-publication
 #pragma once
 // server/lan-dns/config.ts・address.ts の移植。起動時に会場の LAN アドレスを公開 DNS へ載せる設定。
 

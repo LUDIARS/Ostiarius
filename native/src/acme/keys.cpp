@@ -1,3 +1,4 @@
+// Domain: tls-acme-dns01
 #include "acme/keys.hpp"
 
 #include <openssl/bio.h>
@@ -13,6 +14,7 @@
 #include <array>
 #include <vector>
 
+#include "crypto/openssl_bytes.hpp"
 #include "lapilli/crypto.hpp"
 
 namespace ostiarius::acme {
@@ -60,12 +62,12 @@ T check(T value, const char* what) {
 
 Bio read_only(std::string_view text) {
     if (text.size() > kMaxPemBytes) throw KeyError("PEM が大きすぎます");
-    return Bio(check(BIO_new_mem_buf(text.data(), static_cast<int>(text.size())), "BIO_new_mem_buf に失敗"));
+    return Bio(check(BIO_new_mem_buf(text.data(), crypto::openssl_length(text.size())), "BIO_new_mem_buf に失敗"));
 }
 
 std::string big_endian(const BIGNUM* value, std::size_t size) {
     std::string out(size, '\0');
-    if (BN_bn2binpad(value, reinterpret_cast<unsigned char*>(out.data()), static_cast<int>(size)) < 0) throw KeyError("鍵の値を書けません");
+    if (BN_bn2binpad(value, crypto::openssl_bytes(out), crypto::openssl_length(size)) < 0) throw KeyError("鍵の値を書けません");
     return out;
 }
 
@@ -89,8 +91,8 @@ const Curve& curve_of(const EVP_PKEY* key) {
 
 /** DER の ECDSA 署名を、JWS が使う固定長の r ‖ s にする。 */
 std::string fixed_signature(const std::string& der, std::size_t field_bytes) {
-    const auto* data = reinterpret_cast<const unsigned char*>(der.data());
-    const Signature signature(check(d2i_ECDSA_SIG(nullptr, &data, static_cast<long>(der.size())), "署名を読めません"));
+    const auto* data = crypto::openssl_bytes(der);
+    const Signature signature(check(d2i_ECDSA_SIG(nullptr, &data, crypto::openssl_length(der.size())), "署名を読めません"));
     return big_endian(ECDSA_SIG_get0_r(signature.get()), field_bytes) + big_endian(ECDSA_SIG_get0_s(signature.get()), field_bytes);
 }
 
@@ -100,7 +102,7 @@ Extension subject_alt_name(const std::string& hostname) {
     const Names names(check(GENERAL_NAMES_new(), "GENERAL_NAMES_new に失敗"));
     GENERAL_NAME* name = check(GENERAL_NAME_new(), "GENERAL_NAME_new に失敗");
     ASN1_IA5STRING* text = ASN1_IA5STRING_new();
-    const bool is_set = text && ASN1_STRING_set(text, hostname.data(), static_cast<int>(hostname.size())) == 1;
+    const bool is_set = text && ASN1_STRING_set(text, hostname.data(), crypto::openssl_length(hostname.size())) == 1;
     GENERAL_NAME_set0_value(name, GEN_DNS, text);
     if (sk_GENERAL_NAME_push(names.get(), name) == 0) {
         GENERAL_NAME_free(name);
@@ -176,7 +178,7 @@ std::string PrivateKey::algorithm() const { return impl_->curve ? std::string(im
 
 std::string PrivateKey::sign(std::string_view data) const {
     const DigestContext context(check(EVP_MD_CTX_new(), "EVP_MD_CTX_new に失敗"));
-    const auto* bytes = reinterpret_cast<const unsigned char*>(data.data());
+    const auto* bytes = crypto::openssl_bytes(data);
     const EVP_MD* digest = impl_->curve ? impl_->curve->digest() : EVP_sha256();
     std::size_t size = 0;
     if (EVP_DigestSignInit(context.get(), nullptr, digest, nullptr, impl_->key.get()) != 1 ||
@@ -184,7 +186,7 @@ std::string PrivateKey::sign(std::string_view data) const {
         throw KeyError("署名できません");
     }
     std::string out(size, '\0');
-    if (EVP_DigestSign(context.get(), reinterpret_cast<unsigned char*>(out.data()), &size, bytes, data.size()) != 1) throw KeyError("署名できません");
+    if (EVP_DigestSign(context.get(), crypto::openssl_bytes(out), &size, bytes, data.size()) != 1) throw KeyError("署名できません");
     out.resize(size);
     return impl_->curve ? fixed_signature(out, impl_->curve->field_bytes) : out;
 }
@@ -192,9 +194,9 @@ std::string PrivateKey::sign(std::string_view data) const {
 std::string PrivateKey::certificate_request(const std::string& hostname) const {
     const Request request(check(X509_REQ_new(), "X509_REQ_new に失敗"));
     const Name subject(check(X509_NAME_new(), "X509_NAME_new に失敗"));
-    const auto* name = reinterpret_cast<const unsigned char*>(hostname.data());
+    const auto* name = crypto::openssl_bytes(hostname);
     if (X509_REQ_set_version(request.get(), X509_REQ_VERSION_1) != 1 ||
-        X509_NAME_add_entry_by_NID(subject.get(), NID_commonName, MBSTRING_UTF8, name, static_cast<int>(hostname.size()), -1, 0) != 1 ||
+        X509_NAME_add_entry_by_NID(subject.get(), NID_commonName, MBSTRING_UTF8, name, crypto::openssl_length(hostname.size()), -1, 0) != 1 ||
         X509_REQ_set_subject_name(request.get(), subject.get()) != 1 || X509_REQ_set_pubkey(request.get(), impl_->key.get()) != 1) {
         throw KeyError("CSR を作れません");
     }
@@ -203,7 +205,7 @@ std::string PrivateKey::certificate_request(const std::string& hostname) const {
     unsigned char* der = nullptr;
     const int size = i2d_X509_REQ(request.get(), &der);
     if (size <= 0) throw KeyError("CSR を書けません");
-    std::string out(reinterpret_cast<const char*>(der), static_cast<std::size_t>(size));
+    std::string out(der, der + size);
     OPENSSL_free(der);
     return out;
 }

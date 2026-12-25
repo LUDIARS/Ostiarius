@@ -1,3 +1,4 @@
+// Domain: native-runtime
 #pragma once
 // 外部サービスへの HTTP(S)。Node 版の fetch の代わりに注入する (テストは偽物を渡す)。
 

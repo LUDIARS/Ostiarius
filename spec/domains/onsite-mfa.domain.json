@@ -1,0 +1,31 @@
+{
+  "name": "onsite-mfa",
+  "description": "施設の LAN から届いた利用者の確認待ちを 1 件だけ持ち、kiosk で本人が確定した後に purpose:mfa の attestation を Cernere へ 1 回だけ送る。端末と kiosk の両方の API を持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)server/onsite-mfa/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/routes/(?:onsite-mfa|onsite-mfa-kiosk|kiosk-mfa-panel)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)test/onsite-mfa\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/onsite_mfa/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/routes/(?:onsite_mfa_routes|cernere_nonce)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/contracts/(?:complete_onsite_mfa|open_onsite_mfa_session|submit_onsite_mfa_attestation)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"onsite-mfa\" domain: 施設の LAN から届いた利用者の確認待ちを 1 件だけ持ち、kiosk で本人が確定した後に purpose:mfa の attestation を Cernere へ 1 回だけ送る。端末と kiosk の両方の API を持つ。",
+  "specRefs": [
+    "spec/feature/onsite-mfa-factor.md"
+  ],
+  "rationale": "出席とは別の目的の本人確認で、送り先も寿命も違う。"
+}

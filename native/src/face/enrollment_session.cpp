@@ -1,3 +1,4 @@
+// Domain: face-verification
 #include "face/enrollment_session.hpp"
 
 #include <cmath>
@@ -19,13 +20,14 @@ double Enrollment::average_quality() const {
 }
 
 std::string EnrollmentSessionStore::start(const std::string& student_user_id, const std::string& staff_user_id,
-                                          std::optional<std::string> student_access_token) {
+                                          std::optional<std::string> student_access_token, const std::string& consent_policy_version) {
     sweep();
     std::string id = portus::uuidv4();
     Entry entry;
     entry.enrollment.student_user_id = student_user_id;
     entry.enrollment.staff_user_id = staff_user_id;
     entry.enrollment.student_access_token = std::move(student_access_token);
+    entry.enrollment.consent_policy_version = consent_policy_version;
     entry.expires_at = now_() + ttl_ms_;
     sessions_.insert_or_assign(id, std::move(entry));
     return id;

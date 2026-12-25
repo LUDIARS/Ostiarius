@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #pragma once
 // authenticatorData (WebAuthn §6.1) の読み取り。@simplewebauthn/server 13.3.2 の parseAuthenticatorData と同じ受理・拒否。
 

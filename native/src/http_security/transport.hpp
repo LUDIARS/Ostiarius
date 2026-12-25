@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // server/http-security/transport.ts と forwarded-headers.ts の純関数部分の移植
 // (spec/feature/lan-https-and-lan-url.md §8)。接続情報の取り出し (TLS か・接続元アドレス) は
