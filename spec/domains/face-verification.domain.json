@@ -35,7 +35,7 @@
       "pathPattern": "(^|/)native/src/routes/(?:enroll_routes|face_routes|review_routes|staff_routes)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/tests/(?:identity_test|stage2_test)\\.[^/]+$"
+      "pathPattern": "(^|/)native/tests/(?:face_consent_test|identity_test|stage2_test)\\.[^/]+$"
     }
   ]
 }

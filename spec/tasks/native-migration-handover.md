@@ -96,7 +96,7 @@ npm ci && npm run typecheck && npx vitest run            # Node 版 (304 件)
 ## 6. これまでに踏んだ落とし穴
 
 - **Windows (MSVC)**: 警告をエラー扱いにしている。`std::getenv` は C4996 で止まる → `config::process_env()` を使う。
-  Augur ランタイムの未使用引数は `/wd4100`、GCC の `-Wformat-truncation` は `-Wno-format-truncation` (どちらも CMake に理由つきで設定済み)。
+  GCC の `-Wformat-truncation` は `-Wno-format-truncation` (CMake に理由つきで設定済み)。
 - **Augur inject の include 位置**: プラットフォームの `#ifdef` の中に契約の include が入ることがある
   (`host_allowlist.cpp` で Windows だけ壊れた)。`#ifdef` の include はファイル先頭にまとめておく。
 - **Node の版**: CI は 24.14.1 に固定している。`Buffer.from(…, 'base64url')` は非 latin1 の文字で版ごとに答えが違う。fixture は
