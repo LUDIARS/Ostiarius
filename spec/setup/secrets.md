@@ -11,6 +11,7 @@ Bibliotheca と同パターン。
 | `CERNERE_PROJECT_CLIENT_SECRET` | Cernere project client credential の secret。service token はここから都度取り直す (通常は Excubitor が起動ごとに注入するので Infisical には置かない) | Excubitor / Infisical |
 | `CERNERE_SERVICE_TOKEN` | 手発行の固定 service Bearer (TTL 60 分、一時確認用) | Infisical |
 | `OSTIARIUS_PRIVATE_KEY` | Ed25519 秘密鍵 (PKCS#8 PEM)。本番はこれを inject | Infisical |
+| `OSTIARIUS_SERVICE_LINK_KEY` | Cernere とのサービス間の接続に使う Ed25519 秘密鍵 (PEM)。会場機ごとに作る | 会場機 / Infisical |
 | `AEDILIS_ADMIN_TOKEN` | 公開鍵 自己登録の admin Bearer | Infisical |
 | `CLOUDFLARE_DNS_API_TOKEN` | ACME DNS-01 の TXT 操作 (CLI 専用) | Infisical |
 | `OSTIARIUS_KIOSK_TOKEN` | kiosk / enroll 画面、session 管理、登録 QR の共有トークン | Infisical |

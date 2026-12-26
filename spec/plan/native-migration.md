@@ -83,8 +83,8 @@ better-sqlite3 13.0.3 + tsx。
 
 ### Portus の取り込み
 
-- commit (`47a523a`) を FetchContent で固定取得し、`cpp/` だけを組む。Portus が `find_package(Lorica 0.1 CONFIG)` で探す Lorica は、
-  Lapilli が取り込んだもの (`cab4f12`) へ redirect で向ける (SQLite と同じやり方)。Lapilli の `net` (Boost) は使わない。
+- commit (`92c4185`) を FetchContent で固定取得し、`cpp/` だけを組む。Portus が `find_package(Lorica 0.1 CONFIG)` で探す Lorica は、
+  先に取り込んだもの (`bf6e494`、契約つき。Celeritas が求める) に当てる。Lapilli の `net` (Boost) は使わない。
 - Portus は独自の `portus::Json` を持つ。Ostiarius の応答は `lapilli::Json` (nlohmann、JS 互換の文字列化) で組み立て、
   本文の文字列にしてから `portus::Reply` へ渡す (`server/portus_server.cpp` だけが境目)。
 

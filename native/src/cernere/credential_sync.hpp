@@ -8,7 +8,7 @@
 #include <memory>
 #include <string>
 
-#include "cernere/service_token.hpp"
+#include "cernere/identity_call.hpp"
 #include "server/periodic.hpp"
 #include "store/db.hpp"
 
@@ -16,9 +16,7 @@ namespace ostiarius::cernere {
 
 struct CredentialSyncOptions {
     store::Store& db;
-    std::string base_url;
-    ServiceTokenProvider service_token;
-    server::Fetch fetch;
+    IdentityCall call;
     std::function<void(const std::string& line)> log;
 };
 

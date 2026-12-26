@@ -7,7 +7,7 @@
 #include <optional>
 #include <string>
 
-#include "cernere/service_token.hpp"
+#include "cernere/identity_call.hpp"
 
 namespace ostiarius::cernere {
 
@@ -39,9 +39,10 @@ struct RevokeConsentInput {
 
 class ConsentClient {
 public:
-    ConsentClient(std::string base_url, ServiceTokenProvider service_token, std::string facility_id, server::Fetch fetch,
+    /** 版と文面、本人の記録は HTTP で、撤回は call で頼む。 */
+    ConsentClient(std::string base_url, IdentityCall call, std::string facility_id, server::Fetch fetch,
                   http_security::Clock now = http_security::system_now_ms)
-        : base_url_(std::move(base_url)), service_token_(std::move(service_token)), facility_id_(std::move(facility_id)),
+        : base_url_(std::move(base_url)), call_(std::move(call)), facility_id_(std::move(facility_id)),
           fetch_(std::move(fetch)), now_(std::move(now)) {}
 
     /** 生徒に示す版と文面。取れなければ nullopt (同意を求めずに登録を始めない)。 */
@@ -53,7 +54,7 @@ public:
 
 private:
     std::string base_url_;
-    ServiceTokenProvider service_token_;
+    IdentityCall call_;
     std::string facility_id_;
     server::Fetch fetch_;
     http_security::Clock now_;

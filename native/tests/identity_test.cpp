@@ -223,7 +223,7 @@ LAPILLI_TEST("outbox rows are resent to their own target until they arrive") {
         ++sent[url];
         return answer(status, Json::object());
     };
-    const cernere::ConsentClient consent("http://cernere.test", cernere::static_service_token_provider("token"), "place", fetch);
+    const cernere::ConsentClient consent("http://cernere.test", cernere::identity_over_http("http://cernere.test", cernere::static_service_token_provider("token"), fetch), "place", fetch);
     const auto retry = [&] {
         checkin::retry_attendance_outbox(env.db, "http://aedilis.test", "token", fetch);
         cernere::retry_consent_revocations(env.db, consent);
@@ -245,11 +245,11 @@ LAPILLI_TEST("the sync runs at once, keeps the cache when Cernere fails, and sto
     std::atomic<int> runs = 0;
     int status = 200;
     const cernere::CredentialSyncOptions options{
-        env.db, "http://cernere.test", cernere::static_service_token_provider("token"),
-        [&](const std::string&, const portus::FetchRequest&) {
+        env.db,
+        cernere::identity_over_http("http://cernere.test", cernere::static_service_token_provider("token"), [&](const std::string&, const portus::FetchRequest&) {
             return answer(status, {{"credentials", Json::array({Json{{"userId", "u"}, {"credentialId", "c"}, {"publicKey", "k"}, {"counter", 3}},
                                                                 Json{{"userId", "u"}}, Json(nullptr)})}});
-        },
+        }),
         [](const std::string&) {}};
     {
         const auto job = cernere::start_cernere_sync({24.0 * 60 * 60 * 1000, [&] {

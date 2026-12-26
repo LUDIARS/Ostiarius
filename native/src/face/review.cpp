@@ -5,9 +5,7 @@
 #include <set>
 
 #include "face/verification_flow.hpp"
-#include "portus/url.hpp"
 #include "server/message.hpp"
-#include "server/url_encode.hpp"
 
 namespace ostiarius::face {
 
@@ -56,17 +54,12 @@ std::string candidate_hint(const std::string& user_id, const std::optional<std::
 
 /** 名簿の利用者 (object だけ)。引けなければ例外。 */
 std::vector<Json> roster_users(const ReviewRoster& roster) {
-    portus::Url base;
-    if (!portus::parse_url(roster.cernere_base_url, base)) throw std::runtime_error("Invalid URL");
-    portus::FetchRequest request;
-    request.timeout_ms = server::kScreenTimeoutMs;
-    request.headers = {{"authorization", "Bearer " + roster.service_token()}};
-    const auto response = roster.fetch(base.origin() + "/api/identity/roster?facilityId=" + server::encode_uri_component(roster.facility_id), request);
-    if (!response.ok()) throw std::runtime_error("roster failed: HTTP " + std::to_string(response.status));
-    const auto body = lapilli::json::try_parse(response.body);
-    if (!body || body->is_null()) throw std::runtime_error("roster failed: 応答が JSON ではありません");
+    const auto answer = roster.call(cernere::IdentityCommand::roster, Json{{"facilityId", roster.facility_id}},
+                                    std::chrono::milliseconds(server::kScreenTimeoutMs));
+    if (!answer.body) throw std::runtime_error("roster failed: " + answer.failure);
+    if (answer.body->is_null()) throw std::runtime_error("roster failed: 応答が JSON ではありません");
     std::vector<Json> out;
-    const auto* users = server::field(body, "users");
+    const auto* users = server::field(answer.body, "users");
     if (!users || !users->is_array()) return out;
     for (const auto& user : *users) {
         if (user.is_object()) out.push_back(user);

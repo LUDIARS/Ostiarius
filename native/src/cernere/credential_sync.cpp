@@ -45,14 +45,10 @@ std::optional<store::CredentialInput> read_credential(const Json& item) {
 }
 
 std::vector<store::CredentialInput> fetch_credentials(const CredentialSyncOptions& options) {
-    portus::FetchRequest request;
-    request.headers = {{"authorization", "Bearer " + options.service_token()}};
-    const auto response = options.fetch(options.base_url + "/api/auth/passkey/export", request);
-    if (!response.ok()) throw std::runtime_error("export failed: HTTP " + std::to_string(response.status));
-    const auto body = lapilli::json::try_parse(response.body);
-    if (!body) throw std::runtime_error("応答が JSON ではありません");
+    const auto answer = options.call(IdentityCommand::passkey_export, Json::object(), std::nullopt);
+    if (!answer.body) throw std::runtime_error("export failed: " + answer.failure);
     std::vector<store::CredentialInput> out;
-    const auto* items = server::field(body, "credentials");
+    const auto* items = server::field(answer.body, "credentials");
     if (!items || !items->is_array()) return out;
     for (const auto& item : *items) {
         if (auto parsed = read_credential(item)) out.push_back(std::move(*parsed));

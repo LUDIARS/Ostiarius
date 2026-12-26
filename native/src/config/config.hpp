@@ -17,6 +17,7 @@
 
 #include "config/env.hpp"
 #include "config/facility_location.hpp"
+#include "config/service_link_config.hpp"
 #include "config/tls_config.hpp"
 
 namespace ostiarius::config {
@@ -64,6 +65,8 @@ struct OstiariusConfig {
     std::string wifiPassword;
     std::string cernereProjectClientId;
     std::string cernereProjectClientSecret;
+    /** Cernere との、サービスどうしの接続。無ければ HTTP で頼む。 */
+    std::optional<ServiceLinkConfig> serviceLink;
     std::vector<std::string> legacyMethods;
     std::string kioskToken;
     std::string faceSidecarUrl;

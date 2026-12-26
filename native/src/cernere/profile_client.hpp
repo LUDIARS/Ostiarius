@@ -35,6 +35,12 @@ struct ProfileClientConfig {
     std::chrono::milliseconds request_timeout{10'000};
 };
 
+/** プロフィールを読む操作。/ws/project でも、サービスどうしの接続でも同じ。 */
+inline constexpr const char* kProfileModule = "managed_project";
+inline constexpr const char* kProfileAction = "get_user_data";
+/** user_id が空なら std::invalid_argument。 */
+lapilli::Json profile_request(const std::string& user_id);
+
 /** module_response の payload (Cernere の列名) を読む。行が無い・全部の列が空なら nullopt。 */
 std::optional<checkin::VantanUserProfile> profile_from(const lapilli::Json& payload);
 

@@ -27,6 +27,7 @@ C++ 版 (`native/`) が外へ開く口の一覧と、共通の決まりを置く
 | [face-sidecar.md](face-sidecar.md) | 顔の判定をする別プロセスの口 |
 | [aedilis-gateway-registry.md](aedilis-gateway-registry.md) | Aedilis への公開鍵の登録 |
 | [cernere-passkey-export.md](cernere-passkey-export.md)、[cernere-face-template.md](cernere-face-template.md) | Cernere からの公開鍵、名簿、同意、失効指示の取得 |
+| [cernere-service-link.md](cernere-service-link.md) | 上の取得と撤回を、HTTP の代わりに一本の接続で運ぶ形 |
 | [LAN 内 HTTPS と LAN URL](../feature/lan-https-and-lan-url.md) | 守りの理由と、残る危険 |
 
 ## 共通の決まり

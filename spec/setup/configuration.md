@@ -23,6 +23,10 @@ env-cli (Infisical) 設定は `env-cli.config.ts`。
 | `CERNERE_BASE_URL` | passkey export 取得元 (末尾 `/` 除去) | — | **必須** |
 | `CERNERE_PROJECT_CLIENT_ID` / `CERNERE_PROJECT_CLIENT_SECRET` | Cernere project client credential (**secret**)。Excubitor が起動ごとに注入する。service token はここから都度取り直す | — | **必須** (下記の代替可) |
 | `CERNERE_SERVICE_TOKEN` | 手発行の固定 service Bearer (**secret**)。**TTL 60 分**で失効するため一時確認用 | — | 任意 |
+| `OSTIARIUS_SERVICE_LINK_KEY` | Cernere とのサービス間の接続に使う、会場機の Ed25519 秘密鍵 PEM (**secret**)。置いた会場だけが使う ([cernere-service-link.md](../interface/cernere-service-link.md)、C++ 版だけ) | `''` (空=HTTP) | |
+| `CERNERE_SERVICE_LINK_SHA256` | Cernere の公開鍵の指紋 (小文字の hex 64 桁) | `''` | 上の鍵を置くとき 必須 |
+| `CERNERE_SERVICE_LINK_URL` | 別の PC の Cernere (`wss://host:port`) | `''` (空=同じ PC) | |
+| `OSTIARIUS_SERVICE_LINK_NAME` | Cernere の登録の `storage_slug` | `ostiarius` | |
 | `OSTIARIUS_RP_ID` | WebAuthn rpID (Cernere と同 eTLD+1) | — | **必須** |
 | `OSTIARIUS_PWA_ORIGIN` | CORS 許可 + expectedOrigin の PWA origin | — | **必須** |
 | `OSTIARIUS_TLS_MODE` | `off` / `required` のみ。本番 LAN は `required` | `off` | |

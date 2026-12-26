@@ -1,6 +1,6 @@
 <#
-  Windows で配る一式を作る: ostiarius-native.exe と、Windows に最初から入っていない DLL の全部 (OpenSSL と
-  Visual C++ のランタイム)。会場の PC に何も入れずに、フォルダを置くだけで動くようにする。
+  Windows で配る一式を作る: ostiarius-native.exe と、Windows に最初から入っていない DLL の全部 (OpenSSL、
+  Lorica の契約、Visual C++ のランタイム)。会場の PC に何も入れずに、フォルダを置くだけで動くようにする。
 
     scripts/native/bundle-windows.ps1 -Executable build-native/Release/ostiarius-native.exe -Output native-bundle [-OpenSslRoot ...]
 
@@ -20,7 +20,7 @@ if (-not $vs) { throw 'Visual Studio が見つからない' }
 $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Sort-Object FullName | Select-Object -Last 1
 $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
 if (-not $dumpbin -or -not $crt) { throw 'dumpbin か Visual C++ の再頒布フォルダが見つからない' }
-$sources = @((Join-Path $OpenSslRoot 'bin'), $crt.FullName)
+$sources = @((Split-Path $Executable -Parent), (Join-Path $OpenSslRoot 'bin'), $crt.FullName)
 
 function Get-Imports([string] $file) {
   & $dumpbin.FullName /nologo /dependents $file | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^[\w.+-]+\.dll$' }
@@ -39,7 +39,7 @@ while ($queue.Count -gt 0) {
       Copy-Item $source $Output
       [void] $bundled.Add($name)
       $queue.Enqueue((Join-Path $Output $name))
-    } elseif ($name -match '^(msvcp|vcruntime|concrt|libcrypto|libssl)') {
+    } elseif ($name -match '^(msvcp|vcruntime|concrt|libcrypto|libssl|lorica)') {
       throw "$name は配る必要があるのに見つからない"
     } elseif ($name -notmatch '^api-ms-win-' -and -not (Test-Path (Join-Path "$env:SystemRoot\System32" $name))) {
       throw "$name の出どころが分からない"

@@ -185,6 +185,7 @@ attestation の検証鍵として、ゲートウェイの公開鍵を Aedilis �
 Ostiarius は起動時 + 15min 毎に `GET {CERNERE_BASE_URL}/api/auth/passkey/export`
 (Bearer は project client credential から取り直した service token) を呼び、公開鍵を `credentials` テーブルへ upsert
 する。ネット不通時は前回キャッシュで継続 (warn ログのみ、起動は止めない)。
+C++ 版は、鍵を置いた会場では、これを Cernere との[サービス間の接続](spec/interface/cernere-service-link.md)で受け取る。
 
 ## セキュリティ注記
 
