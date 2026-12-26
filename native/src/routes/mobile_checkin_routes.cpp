@@ -5,6 +5,7 @@
 
 #include "lapilli/text.hpp"
 #include "qr/qr_code.hpp"
+#include "routes/checkin_chains.hpp"
 #include "server/web_assets.hpp"
 
 namespace ostiarius::routes {
@@ -48,12 +49,6 @@ std::string render_page(const MobileCheckinRouteDeps& deps, const std::string& n
                                   {"script_section", script}});
 }
 
-/** 確認表示に要る学科・学年だけ。氏名は LAN へ流さない (spec/feature/lan-https-and-lan-url.md §8)。 */
-Json public_profile(const std::optional<checkin::VantanUserProfile>& profile) {
-    if (!profile) return nullptr;
-    return Json{{"departmentName", profile->department_name}, {"grade", profile->grade}};
-}
-
 Response attested_response(const MobileCheckinRouteDeps& deps, const LoginResult& result) {
     if (const auto* refused = std::get_if<checkin::LoginRefused>(&result)) return error_response(refused->message, 401);
     const auto& attested = std::get<checkin::LoginAttested>(result);
@@ -73,15 +68,26 @@ std::string bearer_token(const server::Request& request) {
 }
 
 Response session_checkin(const MobileCheckinRouteDeps& deps, Context& context) {
+    const auto body = server::json_body(context.request);
     std::string token = bearer_token(context.request);
-    if (token.empty()) {
-        token = lapilli::text::js_trim(server::string_field(server::json_body(context.request), "accessToken").value_or(""));
+    if (token.empty()) token = lapilli::text::js_trim(server::string_field(body, "accessToken").value_or(""));
+    if (deps.chains && chain::ScreenChains::is_chain_request(body)) {
+        // 見出しの token も本文と同じ所に入れ、チェーンの側は一つの形だけを読む。
+        Json fields = *body;
+        fields["accessToken"] = token;
+        return deps.chains->start(kSessionCheckinOperation, lapilli::json::stringify(fields),
+                                  chain::owner_of_chain_key(context.request.header(chain::kChainKeyHeader)));
     }
     if (token.empty()) return error_response("accessToken is required", 400);
     return attested_response(deps, checkin::token_and_attest(deps.login, token));
 }
 
 } // namespace
+
+Json public_profile(const std::optional<checkin::VantanUserProfile>& profile) {
+    if (!profile) return nullptr;
+    return Json{{"departmentName", profile->department_name}, {"grade", profile->grade}};
+}
 
 void add_mobile_checkin_routes(server::Router& router, MobileCheckinRouteDeps values) {
     const Deps deps = std::make_shared<const MobileCheckinRouteDeps>(std::move(values));

@@ -105,6 +105,7 @@ add_library(ostiarius_native_core STATIC
   src/qr/qr_code.cpp
   src/routes/automatic_checkin_routes.cpp
   src/routes/chain_routes.cpp
+  src/routes/checkin_chains.cpp
   src/routes/cocoiru_routes.cpp
   src/routes/enroll_chains.cpp
   src/routes/enroll_routes.cpp
@@ -193,6 +194,7 @@ if(OSTIARIUS_NATIVE_TESTS)
   ostiarius_add_test(face_consent)
   ostiarius_add_test(outbound_wait)
   ostiarius_add_test(enroll_chain)
+  ostiarius_add_test(checkin_chain)
   ostiarius_add_test(service_link Celeritas::celeritas)
   ostiarius_add_test(stage6)
   ostiarius_add_test(webauthn_fuzz_smoke)

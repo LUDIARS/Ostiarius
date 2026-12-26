@@ -1,27 +1,20 @@
 // Domain: process-chain
 // 顔の登録の始めと同意を、画面からのチェーンで受ける所。遅い Cernere でも画面を待たせず、二度動かさず、途中で落ちたことが分かることを確かめる。
-#include <condition_variable>
-#include <deque>
-#include <fstream>
-#include <iterator>
-#include <map>
-#include <mutex>
 #include <string>
-#include <thread>
 #include <vector>
 
 #include "chain/chain_records.hpp"
+#include "chain_world.hpp"
 #include "lapilli/test/check.hpp"
 #include "routes/chain_routes.hpp"
 #include "routes/enroll_chains.hpp"
 #include "routes/review_routes.hpp"
-#include "server/app.hpp"
 #include "temp_dir.hpp"
 
 namespace {
 
 using namespace std::chrono_literals;
-using lapilli::Json;
+using namespace ostiarius::test;
 namespace cernere = ostiarius::cernere;
 namespace chain = ostiarius::chain;
 namespace face = ostiarius::face;
@@ -36,68 +29,10 @@ constexpr const char* kConsent = "/api/identity/face-consent";
 constexpr const char* kCode = "one-time-code-0123456789";
 constexpr const char* kStudentToken = "student-access-token-0123456789";
 
-/** 本物の fetch と同じく、待つ間は実行権を手放す。止めた path は、放すまで答えない。 */
-class FakeCernere {
-public:
-    explicit FakeCernere(server::Turn& turn) : turn_(turn) {
-        reply(kPolicy, 200, Json{{"version", "v7"}, {"text", "同意の文面"}});
-        reply(kExchange, 200, Json{{"userId", "student-1"}, {"accessToken", kStudentToken}, {"expiresIn", 900}});
-        reply(kConsent, 201, Json{{"consentId", "c1"}, {"at", "2027-01-15T07:00:00.000Z"}});
-    }
-    void reply(const std::string& path, int status, const Json& body) {
-        const std::lock_guard lock(mutex_);
-        replies_[path].status = status;
-        replies_[path].body = lapilli::json::stringify(body);
-    }
-    void hold(const std::string& path) {
-        const std::lock_guard lock(mutex_);
-        held_ = path;
-    }
-    void release() {
-        const std::lock_guard lock(mutex_);
-        held_.clear();
-        changed_.notify_all();
-    }
-    void wait_for(const std::string& path) {
-        std::unique_lock lock(mutex_);
-        changed_.wait_for(lock, 10s, [&] { return calls_[path] > 0; });
-    }
-    int calls(const std::string& path) {
-        const std::lock_guard lock(mutex_);
-        return calls_[path];
-    }
-    server::Fetch fetch() {
-        return [this](const std::string& url, const portus::FetchRequest&) {
-            const server::Turn::Release release(turn_);
-            const auto path = url.substr(std::string(kBase).size());
-            std::unique_lock lock(mutex_);
-            ++calls_[path];
-            changed_.notify_all();
-            changed_.wait(lock, [&] { return held_ != path; });
-            return replies_.at(path);
-        };
-    }
-
-private:
-    server::Turn& turn_;
-    std::mutex mutex_;
-    std::condition_variable changed_;
-    std::map<std::string, portus::FetchResponse> replies_;
-    std::map<std::string, int> calls_;
-    std::string held_;
-};
-
-struct Answer {
-    int status = 0;
-    Json body;
-    [[nodiscard]] std::string state() const { return body.value("chainState", std::string()); }
-    [[nodiscard]] std::string refused() const { return body.contains("error") ? body.at("error").value("code", std::string()) : std::string(); }
-};
-
 struct Venue {
     ostiarius::test::TempDir dir;
     server::Turn turn;
-    FakeCernere cernere{turn};
+    FakeOutside cernere{turn};
     store::Store db = store::Store::open(dir.path / "ostiarius.db");
     face::LocalFaceKeys keys = face::load_local_face_keys(dir.path);
     face::StaffSessionStore staff;
@@ -107,7 +42,12 @@ struct Venue {
     std::string teacher = staff.create("teacher-1");
     std::string other = staff.create("teacher-2");
 
-    Venue() { boot(); }
+    Venue() {
+        cernere.reply(kPolicy, 200, Json{{"version", "v7"}, {"text", "同意の文面"}});
+        cernere.reply(kExchange, 200, Json{{"userId", "student-1"}, {"accessToken", kStudentToken}, {"expiresIn", 900}});
+        cernere.reply(kConsent, 201, Json{{"consentId", "c1"}, {"at", "2027-01-15T07:00:00.000Z"}});
+        boot();
+    }
     ~Venue() { cernere.release(); }
 
     std::filesystem::path records() const { return dir.path / "chain-records.db"; }
@@ -123,38 +63,21 @@ struct Venue {
                                              true, "model", "place", chains.get()};
         routes::add_enroll_chains(*chains, enroll);
         chains->open();
-        server::AppOptions options;
-        options.allowed_hosts = [] { return ostiarius::http_security::AllowedHosts{{"localhost"}, 17590, {}}; };
-        app = std::make_unique<server::App>(turn, std::move(options));
+        app = make_app(turn);
         routes::add_enroll_routes(app->router(), enroll);
-        routes::add_chain_routes(app->router(), {*chains, staff});
+        routes::add_chain_routes(app->router(), {*chains, *chains, staff});
         routes::add_review_routes(app->router(),
                                   {staff, {db, keys, enrollment, "model", "place"}, {call, "place", {"teacher"}}, student_auth, consent, true, chains.get()});
     }
     Answer ask(const std::string& method, const std::string& target, const Json& body, const std::string& token) {
-        server::Request request;
-        request.method = method;
-        request.target = target;
-        request.headers.add("host", "localhost:17590");
-        if (!token.empty()) request.headers.add("x-ostiarius-staff", token);
-        request.remote_address = "127.0.0.1";
-        if (method == "POST") request.body = lapilli::json::stringify(body);
-        auto admitted = app->admit(request);
-        const auto response = std::holds_alternative<server::Response>(admitted) ? std::get<server::Response>(admitted)
-                                                                                : app->handle(request, std::get<server::App::Admitted>(admitted));
-        return {response.status, lapilli::json::try_parse(response.body).value_or(Json())};
+        std::vector<std::pair<std::string, std::string>> headers;
+        if (!token.empty()) headers.emplace_back("x-ostiarius-staff", token);
+        return ostiarius::test::ask(*app, method, target, body, headers);
     }
     Answer post(const std::string& path, const Json& body) { return ask("POST", path, body, teacher); }
     Answer read(const std::string& id, const std::string& token) { return ask("GET", "/api/chains/" + id + "/1?afterSeq=0", {}, token); }
-    /** 終わるまで読む。 */
     Answer finish(const std::string& id) {
-        Answer out;
-        for (int i = 0; i < 100; ++i) {
-            out = read(id, teacher);
-            if (out.status != 200 || out.state() != "pending") break;
-            std::this_thread::sleep_for(20ms);
-        }
-        return out;
+        return read_to_end([&] { return read(id, teacher); });
     }
     std::string enrolled() {
         const auto started = post("/identity/enroll/start", Json{{"studentAuthCode", kCode}});
@@ -162,31 +85,9 @@ struct Venue {
     }
 };
 
-std::string chain_id(int number) {
-    return "0f8fad5b-d9cb-469f-a165-7086772895" + std::to_string(10 + number);
-}
-
-Json ctx(const std::string& id) { return Json{{"chain", id}, {"call", "1"}, {"unitLimit", 256}}; }
-
 Json start_body(const std::string& id) { return Json{{"studentAuthCode", kCode}, {"ctx", ctx(id)}}; }
 
 Json consent_body(const std::string& id, const std::string& enroll_id) { return Json{{"enrollId", enroll_id}, {"accepted", true}, {"ctx", ctx(id)}}; }
-
-/** 段の状態と、失敗の理由・残った副作用 ("failed:policy-changed:none")。 */
-std::string step(const Answer& answer, const std::string& name) {
-    for (const auto& row : answer.body.at("trace")) {
-        if (row.at("name") != Json(name)) continue;
-        auto out = row.at("status").get<std::string>();
-        if (row.contains("error")) out += ":" + row.at("error").at("kind").get<std::string>() + ":" + row.value("effect", std::string("-"));
-        return out;
-    }
-    return "none";
-}
-
-std::string read_file(const std::filesystem::path& path) {
-    std::ifstream in(path, std::ios::binary);
-    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-}
 
 } // namespace
 

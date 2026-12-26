@@ -79,6 +79,11 @@ public:
      */
     std::variant<VerifiedAssertion, JsonResponse> verify_assertion(const std::optional<lapilli::Json>& body);
 
+    /** 確かめた本人の、出席用の attestation を署名し、記録する。送らない。 */
+    std::string issue_attestation(const VerifiedAssertion& verified);
+    /** issue_attestation の値を送る。送り先の無い組み立てでは nullopt。 */
+    std::optional<AttendanceDelivery> send_attendance(const std::string& attestation) const;
+
     /** verify_assertion に続けて出席用の attestation を署名し、記録・送信する。 */
     JsonResponse finish(const std::optional<lapilli::Json>& body,
                         const std::optional<std::string>& expected_session_id = std::nullopt,

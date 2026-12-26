@@ -11,7 +11,7 @@
       "pathPattern": "(^|/)native/src/routes/chain_routes\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/tests/enroll_chain_test\\.cpp$"
+      "pathPattern": "(^|/)native/tests/(?:chain_world|checkin_chain_test|enroll_chain_test)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"process-chain\" domain: 画面から始めるチェーンの受付。記録の置き場、仕事を動かすスレッド、続きを読む口と取り消す口を持つ。",

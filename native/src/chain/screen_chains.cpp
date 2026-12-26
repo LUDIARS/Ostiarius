@@ -8,9 +8,11 @@
 #include <future>
 #include <map>
 #include <mutex>
+#include <set>
 #include <vector>
 
 #include "chain/chain_records.hpp"
+#include "lapilli/crypto.hpp"
 #include "portus/chain_json.hpp"
 #include "portus/thread_pool.hpp"
 
@@ -89,6 +91,14 @@ private:
 
 } // namespace
 
+std::optional<std::string> owner_of_chain_key(const std::optional<std::string>& key) {
+    constexpr std::size_t kKeyBytes = 32;
+    if (!key) return std::nullopt;
+    const auto bytes = lapilli::crypto::base64url_decode(*key);
+    if (!bytes || bytes->size() != kKeyBytes) return std::nullopt;
+    return "key:" + lapilli::crypto::base64url_encode(lapilli::crypto::sha256_raw(*bytes));
+}
+
 struct ScreenChains::Impl {
     class Run;
 
@@ -119,9 +129,9 @@ struct ScreenChains::Impl {
     }
 
     celeritas::ChainEntrance entrance(const ScreenChain& chain);
-    void perform(const ScreenChain& chain, const ChainKey& key, const std::string& user_id, const Json& fields);
+    void perform(const ScreenChain& chain, const ChainKey& key, const std::string& owner, const Json& fields);
     bool open_records();
-    server::Response ask(const std::optional<std::string>& user_id, const std::function<void(const std::string&, celeritas::ScreenAnswer)>& send);
+    server::Response ask(const std::optional<std::string>& owner, const std::function<void(const std::string&, celeritas::ScreenAnswer)>& send);
 
     const ScreenChainsOptions options;
     server::Turn& turn;
@@ -138,15 +148,18 @@ class ScreenChains::Impl::Run final : public ChainRun {
 public:
     Run(Impl& impl, const ChainKey& key, bool is_durable) : impl_(impl), key_(key), is_durable_(is_durable) {}
 
-    /** 始めて、まだ終わりを記録していない段。無ければ空。 */
-    [[nodiscard]] const std::string& running() const { return running_; }
+    /** 始めて、まだ終わりを記録していない段。 */
+    [[nodiscard]] const std::set<std::string>& running() const { return running_; }
 
-    std::string add(const std::string& name, const std::string& after) override {
+    std::string add(const std::string& name, const std::string& after) override { return add(name, after, true); }
+    std::string add_optional(const std::string& name, const std::string& after) override { return add(name, after, false); }
+    std::string add(const std::string& name, const std::string& after, bool is_required) {
         std::string unit;
         change([&](ChainTree& tree, std::int64_t now) {
             portus::UnitSpec spec;
             spec.name = name;
             spec.after = after;
+            spec.required = is_required;
             auto added = tree.add(key_.call, spec, now);
             unit = std::move(added.unit);
             return added.change;
@@ -160,7 +173,7 @@ public:
             seq = tree.seq();
             return result;
         });
-        if (step != key_.call) running_ = step;
+        if (step != key_.call) running_.insert(step);
         bool is_saved = !is_durable_;
         if (is_durable_) {
             const server::Turn::Release release(impl_.turn);
@@ -170,7 +183,7 @@ public:
     }
     // 期限で先に閉じた木には、終わりの知らせが入らない。それで正しいので、入ったかは見ない。
     void done(const std::string& step, UnitEffect effect, const std::optional<Json>& result) override {
-        running_.clear();
+        running_.erase(step);
         impl_.service.advance(key_, [&](ChainTree& tree, std::int64_t now) {
             if (result && tree.set_result(step, to_chain_value(*result)) == ChainChange::invalid) return;
             (void)tree.finish(step, now, effect);
@@ -179,7 +192,7 @@ public:
 
 private:
     void record_failure(const std::string& step, const portus::ChainProblem& problem, UnitEffect effect) override {
-        running_.clear();
+        running_.erase(step);
         // 止めている間は書かない。途中のまま残し、次の起動で interrupted にする。
         if (impl_.marks.is_closed()) return;
         impl_.service.advance(key_, [&](ChainTree& tree, std::int64_t now) { (void)tree.fail(step, problem, effect, now); });
@@ -195,7 +208,7 @@ private:
     Impl& impl_;
     const ChainKey& key_;
     const bool is_durable_;
-    std::string running_;
+    std::set<std::string> running_;
 };
 
 celeritas::ChainEntrance ScreenChains::Impl::entrance(const ScreenChain& chain) {
@@ -208,21 +221,21 @@ celeritas::ChainEntrance ScreenChains::Impl::entrance(const ScreenChain& chain) 
         return celeritas::Refusal{.code = static_cast<std::uint16_t>(*error)};
     };
     out.begin = [this, &chain](const ChainKey& key, const celeritas::Request& request) {
-        const bool is_queued = workers.submit([this, &chain, key, user_id = request.caller.subject.value_or(""), fields = Json::parse(request.params.dump())] {
-            perform(chain, key, user_id, fields);
+        const bool is_queued = workers.submit([this, &chain, key, owner = request.caller.subject.value_or(""), fields = Json::parse(request.params.dump())] {
+            perform(chain, key, owner, fields);
         });
         if (!is_queued) throw std::runtime_error("no worker for a chain");
     };
     return out;
 }
 
-void ScreenChains::Impl::perform(const ScreenChain& chain, const ChainKey& key, const std::string& user_id, const Json& fields) {
+void ScreenChains::Impl::perform(const ScreenChain& chain, const ChainKey& key, const std::string& owner, const Json& fields) {
     const server::Turn::Hold hold(turn);
     Run run(*this, key, chain.declaration.durable);
     std::optional<portus::Json> data;
     try {
         run.start(key.call);
-        data = to_chain_value(chain.work(run, user_id, fields));
+        data = to_chain_value(chain.work(run, owner, fields));
     } catch (const ChainStopped&) {
         data.reset();
     } catch (const std::exception& error) {
@@ -236,7 +249,7 @@ void ScreenChains::Impl::perform(const ScreenChain& chain, const ChainKey& key, 
             return;
         }
         const portus::ChainProblem broken{"internal-error", false, std::nullopt};
-        if (!run.running().empty()) (void)tree.fail(run.running(), broken, UnitEffect::unknown, now);
+        for (const auto& step : run.running()) (void)tree.fail(step, broken, UnitEffect::unknown, now);
         if (has_failed_step(tree)) {
             (void)tree.finish(key.call, now); // 段の失敗が、根へ伝わる
         } else {
@@ -268,13 +281,13 @@ bool ScreenChains::Impl::open_records() {
     return true;
 }
 
-server::Response ScreenChains::Impl::ask(const std::optional<std::string>& user_id,
+server::Response ScreenChains::Impl::ask(const std::optional<std::string>& owner,
                                          const std::function<void(const std::string&, celeritas::ScreenAnswer)>& send) {
-    if (!user_id || user_id->empty()) return refuse(ChainError::unauthenticated);
+    if (!owner || owner->empty()) return refuse(ChainError::unauthenticated);
     if (!open_records()) return refuse(ChainError::unavailable);
     const auto given = std::make_shared<std::promise<portus::ChainHttpAnswer>>();
     auto answer = given->get_future();
-    send(*user_id, [given](portus::ChainHttpAnswer&& value) { given->set_value(std::move(value)); });
+    send(*owner, [given](portus::ChainHttpAnswer&& value) { given->set_value(std::move(value)); });
     const server::Turn::Release release(turn);
     return to_response(answer.get());
 }
@@ -296,20 +309,20 @@ void ScreenChains::open() {
 
 bool ScreenChains::is_chain_request(const std::optional<Json>& body) { return server::field(body, "ctx") != nullptr; }
 
-server::Response ScreenChains::start(std::uint16_t operation, const std::string& body, const std::optional<std::string>& user_id) {
-    return impl_->ask(user_id, [&](const std::string& subject, celeritas::ScreenAnswer answer) {
+server::Response ScreenChains::start(std::uint16_t operation, const std::string& body, const std::optional<std::string>& owner) {
+    return impl_->ask(owner, [&](const std::string& subject, celeritas::ScreenAnswer answer) {
         impl_->service.start_from_screen(operation, body, subject, std::move(answer));
     });
 }
 
-server::Response ScreenChains::read(std::string_view chain, std::string_view call, std::string_view query, const std::optional<std::string>& user_id) {
-    return impl_->ask(user_id, [&](const std::string& subject, celeritas::ScreenAnswer answer) {
+server::Response ScreenChains::read(std::string_view chain, std::string_view call, std::string_view query, const std::optional<std::string>& owner) {
+    return impl_->ask(owner, [&](const std::string& subject, celeritas::ScreenAnswer answer) {
         impl_->service.read_from_screen(chain, call, query, subject, std::move(answer));
     });
 }
 
-server::Response ScreenChains::cancel(std::string_view chain, std::string_view call, std::string_view body, const std::optional<std::string>& user_id) {
-    return impl_->ask(user_id, [&](const std::string& subject, celeritas::ScreenAnswer answer) {
+server::Response ScreenChains::cancel(std::string_view chain, std::string_view call, std::string_view body, const std::optional<std::string>& owner) {
+    return impl_->ask(owner, [&](const std::string& subject, celeritas::ScreenAnswer answer) {
         impl_->service.cancel_from_screen(chain, call, body, subject, std::move(answer));
     });
 }

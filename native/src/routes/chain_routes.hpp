@@ -9,8 +9,10 @@
 namespace ostiarius::routes {
 
 struct ChainRouteDeps {
-    chain::ScreenChains& chains;
-    /** 今のチェーンは、どれも職員が始める。 */
+    /** 職員が始めるチェーン。 */
+    chain::ScreenChains& staff_chains;
+    /** ログイン前の画面が、鍵で始めるチェーン。 */
+    chain::ScreenChains& guest_chains;
     face::StaffSessionStore& staff;
 };
 

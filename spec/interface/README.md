@@ -184,7 +184,7 @@ WebSocket の答えを待つ間だけ、実行権を手放す。待ち終わる�
 | `retainMs` | 3600000 |
 | `durable` | 副作用があるので `true`。パスワード、token、認証コード、写真は記録に残さず、続けられなければ `interrupted` で終える |
 | `cancel` | `none`。外への要求を途中で取り消す手段が無い |
-| 同時に進める数 | サービス全体で 16。超えたら `CHAIN_BUSY` |
+| 同時に進める数 | 職員の操作で 16、ログイン前の画面の操作で 16。超えたら `CHAIN_BUSY` |
 
 どのチェーンも、1 秒以内に終われば終端の応答一つで答え、過ぎれば `pending` で答え、残りは後から渡す。
 途中で必須の単位が失敗すれば、後ろの単位は `skipped`、根は `failed` (`child-failed`) になる。
@@ -207,11 +207,11 @@ WebSocket の答えを待つ間だけ、実行権を手放す。待ち終わる�
 | 名前 | 口 | 答え方 | `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
 | [`checkin.passkey.begin`](checkin.md#checkinpasskeybegin) | `POST /checkin/begin` | 単発 | - | あり | `browser` (Aedilis の画面) |
-| [`checkin.passkey.finish`](checkin.md#checkinpasskeyfinish) | `POST /checkin/finish` | チェーン (運び方は未確定) | 12000 | あり | `browser` (Aedilis の画面) |
+| [`checkin.passkey.finish`](checkin.md#checkinpasskeyfinish) | `POST /checkin/finish` | チェーンか一度 | 12000 | あり | `browser` (Aedilis の画面) |
 | [`checkin.mobile-page.show`](checkin.md#checkinmobile-pageshow) | `GET /mobile-checkin` | 単発 | - | なし | `browser` |
 | [`checkin.wifi-qr.show`](checkin.md#checkinwifi-qrshow) | `GET /mobile-checkin/wifi-qr.png` | 単発 | - | なし | `browser` |
 | [`checkin.password.submit`](checkin.md#checkinpasswordsubmit) | `POST /checkin/mobile-login` | チェーン (運び方は未確定) | 30000 | あり | `browser` (`/mobile-checkin`) |
-| [`checkin.session.submit`](checkin.md#checkinsessionsubmit) | `POST /checkin/session` | チェーン (運び方は未確定) | 30000 | あり | `browser` (Cernere の `/checkin`) |
+| [`checkin.session.submit`](checkin.md#checkinsessionsubmit) | `POST /checkin/session` | チェーンか一度 | 30000 | あり | `browser` (Cernere の `/checkin`) |
 | [`checkin.cocoiru.attest`](checkin.md#checkincocoiruattest) | `POST /checkin/cocoiru` | チェーン (運び方は未確定) | 47000 | あり | `cocoiru` |
 | [`checkin.automatic.attest`](checkin.md#checkinautomaticattest) | `POST /checkin/automatic` | 単発 | - | あり | `browser` (GLab の画面) |
 
