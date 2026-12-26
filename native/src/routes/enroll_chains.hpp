@@ -10,9 +10,9 @@
 
 namespace ostiarius::routes {
 
-inline constexpr std::uint16_t kEnrollStartOperation = 0x0a01;
-inline constexpr std::uint16_t kEnrollConsentOperation = 0x0a02;
-inline constexpr std::uint16_t kReenrollStartOperation = 0x0a03;
+inline constexpr std::uint16_t kEnrollStartOperation = 0x1001;
+inline constexpr std::uint16_t kEnrollConsentOperation = 0x1002;
+inline constexpr std::uint16_t kReenrollStartOperation = 0x1003;
 
 /** deps の参照は chains より長く生きること。 */
 void add_enroll_chains(chain::ScreenChains& chains, const EnrollRouteDeps& deps);

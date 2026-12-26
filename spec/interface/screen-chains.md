@@ -15,13 +15,13 @@ status: implemented
 
 | 操作 | 口 | 番号 (版 1) | 持ち主 |
 |---|---|---|---|
-| [`enroll.session.start`](staff-enroll.md#enrollsessionstart) | `POST /identity/enroll/start` | `0x0a01` | 職員 |
-| [`enroll.consent.record`](staff-enroll.md#enrollconsentrecord) | `POST /identity/enroll/consent` | `0x0a02` | 職員 |
-| [`review.reenroll.start`](staff-enroll.md#reviewreenrollstart) | `POST /identity/review/reenroll/start` | `0x0a03` | 職員 |
-| [`checkin.passkey.finish`](checkin.md#checkinpasskeyfinish) | `POST /checkin/finish` | `0x0a04` | 画面の鍵 |
-| [`checkin.session.submit`](checkin.md#checkinsessionsubmit) | `POST /checkin/session` | `0x0a05` | 画面の鍵 |
+| [`enroll.session.start`](staff-enroll.md#enrollsessionstart) | `POST /identity/enroll/start` | `0x1001` | 職員 |
+| [`enroll.consent.record`](staff-enroll.md#enrollconsentrecord) | `POST /identity/enroll/consent` | `0x1002` | 職員 |
+| [`review.reenroll.start`](staff-enroll.md#reviewreenrollstart) | `POST /identity/review/reenroll/start` | `0x1003` | 職員 |
+| [`checkin.passkey.finish`](checkin.md#checkinpasskeyfinish) | `POST /checkin/finish` | `0x1004` | 画面の鍵 |
+| [`checkin.session.submit`](checkin.md#checkinsessionsubmit) | `POST /checkin/session` | `0x1005` | 画面の鍵 |
 
-番号は、保存した記録がどの操作のものかを見分ける値で、画面には現れない。サービス間の接続には開かない。
+番号は、保存した記録がどの操作のものかを見分ける値で、相手に送らない。サービス間の契約には割り当てない `0x10` 台から取り、台帳には載せない。
 
 ## 始め方
 

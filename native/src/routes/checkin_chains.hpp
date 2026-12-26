@@ -12,8 +12,8 @@
 
 namespace ostiarius::routes {
 
-inline constexpr std::uint16_t kPasskeyFinishOperation = 0x0a04;
-inline constexpr std::uint16_t kSessionCheckinOperation = 0x0a05;
+inline constexpr std::uint16_t kPasskeyFinishOperation = 0x1004;
+inline constexpr std::uint16_t kSessionCheckinOperation = 0x1005;
 
 /** passkey は chains より長く生きること。 */
 void add_passkey_checkin_chain(chain::ScreenChains& chains, checkin::PasskeyCheckinService& passkey);
