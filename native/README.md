@@ -27,7 +27,7 @@ Ostiarius の Node 版 (`server/`) を C++ へ移すためのツリー。調査�
   nlohmann_json 3.11.3 は Lapilli 経由で固定取得
 - Lorica (`bf6e494`): 契約つきで先に取り込み、ほかの依存にも同じものを使わせる。契約の実行時 (`lorica_contracts`) は共有ライブラリで、
   実行ファイルの隣に置く
-- Portus (`cpp/`、`92c4185`): HTTP / HTTPS の待受と HTTP クライアント、サービス間の資格。ライブラリ本体は C++23
+- Portus (`cpp/`、`032c778`): HTTP / HTTPS の待受と HTTP クライアント、サービス間の資格。ライブラリ本体は C++23
 - Celeritas (`e59ac62`): Cernere とのサービス間の接続
 - SQLite 3.53.4: better-sqlite3 13.0.3 の npm tarball (Node 版と同じ amalgamation) を SHA-256 固定で取得
 
