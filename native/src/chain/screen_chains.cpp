@@ -185,7 +185,10 @@ public:
     void done(const std::string& step, UnitEffect effect, const std::optional<Json>& result) override {
         running_.erase(step);
         impl_.service.advance(key_, [&](ChainTree& tree, std::int64_t now) {
-            if (result && tree.set_result(step, to_chain_value(*result)) == ChainChange::invalid) return;
+            if (result && tree.set_result(step, to_chain_value(*result)) != ChainChange::ok) {
+                (void)tree.fail(step, {"internal-error", false, std::nullopt}, effect, now); // チェーンに載せられない値 (小数、大きすぎる値)
+                return;
+            }
             (void)tree.finish(step, now, effect);
         });
     }

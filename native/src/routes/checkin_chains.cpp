@@ -1,6 +1,7 @@
 // Domain: checkin-verification
 #include "routes/checkin_chains.hpp"
 
+#include <cmath>
 #include <thread>
 #include <utility>
 
@@ -57,6 +58,16 @@ Json record_attendance(ChainRun& run, const std::string& step, const std::option
     run.done(step, UnitEffect::committed,
              Json{{"attendanceId", delivery->attendance_id}, {"matchedReservation", delivery->matched_reservation ? Json(*delivery->matched_reservation) : Json(nullptr)}});
     return delivery->to_json();
+}
+
+/** 確認表示の値。チェーンには小数を載せられないので、整数でない学年は出さない。 */
+Json profile_value(const std::optional<checkin::VantanUserProfile>& profile) {
+    auto out = public_profile(profile);
+    if (!profile) return out;
+    constexpr double kMaxGrade = 100;
+    const bool is_plain = profile->grade >= 0 && profile->grade <= kMaxGrade && std::trunc(profile->grade) == profile->grade;
+    out["grade"] = is_plain ? Json(static_cast<std::int64_t>(profile->grade)) : Json(nullptr);
+    return out;
 }
 
 /** 今の口の error を、段の失敗の理由にする ("challenge_expired" → "challenge-expired")。 */
@@ -122,7 +133,7 @@ void add_session_checkin_chain(chain::ScreenChains& chains, const SessionCheckin
                 run.start(profile);
                 found = checkin::find_profile(deps.login, user_id, "session check-in");
                 if (!found) run.fail(profile, {"profile-unavailable", true, std::nullopt}, UnitEffect::none);
-                run.done(profile, UnitEffect::none, public_profile(found));
+                run.done(profile, UnitEffect::none, profile_value(found));
             } catch (const chain::ChainStopped&) {
                 return; // 任意の段なので、出席はそのまま進める
             }
@@ -140,7 +151,7 @@ void add_session_checkin_chain(chain::ScreenChains& chains, const SessionCheckin
             throw;
         }
         join();
-        return Json{{"profile", public_profile(found)}, {"attendance", std::move(attendance)}};
+        return Json{{"profile", profile_value(found)}, {"attendance", std::move(attendance)}};
     };
     chains.add(std::move(out));
 }

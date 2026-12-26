@@ -54,6 +54,7 @@ struct Venue {
     checkin::AttendanceSender send = checkin::make_attendance_sender("http://aedilis.test", "gateway-token", outside.fetch());
     checkin::PasskeyCheckinService passkey{{db, challenges, "lan-test-1", "room-101", "cernere.example.test", "https://pwa.example.test", key, send, [] { return kNow; }}};
     bool has_profile = true;
+    double grade = 2;
     chain::ScreenChains staff_chains{{.records = dir.path / "staff.db", .log = [](const std::string&) {}}, turn};
     chain::ScreenChains guests{{.records = dir.path / "guest.db", .log = [](const std::string&) {}}, turn};
     std::unique_ptr<server::App> app = make_app(turn);
@@ -70,7 +71,7 @@ struct Venue {
 
         const auto profile = [this](const std::string&) -> std::optional<checkin::VantanUserProfile> {
             if (!has_profile) throw std::runtime_error("no profile");
-            return checkin::VantanUserProfile{"ゲーム", 2, "氏名は出さない"};
+            return checkin::VantanUserProfile{"ゲーム", grade, "氏名は出さない"};
         };
         const checkin::LoginCheckinDeps login{"http://cernere.test", "room-101", "lan-test-1", challenges, key, profile, db, outside.fetch(), {}, [] { return kNow; }};
         routes::add_passkey_checkin_chain(guests, passkey);
@@ -189,6 +190,12 @@ LAPILLI_TEST("a session check-in records the attendance even when the profile ca
         LAPILLI_CHECK(answer.body.at("data").at("profile") == (has_profile ? Json{{"departmentName", "ゲーム"}, {"grade", 2}} : Json(nullptr)));
         LAPILLI_CHECK(answer.body.at("data").at("attendance").at("status") == Json("recorded"));
     }
+    // チェーンに載らない小数の学年でも、出席は付く。
+    Venue odd;
+    odd.grade = 1.5;
+    const auto fraction = odd.post("/checkin/session", session_body(chain_id(1)), odd.visitor);
+    LAPILLI_CHECK_EQ(fraction.state(), std::string("succeeded"));
+    LAPILLI_CHECK(fraction.body.at("data").at("profile").at("grade").is_null());
     // 見出しの token でも同じ。
     Venue venue;
     const auto answer = venue.post("/checkin/session", Json{{"ctx", ctx(chain_id(1))}}, venue.visitor, {{"authorization", std::string("Bearer ") + kVisitorToken}});
