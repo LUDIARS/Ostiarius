@@ -22,6 +22,15 @@ void log(const LoginCheckinDeps& deps, const std::string& line) {
     if (deps.log) deps.log("[ostiarius] " + line);
 }
 
+LoginAttested attest(const LoginCheckinDeps& deps, const std::string& user_id, std::string access_token, const char* method) {
+    LoginAttested out;
+    out.access_token = std::move(access_token);
+    out.attestation = issue_low_attestation(deps, user_id, method);
+    return out;
+}
+
+} // namespace
+
 std::optional<VantanUserProfile> find_profile(const LoginCheckinDeps& deps, const std::string& user_id, const char* what) {
     if (!deps.profile) return std::nullopt;
     try {
@@ -32,7 +41,7 @@ std::optional<VantanUserProfile> find_profile(const LoginCheckinDeps& deps, cons
     }
 }
 
-LoginAttested attest(const LoginCheckinDeps& deps, const std::string& user_id, std::string access_token, const char* method) {
+std::string issue_low_attestation(const LoginCheckinDeps& deps, const std::string& user_id, const char* method) {
     attestation::SignableAttestation payload;
     payload.sub = user_id;
     payload.placeId = deps.facility_id;
@@ -43,14 +52,10 @@ LoginAttested attest(const LoginCheckinDeps& deps, const std::string& user_id, s
     payload.assurance = "low";
     payload.purpose = "attendance";
     deps.challenges.put(payload.nonce);
-    LoginAttested out;
-    out.access_token = std::move(access_token);
-    out.attestation = attestation::sign_attestation(payload, deps.private_key);
+    auto token = attestation::sign_attestation(payload, deps.private_key);
     deps.db.record_verification_issued(method, user_id, std::nullopt);
-    return out;
+    return token;
 }
-
-} // namespace
 
 std::variant<LoginAttested, LoginRefused> login_and_attest(const LoginCheckinDeps& deps, const std::string& email,
                                                            const std::string& password) {
@@ -83,7 +88,7 @@ std::variant<LoginAttested, LoginRefused> login_and_attest(const LoginCheckinDep
     return out;
 }
 
-std::variant<LoginAttested, LoginRefused> token_and_attest(const LoginCheckinDeps& deps, const std::string& access_token) {
+std::variant<std::string, IdentityRefused> identify_by_token(const LoginCheckinDeps& deps, const std::string& access_token) {
     portus::FetchRequest request;
     request.timeout_ms = server::kScreenTimeoutMs;
     request.headers = {{"authorization", "Bearer " + access_token}};
@@ -92,17 +97,24 @@ std::variant<LoginAttested, LoginRefused> token_and_attest(const LoginCheckinDep
         response = deps.fetch(deps.cernere_base_url + "/api/auth/me", request);
     } catch (const portus::FetchError& error) {
         log(deps, std::string("session check-in 失敗 (Cernere 不通): ") + error.what());
-        return LoginRefused{kUnreachable};
+        return IdentityRefused{kUnreachable, true};
     }
-    if (!response.ok()) return LoginRefused{kBadSession};
-    const auto user_id = server::string_field(lapilli::json::try_parse(response.body), "id");
+    if (!response.ok()) return IdentityRefused{kBadSession, response.status >= 500};
+    auto user_id = server::string_field(lapilli::json::try_parse(response.body), "id");
     if (!user_id || user_id->empty()) {
         log(deps, "session check-in: /api/auth/me response が想定形状と異なる");
-        return LoginRefused{kBadSession};
+        return IdentityRefused{kBadSession, true};
     }
-    auto out = attest(deps, *user_id, access_token, "session");
-    out.profile = find_profile(deps, *user_id, "session check-in");
-    log(deps, "session check-in verified user=" + *user_id + " → attestation issued");
+    return std::move(*user_id);
+}
+
+std::variant<LoginAttested, LoginRefused> token_and_attest(const LoginCheckinDeps& deps, const std::string& access_token) {
+    const auto identified = identify_by_token(deps, access_token);
+    if (const auto* refused = std::get_if<IdentityRefused>(&identified)) return LoginRefused{refused->message};
+    const auto& user_id = std::get<std::string>(identified);
+    auto out = attest(deps, user_id, access_token, "session");
+    out.profile = find_profile(deps, user_id, "session check-in");
+    log(deps, "session check-in verified user=" + user_id + " → attestation issued");
     return out;
 }
 

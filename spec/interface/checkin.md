@@ -38,8 +38,8 @@ status: implemented
 
 | `error.kind` | `retryable` | 残る副作用 | 今の `code` |
 |---|---|---|---|
-| `attendance-unreachable` | 真 | `unknown`。Aedilis が記録した後に切れたかもしれない | `AEDILIS_UNREACHABLE`、`AEDILIS_RESPONSE_INVALID` |
-| `attendance-refused` | 偽 | `none` | `AEDILIS_HTTP_<status>` |
+| `attendance-unreachable` | 真 | `unknown`。Aedilis が記録した後に切れたかもしれない | `AEDILIS_UNREACHABLE`、`AEDILIS_RESPONSE_INVALID`、`AEDILIS_HTTP_5xx` |
+| `attendance-refused` | 偽 | `none` | ほかの `AEDILIS_HTTP_<status>`、`ATTESTATION_PURPOSE_NOT_ATTENDANCE` |
 | `attendance-not-configured` | 偽 | `none` | `AEDILIS_NOT_CONFIGURED`、`AEDILIS_URL_INVALID` |
 
 ## パスキー
@@ -104,18 +104,19 @@ passkey-finish
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 上限の時間 |
 |---|---|---|---|---|---|---|
-| `verify` | - | 必須 | `method, assurance` | 下の拒否。受付の前に拒む | 自分 | 2 秒 |
+| `verify` | - | 必須 | `method, assurance` | 下の拒否の `error` の `_` を `-` にしたもの (`challenge-expired` など)。再試行不可 | 自分 | 2 秒 |
 | `record` | `verify` | 必須 | `attendanceId, matchedReservation` | [上の表](#出席の証明と送信) | `aedilis` の `POST /api/checkin/gateway-verify` | 10 秒 |
 
 深さは 2、単位は最大 3。`verify` の結果は「本人は確かめた」だけを示す。出席が付いたと画面に出してよいのは、根が
-`succeeded` になってからとする。
+`succeeded` になってからとする。`response` か `response.id` が無い要求だけは、受付の前に断る。署名の誤りを段の失敗にするのは、
+challenge を一度で使い切るので、応答が届かず出し直した画面にも同じ答えを返せるようにするため。
 
 成功は 200。
 
 | 項目 | 型 | 内容 |
 |---|---|---|
 | `ok` | 真偽 | `true` |
-| `attestation` | 文字列 | 出席の証明 |
+| `attestation` | 文字列 | 出席の証明。チェーンでは、送った後に使い道が無いので返さない |
 | `attendance` | object | `status` は `recorded` |
 | `method`、`assurance` | 文字列 | `passkey`、`medium` |
 
@@ -136,6 +137,7 @@ passkey-finish
 | 切り替え | 内容 |
 |---|---|
 | 今の口 | 最長 10 秒待って、200 か 502 を一度に返す |
+| チェーンの口 | [本文に `ctx`、見出しに画面の鍵を付ける](screen-chains.md)。C++ 版にだけある |
 | 今の相手 | Aedilis の出席の画面 |
 | 変わること | 1 秒で「本人は確かめた」が分かり、記録の結果は後から届く |
 | 並べて動かす間 | Aedilis の画面を替えるまで今の口を残す |
@@ -275,9 +277,10 @@ login-checkin
 | 切り替え | 内容 |
 |---|---|
 | 今の口 | 最長 28 秒待って、一度に返す |
+| チェーンの口 | [本文に `ctx`、見出しに画面の鍵を付ける](screen-chains.md)。C++ 版にだけある。nonce は送るたびに新しいものが要る |
 | 今の相手 | Cernere の `frontend/src/pages/CheckinPage.tsx` |
 | 変わること | 確認、プロフィール、記録が別々に届く |
-| 並べて動かす間 | Cernere の画面を今の応答の形に合わせてから、一緒に替える |
+| 並べて動かす間 | `ctx` の無い要求には、今までどおり一度に返す |
 
 ## 会場の LAN の証明
 

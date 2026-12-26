@@ -15,6 +15,7 @@
 #include "cernere/identity_call.hpp"
 #include "cernere/profile_client.hpp"
 #include "cernere/service_token.hpp"
+#include "chain/screen_chains.hpp"
 #include "checkin/automatic_attendance.hpp"
 #include "checkin/passkey_checkin.hpp"
 #include "cocoiru/session_store.hpp"
@@ -64,6 +65,7 @@ private:
     void add_identity_routes(const checkin::AttendanceSender& send_attendance);
     void add_lan_api_routes();
     void add_venue_lan_routes();
+    void stop_chains();
     void start_jobs();
     void start_cernere_sync();
     void start_backup();
@@ -111,6 +113,10 @@ private:
     /** Cocoiru を使う会場だけ。 */
     std::unique_ptr<cernere::Composite> cocoiru_authority_;
     std::unique_ptr<cocoiru::SessionStore> cocoiru_sessions_;
+    /** 仕事が上の部品を使うので、それらより後に置く。 */
+    std::unique_ptr<chain::ScreenChains> staff_chains_;
+    /** ログイン前の画面が始める分。数の上限を職員の操作と分ける。 */
+    std::unique_ptr<chain::ScreenChains> guest_chains_;
     std::unique_ptr<App> app_;
     std::vector<std::unique_ptr<PeriodicJob>> jobs_;
     std::jthread registration_;

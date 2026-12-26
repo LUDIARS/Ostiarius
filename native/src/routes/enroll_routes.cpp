@@ -8,6 +8,7 @@
 #include "face/local_store.hpp"
 #include "face/verification_flow.hpp"
 #include "http_security/lan_guard.hpp"
+#include "routes/enroll_chains.hpp"
 #include "routes/face_routes.hpp"
 #include "routes/staff_routes.hpp"
 #include "server/app.hpp"
@@ -66,7 +67,14 @@ face::StoreTemplateInput template_input(const EnrollRouteDeps& deps, const Owned
     return input;
 }
 
+/** ctx の付いた要求なら、チェーンとして受けて答える。 */
+std::optional<Response> start_as_chain(const EnrollRouteDeps& deps, std::uint16_t operation, const Context& context) {
+    if (!deps.chains || !chain::ScreenChains::is_chain_request(server::json_body(context.request))) return std::nullopt;
+    return deps.chains->start(operation, context.request.body, staff_actor(deps.staff, context.request));
+}
+
 Response start(const EnrollRouteDeps& deps, Context& context) {
+    if (auto answer = start_as_chain(deps, kEnrollStartOperation, context)) return std::move(*answer);
     const auto actor = staff_actor(deps.staff, context.request);
     if (!actor) return error_response("staff_unauthorized", 401);
     // 認証コードは 1 回しか使えないので、先に同意文を取る。
@@ -81,14 +89,8 @@ Response start(const EnrollRouteDeps& deps, Context& context) {
                               {"shots", enroll_prompt_shots()}});
 }
 
-cernere::ConsentAnswer record_consent(const EnrollRouteDeps& deps, const std::string& id, const std::optional<std::string>& student_access_token,
-                                      const std::string& policy_version) {
-    if (!deps.uses_cernere_consent) return {cernere::RecordedConsent{"local:" + id, policy_version, deps.db.now()}, false};
-    if (!student_access_token || student_access_token->empty()) return {};
-    return deps.consent.record_consent(*student_access_token, policy_version);
-}
-
 Response consent(const EnrollRouteDeps& deps, Context& context) {
+    if (auto answer = start_as_chain(deps, kEnrollConsentOperation, context)) return std::move(*answer);
     const auto body = server::json_body(context.request);
     const auto id = server::string_field(body, "enrollId");
     const auto* accepted = server::field(body, "accepted");
@@ -102,20 +104,13 @@ Response consent(const EnrollRouteDeps& deps, Context& context) {
     const std::string student_user_id = session->student_user_id;
     const std::string policy_version = session->consent_policy_version;
     const auto access_token = session->student_access_token;
-    const auto [recorded, is_policy_outdated] = record_consent(deps, *id, access_token, policy_version);
-    if (is_policy_outdated) {
+    const auto [recorded, failure] = record_consent(deps, *id, access_token, policy_version);
+    if (failure == cernere::ConsentFailure::policy_outdated) {
         // 示した文面が古くなったので、この登録では同意を取り直せない。始めからやり直してもらう。
         deps.enrollment.cancel(*id);
         return error_response("consent_policy_changed", 409);
     }
-    if (!recorded || !deps.enrollment.consent(*id, recorded->consent_id)) return error_response("consent_record_failed", 503);
-    // 写しをローカルにも残す (Cernere 不通でも期限を判定できるように)。
-    store::FaceConsentCopyRecord copy;
-    copy.userId = student_user_id;
-    copy.consentId = recorded->consent_id;
-    copy.policyVersion = recorded->policy_version;
-    copy.at = recorded->at;
-    face::store_face_consent_copy(deps.db, copy);
+    if (!recorded || !keep_consent(deps, *id, student_user_id, *recorded)) return error_response("consent_record_failed", 503);
     return json_response(Json{{"ok", true}, {"policyVersion", recorded->policy_version}});
 }
 
@@ -219,6 +214,25 @@ Response cancel(const EnrollRouteDeps& deps, Context& context) {
 }
 
 } // namespace
+
+cernere::ConsentAnswer record_consent(const EnrollRouteDeps& deps, const std::string& enroll_id, const std::optional<std::string>& student_access_token,
+                                      const std::string& policy_version) {
+    if (!deps.uses_cernere_consent) return {cernere::RecordedConsent{"local:" + enroll_id, policy_version, deps.db.now()}};
+    if (!student_access_token || student_access_token->empty()) return {std::nullopt, cernere::ConsentFailure::refused};
+    return deps.consent.record_consent(*student_access_token, policy_version);
+}
+
+bool keep_consent(const EnrollRouteDeps& deps, const std::string& enroll_id, const std::string& student_user_id, const cernere::RecordedConsent& recorded) {
+    if (!deps.enrollment.consent(enroll_id, recorded.consent_id)) return false;
+    // 写しをローカルにも残す (Cernere 不通でも期限を判定できるように)。
+    store::FaceConsentCopyRecord copy;
+    copy.userId = student_user_id;
+    copy.consentId = recorded.consent_id;
+    copy.policyVersion = recorded.policy_version;
+    copy.at = recorded.at;
+    face::store_face_consent_copy(deps.db, copy);
+    return true;
+}
 
 std::optional<cernere::ConsentPolicy> consent_policy(const cernere::ConsentClient& consent, bool uses_cernere_consent) {
     if (uses_cernere_consent) return consent.fetch_policy();

@@ -2,6 +2,7 @@
 #include "routes/passkey_routes.hpp"
 
 #include "qr/qr_code.hpp"
+#include "routes/checkin_chains.hpp"
 
 namespace ostiarius::routes {
 
@@ -30,9 +31,15 @@ Response begin_with_session(const IdentityRouteDeps& deps, Context& context) {
 
 Response to_response(checkin::JsonResponse response) { return json_response(response.body, response.status); }
 
-void add_checkin_routes(server::Router& router, checkin::PasskeyCheckinService& passkey) {
+void add_checkin_routes(server::Router& router, checkin::PasskeyCheckinService& passkey, chain::ScreenChains* chains) {
     router.post("/checkin/begin", [&passkey](Context&) { return to_response(passkey.begin()); });
-    router.post("/checkin/finish", [&passkey](Context& context) { return to_response(passkey.finish(server::json_body(context.request))); });
+    router.post("/checkin/finish", [&passkey, chains](Context& context) {
+        const auto body = server::json_body(context.request);
+        if (chains && chain::ScreenChains::is_chain_request(body)) {
+            return chains->start(kPasskeyFinishOperation, context.request.body, chain::owner_of_chain_key(context.request.header(chain::kChainKeyHeader)));
+        }
+        return to_response(passkey.finish(body));
+    });
 }
 
 void add_identity_routes(server::Router& router, std::string_view prefix, const IdentityRouteDeps& deps) {

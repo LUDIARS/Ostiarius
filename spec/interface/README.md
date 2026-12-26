@@ -18,6 +18,7 @@ C++ 版 (`native/`) が外へ開く口の一覧と、共通の決まりを置く
 | [staff-enroll.md](staff-enroll.md) | 職員の認証、登録、審査、名簿、同期の口 |
 | [lan-api.md](lan-api.md) | `/api/` の口と、公開鍵の口 |
 | [tls-cli.md](tls-cli.md) | `ostiarius-native` のサブコマンド |
+| [screen-chains.md](screen-chains.md) | 画面から始めるチェーンの運び方と、続きを読む口 |
 
 相手側の口と、背景を書いた文書は次のとおり。
 
@@ -172,7 +173,8 @@ WebSocket の答えを待つ間だけ、実行権を手放す。待ち終わる�
 
 ### チェーンに共通の値
 
-HTTP と CLI で運ぶ形は決まっていない。`チェーン (運び方は未確定)` の口は定義だけを置き、今は一つの応答で最後まで待つ。
+画面から始める形は [screen-chains.md](screen-chains.md) に置く。`チェーンか一度` の口は、本文に `ctx` があればその形で受け、無ければ
+一つの応答で最後まで待つ。`チェーン (運び方は未確定)` の口は定義だけを置き、今は一つの応答で最後まで待つ。
 今の動きは、各定義の「切り替え」に書く。定義に書かない値は次のとおり。
 
 | 項目 | 内容 |
@@ -182,9 +184,9 @@ HTTP と CLI で運ぶ形は決まっていない。`チェーン (運び方は�
 | `retainMs` | 3600000 |
 | `durable` | 副作用があるので `true`。パスワード、token、認証コード、写真は記録に残さず、続けられなければ `interrupted` で終える |
 | `cancel` | `none`。外への要求を途中で取り消す手段が無い |
-| 同時に進める数 | サービス全体で 16。超えたら `CHAIN_BUSY` |
+| 同時に進める数 | 職員の操作で 16、ログイン前の画面の操作で 16。超えたら `CHAIN_BUSY` |
 
-どのチェーンも、1 秒以内に終われば終端の応答一つで答え、過ぎれば `pending` で答えて残りを push で送る。
+どのチェーンも、1 秒以内に終われば終端の応答一つで答え、過ぎれば `pending` で答え、残りは後から渡す。
 途中で必須の単位が失敗すれば、後ろの単位は `skipped`、根は `failed` (`child-failed`) になる。
 定義の受け入れケースには、その API に固有のものだけを書く。
 
@@ -205,11 +207,11 @@ HTTP と CLI で運ぶ形は決まっていない。`チェーン (運び方は�
 | 名前 | 口 | 答え方 | `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
 | [`checkin.passkey.begin`](checkin.md#checkinpasskeybegin) | `POST /checkin/begin` | 単発 | - | あり | `browser` (Aedilis の画面) |
-| [`checkin.passkey.finish`](checkin.md#checkinpasskeyfinish) | `POST /checkin/finish` | チェーン (運び方は未確定) | 12000 | あり | `browser` (Aedilis の画面) |
+| [`checkin.passkey.finish`](checkin.md#checkinpasskeyfinish) | `POST /checkin/finish` | チェーンか一度 | 12000 | あり | `browser` (Aedilis の画面) |
 | [`checkin.mobile-page.show`](checkin.md#checkinmobile-pageshow) | `GET /mobile-checkin` | 単発 | - | なし | `browser` |
 | [`checkin.wifi-qr.show`](checkin.md#checkinwifi-qrshow) | `GET /mobile-checkin/wifi-qr.png` | 単発 | - | なし | `browser` |
 | [`checkin.password.submit`](checkin.md#checkinpasswordsubmit) | `POST /checkin/mobile-login` | チェーン (運び方は未確定) | 30000 | あり | `browser` (`/mobile-checkin`) |
-| [`checkin.session.submit`](checkin.md#checkinsessionsubmit) | `POST /checkin/session` | チェーン (運び方は未確定) | 30000 | あり | `browser` (Cernere の `/checkin`) |
+| [`checkin.session.submit`](checkin.md#checkinsessionsubmit) | `POST /checkin/session` | チェーンか一度 | 30000 | あり | `browser` (Cernere の `/checkin`) |
 | [`checkin.cocoiru.attest`](checkin.md#checkincocoiruattest) | `POST /checkin/cocoiru` | チェーン (運び方は未確定) | 47000 | あり | `cocoiru` |
 | [`checkin.automatic.attest`](checkin.md#checkinautomaticattest) | `POST /checkin/automatic` | 単発 | - | あり | `browser` (GLab の画面) |
 
@@ -243,15 +245,15 @@ HTTP と CLI で運ぶ形は決まっていない。`チェーン (運び方は�
 | [`staff.face-photo.show`](staff-enroll.md#staffface-photoshow) | `GET /identity/face-photo/:userId` | 単発 | - | あり | `browser` |
 | [`staff.attendance.override`](staff-enroll.md#staffattendanceoverride) | `POST /identity/staff/override` | チェーン (運び方は未確定) | 12000 | あり | (なし) |
 | [`staff.identity.sync`](staff-enroll.md#staffidentitysync) | `POST /identity/admin/sync` | チェーン (運び方は未確定) | 40000 | あり | (なし) |
-| [`enroll.session.start`](staff-enroll.md#enrollsessionstart) | `POST /identity/enroll/start` | チェーン (運び方は未確定) | 26000 | あり | `browser` |
-| [`enroll.consent.record`](staff-enroll.md#enrollconsentrecord) | `POST /identity/enroll/consent` | チェーン (運び方は未確定) | 10000 | あり | `browser` |
+| [`enroll.session.start`](staff-enroll.md#enrollsessionstart) | `POST /identity/enroll/start` | チェーンか一度 | 26000 | あり | `browser` |
+| [`enroll.consent.record`](staff-enroll.md#enrollconsentrecord) | `POST /identity/enroll/consent` | チェーンか一度 | 10000 | あり | `browser` |
 | [`enroll.frame.add`](staff-enroll.md#enrollframeadd) | `POST /identity/enroll/frame` | 単発 | - | あり | `browser` |
 | [`enroll.photo.add`](staff-enroll.md#enrollphotoadd) | `POST /identity/enroll/photo` | 単発 | - | あり | `browser` |
 | [`enroll.template.commit`](staff-enroll.md#enrolltemplatecommit) | `POST /identity/enroll/commit` | 単発 | - | あり | `browser` |
 | [`enroll.session.cancel`](staff-enroll.md#enrollsessioncancel) | `DELETE /identity/enroll/:enrollId` | 単発 | - | あり | `browser` |
 | [`enroll.registration.delete`](staff-enroll.md#enrollregistrationdelete) | `DELETE /identity/enroll/registration/:userId` | 単発 | - | あり | (なし) |
 | [`review.candidates.list`](staff-enroll.md#reviewcandidateslist) | `GET /identity/review/candidates` | チェーン (運び方は未確定) | 18000 | なし | `browser` |
-| [`review.reenroll.start`](staff-enroll.md#reviewreenrollstart) | `POST /identity/review/reenroll/start` | チェーン (運び方は未確定) | 26000 | あり | `browser` |
+| [`review.reenroll.start`](staff-enroll.md#reviewreenrollstart) | `POST /identity/review/reenroll/start` | チェーンか一度 | 26000 | あり | `browser` |
 | [`review.application.approve`](staff-enroll.md#reviewapplicationapprove) | `POST /identity/review/approve` | 単発 | - | あり | `browser` |
 | [`review.application.reject`](staff-enroll.md#reviewapplicationreject) | `POST /identity/review/reject` | 単発 | - | あり | `browser` |
 
@@ -260,6 +262,8 @@ HTTP と CLI で運ぶ形は決まっていない。`チェーン (運び方は�
 | 名前 | 口 | 答え方 | `timeoutMs` | 副作用 | 使う相手 |
 |---|---|---|---|---|---|
 | [`service.health.read`](lan-api.md#servicehealthread) | `GET /api/health` | 単発 | - | なし | `excubitor`、`glab` |
+| `ReadChain` | [`GET /api/chains/{chain}/{call}`](screen-chains.md#続きの読み方) | 単発 | - | なし | (なし) |
+| `CancelChain` | [`POST /api/chains/{chain}/{call}/cancel`](screen-chains.md#続きの読み方) | 単発 | - | なし | (なし) |
 | [`service.location.read`](lan-api.md#servicelocationread) | `GET /api/location` | 単発 | - | なし | (なし) |
 | [`service.public-key.read`](lan-api.md#servicepublic-keyread) | `GET /gateway-public-key` | 単発 | - | なし | 運用者 |
 | [`lan.nonce.issue`](lan-api.md#lannonceissue) | `POST /api/lan/nonce` | 単発 | - | あり | `browser` |

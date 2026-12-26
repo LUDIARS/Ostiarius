@@ -21,7 +21,10 @@
 #include "lapilli/text.hpp"
 #include "net/lan_route.hpp"
 #include "routes/automatic_checkin_routes.hpp"
+#include "routes/chain_routes.hpp"
+#include "routes/checkin_chains.hpp"
 #include "routes/cocoiru_routes.hpp"
+#include "routes/enroll_chains.hpp"
 #include "routes/enroll_routes.hpp"
 #include "routes/face_routes.hpp"
 #include "routes/mobile_checkin_routes.hpp"
@@ -48,6 +51,9 @@ constexpr std::chrono::hours kBackupInterval{24};
 constexpr std::int64_t kBackupGenerations = 7;
 constexpr std::chrono::milliseconds kRegistrationRetryDelay{5'000};
 constexpr const char* kFaceModelId = "insightface/glintr100@1";
+/** 正本の DB と同じ場所に、別のファイルで置く。 */
+constexpr const char* kStaffChainsFile = "chain-records.db";
+constexpr const char* kGuestChainsFile = "chain-records-guest.db";
 constexpr int kDrainTimeoutMs = 10'000;
 constexpr const char* kDefaultVersion = "0.1.0";
 
@@ -153,9 +159,16 @@ Service::Service(config::OstiariusConfig config, const config::Env& env, LogLine
 }
 
 Service::~Service() {
+    stop_chains();
     cancel_->store(true);
     if (link_) link_->stop();
     for (auto& server : servers_) server->close();
+}
+
+void Service::stop_chains() {
+    for (const auto& chains : {staff_chains_.get(), guest_chains_.get()}) {
+        if (chains) chains->stop();
+    }
 }
 
 /** Cernere とのつなぎ方を決める。鍵を置いた会場は、サービスどうしの接続だけを使う。 */
@@ -232,7 +245,13 @@ void Service::add_status_routes() {
 void Service::add_routes() {
     auto& router = app_->router();
     const auto send_attendance = checkin::make_attendance_sender(config_.aedilisBaseUrl, config_.aedilisGatewayToken, fetch_);
-    routes::add_checkin_routes(router, checkin_passkey_);
+    const auto make_chains = [this](const char* file) {
+        return std::make_unique<chain::ScreenChains>(chain::ScreenChainsOptions{.records = config_.dbPath.parent_path() / file, .log = log_}, turn_);
+    };
+    staff_chains_ = make_chains(kStaffChainsFile);
+    guest_chains_ = make_chains(kGuestChainsFile);
+    routes::add_passkey_checkin_chain(*guest_chains_, checkin_passkey_);
+    routes::add_checkin_routes(router, checkin_passkey_, guest_chains_.get());
     const routes::IdentityRouteDeps identity{identity_passkey_, kiosk_authorization_, identity_sessions_, config_.cernereFrontendUrl};
     routes::add_identity_routes(router, "", identity);
     routes::add_identity_routes(router, "/kiosk", identity);
@@ -246,11 +265,15 @@ void Service::add_routes() {
     } else if (profiles_) {
         login.profile = [this](const std::string& user_id) { return profiles_->get(user_id); };
     }
+    if (has_method(config_.legacyMethods, "session")) routes::add_session_checkin_chain(*guest_chains_, {login, send_attendance, turn_});
     routes::add_mobile_checkin_routes(
         router, {config_.wifiSsid, config_.wifiPassword, config_.aedilisBaseUrl, has_method(config_.legacyMethods, "session"),
                  has_method(config_.legacyMethods, "password"), std::move(login),
-                 send_attendance});
+                 send_attendance, guest_chains_.get()});
     add_identity_routes(send_attendance);
+    staff_chains_->open();
+    guest_chains_->open();
+    routes::add_chain_routes(router, {*staff_chains_, *guest_chains_, staff_sessions_});
     add_lan_api_routes();
     add_venue_lan_routes();
 }
@@ -302,12 +325,14 @@ void Service::add_identity_routes(const checkin::AttendanceSender& send_attendan
     const bool uses_cernere = config_.consentSource == config::ConsentSource::cernere;
     const cernere::StudentAuth student_auth(config_.cernereBaseUrl, service_token_, uses_cernere, fetch_);
     const cernere::ConsentClient consent(config_.cernereBaseUrl, identity_call_, config_.facilityId, fetch_);
-    routes::add_enroll_routes(router, {db_, staff_sessions_, enrollment_, face_keys_, sidecar_, student_auth, consent, uses_cernere,
-                                       kFaceModelId, config_.facilityId});
+    const routes::EnrollRouteDeps enroll{db_, staff_sessions_, enrollment_, face_keys_, sidecar_, student_auth, consent, uses_cernere,
+                                         kFaceModelId, config_.facilityId, staff_chains_.get()};
+    routes::add_enroll_chains(*staff_chains_, enroll);
+    routes::add_enroll_routes(router, enroll);
     routes::add_review_routes(router, {staff_sessions_,
                                        {db_, face_keys_, enrollment_, kFaceModelId, config_.facilityId},
                                        {identity_call_, config_.facilityId, config_.staffRoles},
-                                       student_auth, consent, uses_cernere});
+                                       student_auth, consent, uses_cernere, staff_chains_.get()});
 }
 
 void Service::start_cernere_sync() {
@@ -416,6 +441,8 @@ void Service::provision_gateway_key() {
 }
 
 void Service::stop(std::function<void()> on_stopped) {
+    // 外への HTTP を打ち切る前に止める。途中のチェーンは、失敗ではなく、次の起動で interrupted になる。
+    stop_chains();
     cancel_->store(true);
     if (profiles_) profiles_->close();
     if (link_) link_->stop();

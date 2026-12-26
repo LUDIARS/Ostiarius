@@ -32,7 +32,7 @@
       "pathPattern": "(^|/)native/src/contracts/(?:kiosk_token_exchange_decision)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/src/routes/(?:passkey_routes|kiosk_routes)\\.[^/]+$"
+      "pathPattern": "(^|/)native/src/routes/(?:checkin_chains|kiosk_routes|passkey_routes)\\.[^/]+$"
     },
     {
       "pathPattern": "(^|/)native/src/webauthn/[^/]+$"

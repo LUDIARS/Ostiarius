@@ -24,11 +24,19 @@ struct RecordedConsent {
     std::int64_t at = 0;
 };
 
-struct ConsentAnswer {
-    /** 記録できなければ nullopt。 */
-    std::optional<RecordedConsent> recorded;
+enum class ConsentFailure : std::uint8_t {
     /** 示した版がもう今の版ではない (409)。新しい文面を示し直す。 */
-    bool is_policy_outdated = false;
+    policy_outdated,
+    /** 受け付けられなかった。記録は残っていない。 */
+    refused,
+    /** 届かないか、答えを読めない。記録が残ったかは分からない。 */
+    unknown,
+};
+
+struct ConsentAnswer {
+    std::optional<RecordedConsent> recorded;
+    /** 記録できなかったときの理由。 */
+    std::optional<ConsentFailure> failure = std::nullopt;
 };
 
 struct RevokeConsentInput {

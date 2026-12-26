@@ -59,7 +59,7 @@ env-cli (Infisical) 設定は `env-cli.config.ts`。
 
 顔認証 / パスキー代替 / 職員 override の設計は [feature/identity-verification.md](../feature/identity-verification.md)。
 
-派生: `dbPath = {dataDir}/ostiarius.db`、顔データの封緘鍵 `= {dataDir}/face-keys.json`。
+派生: `dbPath = {dataDir}/ostiarius.db`、顔データの封緘鍵 `= {dataDir}/face-keys.json`、途中のチェーンの記録 `= {dataDir}/chain-records.db`、`chain-records-guest.db` (C++ 版だけ。消してよい)。
 
 ### 顔データの鍵は env で配らない (2026-09-12)
 

@@ -4,6 +4,7 @@
 
 #include "cernere/consent_client.hpp"
 #include "cernere/student_auth.hpp"
+#include "chain/screen_chains.hpp"
 #include "face/review.hpp"
 #include "face/staff_session.hpp"
 #include "server/router.hpp"
@@ -17,6 +18,8 @@ struct ReviewRouteDeps {
     cernere::StudentAuth student_auth;
     cernere::ConsentClient consent;
     bool uses_cernere_consent = true;
+    /** ctx の付いた撮り直しの要求を受けるチェーン。 */
+    chain::ScreenChains* chains = nullptr;
 };
 
 /** deps の参照は router より長く生きること。 */

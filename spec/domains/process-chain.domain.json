@@ -1,0 +1,22 @@
+{
+  "name": "process-chain",
+  "description": "画面から始めるチェーンの受付。記録の置き場、仕事を動かすスレッド、続きを読む口と取り消す口を持つ。操作ごとの段は、その操作のドメインが持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/chain/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/routes/chain_routes\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/(?:chain_world|checkin_chain_test|enroll_chain_test)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"process-chain\" domain: 画面から始めるチェーンの受付。記録の置き場、仕事を動かすスレッド、続きを読む口と取り消す口を持つ。",
+  "specRefs": [
+    "interface: 画面から始めるチェーンの運び方"
+  ],
+  "rationale": "受付・記録・再起動の決まりが、顔の登録や出席の手順とは違う理由で変わる。"
+}

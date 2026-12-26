@@ -133,14 +133,7 @@ std::variant<VerifiedAssertion, JsonResponse> PasskeyCheckinService::verify_asse
     return VerifiedAssertion{credential->user_id, *challenge, std::move(session_id)};
 }
 
-JsonResponse PasskeyCheckinService::finish(const std::optional<Json>& body, const std::optional<std::string>& expected_session_id,
-                                           const std::function<bool()>& session_active) {
-    auto outcome = verify_assertion(body);
-    if (auto* rejected = std::get_if<JsonResponse>(&outcome)) return std::move(*rejected);
-    const auto& verified = std::get<VerifiedAssertion>(outcome);
-    if (expected_session_id && verified.session_id != expected_session_id) return error(400, "challenge_mismatch");
-    if (session_active && !session_active()) return error(410, "session_closed");
-
+std::string PasskeyCheckinService::issue_attestation(const VerifiedAssertion& verified) {
     attestation::SignableAttestation payload;
     payload.sub = verified.user_id;
     payload.placeId = deps_.facility_id;
@@ -150,14 +143,30 @@ JsonResponse PasskeyCheckinService::finish(const std::optional<Json>& body, cons
     payload.method = "passkey";
     payload.assurance = "medium";
     payload.purpose = "attendance";
-    const std::string token = attestation::sign_attestation(payload, deps_.private_key);
+    auto token = attestation::sign_attestation(payload, deps_.private_key);
     deps_.db.record_verification_issued("passkey", verified.user_id, verified.session_id);
+    return token;
+}
+
+std::optional<AttendanceDelivery> PasskeyCheckinService::send_attendance(const std::string& attestation) const {
+    if (!deps_.send_attendance) return std::nullopt;
+    return deps_.send_attendance(attestation);
+}
+
+JsonResponse PasskeyCheckinService::finish(const std::optional<Json>& body, const std::optional<std::string>& expected_session_id,
+                                           const std::function<bool()>& session_active) {
+    auto outcome = verify_assertion(body);
+    if (auto* rejected = std::get_if<JsonResponse>(&outcome)) return std::move(*rejected);
+    const auto& verified = std::get<VerifiedAssertion>(outcome);
+    if (expected_session_id && verified.session_id != expected_session_id) return error(400, "challenge_mismatch");
+    if (session_active && !session_active()) return error(410, "session_closed");
+
+    const std::string token = issue_attestation(verified);
 
     std::optional<Json> attendance;
-    if (deps_.send_attendance) {
-        const AttendanceDelivery delivery = deps_.send_attendance(token);
-        attendance = delivery.to_json();
-        if (!delivery.recorded) {
+    if (const auto delivery = send_attendance(token)) {
+        attendance = delivery->to_json();
+        if (!delivery->recorded) {
             Json failed = Json::object();
             failed["ok"] = false;
             failed["error"] = "出席記録を確認できませんでした。管理者に確認してください。";
