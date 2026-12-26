@@ -1,11 +1,13 @@
 # Ostiarius native の依存。取得物はすべて commit か SHA-256 で固定する
 # (spec/plan/native-migration.md の「依存」)。
-#   - Lapilli native: lib/lapilli サブモジュール (f4aa7d5、Discutere・Excubitor と同じ固定先)。
-#     crypto を使う (HTTP は Portus なので net は組まない)。Lorica・nlohmann_json は Lapilli 経由。
+#   - Lapilli native: lib/lapilli サブモジュール (33c28e7、Cernere と同じ固定先)。
+#     crypto を使う (HTTP は Portus なので net は組まない)。nlohmann_json は Lapilli 経由。
+#   - Lorica: 契約 (Lorica::contracts) つきの版を先に取り込み、Lapilli・Portus・Celeritas に同じものを使わせる。
 #   - Portus (cpp/): HTTP / HTTPS の待受、HTTP と WebSocket のクライアント。commit で固定。
+#   - Celeritas: サービスどうしの接続 (同じ PC は共有メモリ、別の PC は wss)。commit で固定。
 #   - OpenSSL 3 以上 (システム)。Ed25519・AES-256-GCM・ECDSA / RSA の検証・X.509。
 #   - SQLite: better-sqlite3 13.0.3 が同梱している amalgamation (Node 版と同じ実体)。npm の tarball を固定。
-# FETCHCONTENT_SOURCE_DIR_<NAME> で取得済みのコピーを指せる (JSON / PORTUS / OSTIARIUS_SQLITE)。
+# FETCHCONTENT_SOURCE_DIR_<NAME> で取得済みのコピーを指せる (LORICA / JSON / PORTUS / CELERITAS / OSTIARIUS_SQLITE)。
 include_guard(GLOBAL)
 include(FetchContent)
 
@@ -17,6 +19,16 @@ endif()
 find_package(Threads REQUIRED)
 find_package(OpenSSL 3 REQUIRED)
 set_property(TARGET OpenSSL::Crypto APPEND PROPERTY INTERFACE_COMPILE_DEFINITIONS OPENSSL_SUPPRESS_DEPRECATED)
+
+# --- Lorica (契約の実行時は共有ライブラリ。実行ファイルの隣に置く) -------------------------------
+set(LORICA_BUILD_PROTECTION OFF CACHE BOOL "" FORCE)
+set(LORICA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(lorica
+  GIT_REPOSITORY https://github.com/LUDIARS/Lorica.git
+  GIT_TAG bf6e494bb709b9c567e1f73c40968e35553dffe1
+  OVERRIDE_FIND_PACKAGE)
+FetchContent_MakeAvailable(lorica)
+
 set(LAPILLI_NATIVE_CRYPTO ON CACHE BOOL "" FORCE)
 set(LAPILLI_NATIVE_ONE_SHOT OFF CACHE BOOL "" FORCE)
 set(LAPILLI_NATIVE_NET OFF CACHE BOOL "" FORCE)
@@ -55,18 +67,20 @@ add_subdirectory("${OSTIARIUS_LAPILLI_DIR}/../cpp/sqlite" "${CMAKE_BINARY_DIR}/_
 lorica_harden_target(lapilli_sqlite)
 
 # --- Portus (HTTP サーバー / クライアント、WebSocket クライアント) --------------------------------
-# Portus は Lorica を find_package(Lorica 0.1 CONFIG) で探す (セットアップ済みのパッケージ前提)。Lapilli が
-# add_subdirectory した Lorica::boundary と lorica_harden_target() をそのまま使うよう、SQLite と同じ redirect を置く。
+# Portus の find_package(Lorica) は、上の OVERRIDE_FIND_PACKAGE で取り込み済みの Lorica に当たる。
 # Portus のライブラリ本体は C++23、公開ヘッダは C++17 から読める。
-file(WRITE "${CMAKE_FIND_PACKAGE_REDIRECTS_DIR}/lorica-config.cmake"
-  "# Ostiarius native: Lorica::boundary と lorica_harden_target() は Lapilli が取り込んだ Lorica (cab4f12)\n")
-file(WRITE "${CMAKE_FIND_PACKAGE_REDIRECTS_DIR}/lorica-config-version.cmake"
-  "set(PACKAGE_VERSION 0.1.0)\nset(PACKAGE_VERSION_COMPATIBLE TRUE)\n")
 set(PORTUS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(PORTUS_WITH_POSTGRES OFF CACHE STRING "" FORCE)
 FetchContent_Declare(portus
   GIT_REPOSITORY https://github.com/LUDIARS/Portus.git
-  GIT_TAG 47a523a8e11207dbc1f47ea824a1eab083e29fbe
+  GIT_TAG 032c778e004f2ac756400036f94c1ea83003b38b
   SOURCE_SUBDIR cpp)
 FetchContent_MakeAvailable(portus)
+
+# --- Celeritas (サービスどうしの接続) -----------------------------------------------------------
+set(CELERITAS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(celeritas
+  GIT_REPOSITORY https://github.com/LUDIARS/Celeritas.git
+  GIT_TAG e59ac62f2c1635d1f325eebc95b90a10e45600d0)
+FetchContent_MakeAvailable(celeritas)

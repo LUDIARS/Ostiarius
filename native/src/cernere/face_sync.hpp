@@ -7,7 +7,7 @@
 #include <functional>
 #include <string>
 
-#include "cernere/service_token.hpp"
+#include "cernere/identity_call.hpp"
 #include "lapilli/json.hpp"
 #include "store/db.hpp"
 
@@ -31,10 +31,8 @@ struct FaceSyncResult {
 
 struct FaceSyncOptions {
     store::Store& db;
-    std::string base_url;
-    ServiceTokenProvider service_token;
+    IdentityCall call;
     std::string facility_id;
-    server::Fetch fetch;
     std::function<void(const std::string& line)> log;
 };
 

@@ -1,7 +1,8 @@
 # interface: Cernere passkey export (連携先 — 取得)
 
 Ostiarius が Cernere から passkey 公開鍵を取り込むための外部接点。Ostiarius は
-**クライアント側**。実装: `server/cernere-sync.ts`。
+**クライアント側**。実装: `server/cernere-sync.ts`。鍵を置いた会場の C++ 版は、同じ内容を
+[サービス間の接続](cernere-service-link.md)で受け取る。
 
 ## エンドポイント
 

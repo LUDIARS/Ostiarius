@@ -75,7 +75,7 @@ struct Venue {
         face::store_face_consent_copy(db, copy);
     }
     cernere::FaceSyncResult sync() {
-        return cernere::sync_face_data({db, "http://cernere.test", cernere::static_service_token_provider("token"), "place", cernere.fetch(),
+        return cernere::sync_face_data({db, cernere::identity_over_http("http://cernere.test", cernere::static_service_token_provider("token"), cernere.fetch()), "place",
                                         [](const std::string&) {}});
     }
     std::size_t matchable() { return face::build_face_roster(db, keys, kModel, kNow).userIds.size(); }
@@ -147,7 +147,7 @@ LAPILLI_TEST("times from Cernere are read as ISO text or as epoch milliseconds")
 
 LAPILLI_TEST("the consent is recorded with the version that was shown") {
     FakeCernere fake;
-    const cernere::ConsentClient client("http://cernere.test", cernere::static_service_token_provider("token"), "place", fake.fetch(),
+    const cernere::ConsentClient client("http://cernere.test", cernere::identity_over_http("http://cernere.test", cernere::static_service_token_provider("token"), fake.fetch()), "place", fake.fetch(),
                                         [] { return kNow; });
     LAPILLI_CHECK(!client.fetch_policy());
     fake.reply("/api/identity/face-consent/policy", 200, Json{{"version", "v7"}});
@@ -180,7 +180,7 @@ LAPILLI_TEST("the consent is recorded with the version that was shown") {
 LAPILLI_TEST("a revocation sends only what Cernere accepts") {
     FakeCernere fake;
     fake.reply("/api/identity/face-consent/revoke", 200, Json{{"ok", true}});
-    const cernere::ConsentClient client("http://cernere.test", cernere::static_service_token_provider("token"), "place", fake.fetch());
+    const cernere::ConsentClient client("http://cernere.test", cernere::identity_over_http("http://cernere.test", cernere::static_service_token_provider("token"), fake.fetch()), "place", fake.fetch());
     LAPILLI_CHECK(client.revoke_consent({"student-1", "staff-1"}));
     LAPILLI_CHECK(lapilli::json::parse(fake.received.at(0).body) ==
                   (Json{{"userId", "student-1"}, {"facilityId", "place"}, {"revokedBy", "staff-1"}}));

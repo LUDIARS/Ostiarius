@@ -17,8 +17,6 @@ using lapilli::Json;
 
 namespace {
 
-constexpr const char* kModule = "managed_project";
-constexpr const char* kAction = "get_user_data";
 constexpr const char* kProfileProject = "vantan_user";
 constexpr const char* kColumns[] = {"department_name", "grade", "name", "desired_job"};
 /** 止めるときに相手の close を待つ長さ。 */
@@ -28,6 +26,13 @@ constexpr std::chrono::milliseconds kCloseTimeout{500};
 std::string project_socket_url(const std::string& base_url) { return "ws" + base_url.substr(std::string_view("http").size()) + "/ws/project"; }
 
 } // namespace
+
+Json profile_request(const std::string& user_id) {
+    if (lapilli::text::js_trim(user_id).empty()) throw std::invalid_argument("getVantanUserProfile: userId is required");
+    Json columns = Json::array();
+    for (const char* column : kColumns) columns.push_back(column);
+    return Json{{"userId", user_id}, {"targetProjectKey", kProfileProject}, {"columns", std::move(columns)}};
+}
 
 std::optional<checkin::VantanUserProfile> profile_from(const Json& payload) {
     bool has_value = false;
@@ -198,21 +203,19 @@ void ProfileClient::fail_pending(const std::string& error) {
 }
 
 std::optional<checkin::VantanUserProfile> ProfileClient::get(const std::string& user_id) {
-    if (lapilli::text::js_trim(user_id).empty()) throw std::invalid_argument("getVantanUserProfile: userId is required");
+    auto payload = profile_request(user_id);
     const server::Turn::Release release(turn_);
     std::unique_lock lock(mutex_);
     if (!current_ || thread_.get_stop_token().stop_requested()) throw std::runtime_error("vantan_user project WS is not connected");
     const std::string id = "ostiarius-" + std::to_string(http_security::system_now_ms()) + "-" + std::to_string(sequence_++);
-    Json columns = Json::array();
-    for (const char* column : kColumns) columns.push_back(column);
     Answer answer;
     pending_.emplace(id, &answer);
     current_->socket->send(lapilli::json::stringify(
-        Json{{"type", "module_request"}, {"request_id", id}, {"module", kModule}, {"action", kAction},
-             {"payload", Json{{"userId", user_id}, {"targetProjectKey", kProfileProject}, {"columns", std::move(columns)}}}}));
+        Json{{"type", "module_request"}, {"request_id", id}, {"module", kProfileModule}, {"action", kProfileAction},
+             {"payload", std::move(payload)}}));
     if (!changed_.wait_for(lock, config_.request_timeout, [&] { return answer.is_done; })) {
         pending_.erase(id);
-        throw std::runtime_error(std::string("cernere module_request timed out: ") + kModule + "." + kAction);
+        throw std::runtime_error(std::string("cernere module_request timed out: ") + kProfileModule + "." + kProfileAction);
     }
     if (!answer.payload) throw std::runtime_error(answer.error);
     return profile_from(*answer.payload);

@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-#include "cernere/service_token.hpp"
+#include "cernere/identity_call.hpp"
 #include "face/enrollment_session.hpp"
 #include "face/local_store.hpp"
 #include "server/fetch.hpp"
@@ -50,12 +50,10 @@ struct ReviewCandidateList {
 };
 
 struct ReviewRoster {
-    std::string cernere_base_url;
-    cernere::ServiceTokenProvider service_token;
+    cernere::IdentityCall call;
     std::string facility_id;
     /** 候補から外す職員の role。 */
     std::vector<std::string> staff_roles;
-    server::Fetch fetch;
 };
 
 ReviewCandidateList list_review_candidates(store::Store& db, const ReviewRoster& roster);

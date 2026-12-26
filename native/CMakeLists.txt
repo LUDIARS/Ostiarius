@@ -7,7 +7,7 @@
 #                           HTTP の防御判定 (Host / Origin 許可リスト・レート制限・nonce・防御ヘッダ・転送路・経路表、段1)
 #   ostiarius-native        `version` (OpenSSL・SQLite・Lapilli の動作確認)
 #   ostiarius_native_test_* 単体テスト (ctest)
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 project(OstiariusNative VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -51,6 +51,7 @@ add_library(ostiarius_native_core STATIC
   src/config/facility_id.cpp
   src/config/facility_location.cpp
   src/config/config.cpp
+  src/config/service_link_config.cpp
   src/config/tls_config.cpp
   src/cernere/attestation_submit.cpp
   src/cernere/composite.cpp
@@ -58,6 +59,7 @@ add_library(ostiarius_native_core STATIC
   src/cernere/consent_outbox.cpp
   src/cernere/credential_sync.cpp
   src/cernere/face_sync.cpp
+  src/cernere/identity_call.cpp
   src/cernere/profile_client.cpp
   src/cernere/service_token.cpp
   src/cernere/shared_token.cpp
@@ -127,9 +129,12 @@ add_library(ostiarius_native_core STATIC
   src/webauthn/authenticator_data.cpp
   src/webauthn/base64.cpp
   src/webauthn/cbor.cpp
-  src/webauthn/cose.cpp)
+  src/webauthn/cose.cpp
+  src/wire/service_link.cpp)
 target_include_directories(ostiarius_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(ostiarius_native_core PUBLIC Lapilli::core Lapilli::crypto lapilli::sqlite portus::portus OpenSSL::Crypto)
+target_link_libraries(ostiarius_native_core PUBLIC Lapilli::core Lapilli::crypto lapilli::sqlite portus::portus OpenSSL::Crypto PRIVATE Celeritas::celeritas)
+# 契約の実行時 (Lorica) は共有ライブラリなので、実行ファイルの隣に置いて、そこから読む。
+set_target_properties(lorica_contracts PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(WIN32)
   target_sources(ostiarius_native_core PRIVATE src/net/dns_client_win.cpp)
   target_link_libraries(ostiarius_native_core PUBLIC iphlpapi ws2_32)
@@ -142,6 +147,7 @@ ostiarius_embed_web(ostiarius_native_core kiosk.html mobile-checkin.html mobile-
 
 add_executable(ostiarius-native src/tools/ostiarius_native_main.cpp)
 target_link_libraries(ostiarius-native PRIVATE ostiarius_native_core ostiarius_sqlite)
+set_target_properties(ostiarius-native PROPERTIES BUILD_RPATH "$ORIGIN" BUILD_RPATH_USE_ORIGIN ON)
 ostiarius_configure_target(ostiarius-native)
 
 if(OSTIARIUS_NATIVE_FUZZ)
@@ -182,6 +188,7 @@ if(OSTIARIUS_NATIVE_TESTS)
   ostiarius_add_test(identity)
   ostiarius_add_test(face_consent)
   ostiarius_add_test(outbound_wait)
+  ostiarius_add_test(service_link Celeritas::celeritas)
   ostiarius_add_test(stage6)
   ostiarius_add_test(webauthn_fuzz_smoke)
   target_sources(ostiarius_native_test_webauthn_fuzz_smoke PRIVATE fuzz/webauthn_fuzz.cpp)

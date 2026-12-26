@@ -45,7 +45,7 @@ LAPILLI_TEST("the health check gives up on the face process after a second") {
 LAPILLI_TEST("screens wait eight seconds for Cernere, and retries fifteen") {
     Waits waits;
     const auto token = [] { return std::string("service"); };
-    const cernere::ConsentClient consent(kOutside, token, "place", waits.fetch(), [] { return std::int64_t{0}; });
+    const cernere::ConsentClient consent(kOutside, cernere::identity_over_http(kOutside, token, waits.fetch()), "place", waits.fetch(), [] { return std::int64_t{0}; });
     LAPILLI_CHECK(!consent.fetch_policy());
     LAPILLI_CHECK(!consent.record_consent("student", "v1").recorded);
     LAPILLI_CHECK(!consent.revoke_consent({"student-1", "staff-1"}));

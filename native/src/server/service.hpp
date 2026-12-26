@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "attestation/key_store.hpp"
+#include "cernere/identity_call.hpp"
 #include "cernere/profile_client.hpp"
 #include "cernere/service_token.hpp"
 #include "checkin/automatic_attendance.hpp"
@@ -35,6 +36,7 @@
 #include "server/turn.hpp"
 #include "store/db.hpp"
 #include "venue_registration/issue.hpp"
+#include "wire/service_link.hpp"
 
 namespace ostiarius::server {
 
@@ -56,6 +58,7 @@ public:
     void stop(std::function<void()> on_stopped);
 
 private:
+    void connect_cernere();
     void add_status_routes();
     void add_routes();
     void add_identity_routes(const checkin::AttendanceSender& send_attendance);
@@ -97,7 +100,11 @@ private:
     face::EnrollmentSessionStore enrollment_;
     face::FaceVerificationFlow face_flow_;
     cernere::ServiceTokenProvider service_token_;
-    /** project の資格情報がある会場だけ。 */
+    /** 鍵を置いた会場だけ。 */
+    std::unique_ptr<wire::ServiceLink> link_;
+    /** Cernere への同期と撤回。link_ があればその接続、無ければ HTTP。 */
+    cernere::IdentityCall identity_call_;
+    /** project の資格情報があり、link_ を使わない会場だけ。 */
     std::unique_ptr<cernere::ProfileClient> profiles_;
     onsite_mfa::SessionStore onsite_mfa_sessions_;
     venue_registration::NonceLedger venue_registration_nonces_;

@@ -21,12 +21,14 @@ Ostiarius の Node 版 (`server/`) を C++ へ移すためのツリー。調査�
 
 ## 依存
 
-- C++23、CMake 3.24 以上、GCC / Clang / MSVC (VS2022)
+- C++23、CMake 3.25 以上、GCC / Clang / MSVC (VS2022)
 - OpenSSL 3 以上の開発版
-- Lapilli native: `lib/lapilli` サブモジュール (`f4aa7d5`、Discutere・Excubitor と同じ) を `add_subdirectory`。
-  Lorica・nlohmann_json 3.11.3 は Lapilli 経由で固定取得
-- Portus (`cpp/`、`47a523a`): HTTP / HTTPS の待受と HTTP クライアント。Lorica は Lapilli が取り込んだものを使わせる
-  (`cmake/OstiariusNativeDependencies.cmake` の redirect)。ライブラリ本体は C++23
+- Lapilli native: `lib/lapilli` サブモジュール (`33c28e7`、Cernere と同じ) を `add_subdirectory`。
+  nlohmann_json 3.11.3 は Lapilli 経由で固定取得
+- Lorica (`bf6e494`): 契約つきで先に取り込み、ほかの依存にも同じものを使わせる。契約の実行時 (`lorica_contracts`) は共有ライブラリで、
+  実行ファイルの隣に置く
+- Portus (`cpp/`、`032c778`): HTTP / HTTPS の待受と HTTP クライアント、サービス間の資格。ライブラリ本体は C++23
+- Celeritas (`e59ac62`): Cernere とのサービス間の接続
 - SQLite 3.53.4: better-sqlite3 13.0.3 の npm tarball (Node 版と同じ amalgamation) を SHA-256 固定で取得
 
 ## ビルドとテスト

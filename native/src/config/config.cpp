@@ -133,6 +133,7 @@ OstiariusConfig load_config(const Env& env, const std::filesystem::path& default
         throw ConfigError(
             "CERNERE_PROJECT_CLIENT_ID / CERNERE_PROJECT_CLIENT_SECRET (Excubitor が注入) か CERNERE_SERVICE_TOKEN のどちらかが必要です");
     }
+    c.serviceLink = resolve_service_link_config(env, !c.cernereProjectClientId.empty() && !c.cernereProjectClientSecret.empty());
     return c;
 }
 

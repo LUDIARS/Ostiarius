@@ -5,10 +5,8 @@
 #include <vector>
 
 #include "face/local_store.hpp"
-#include "portus/url.hpp"
 #include "portus/util.hpp"
 #include "server/message.hpp"
-#include "server/url_encode.hpp"
 
 namespace ostiarius::cernere {
 
@@ -16,30 +14,15 @@ namespace {
 
 using lapilli::Json;
 
-struct Answer {
-    int status = 0;
-    /** 2xx のときだけ。 */
-    std::optional<Json> body;
-};
-
-Answer get_json(const FaceSyncOptions& options, const std::string& path_and_query) {
-    portus::Url base;
-    if (!portus::parse_url(options.base_url, base)) throw std::runtime_error("Invalid URL");
-    portus::FetchRequest request;
-    request.timeout_ms = server::kSyncTimeoutMs;
-    request.headers = {{"authorization", "Bearer " + options.service_token()}};
-    const auto response = options.fetch(base.origin() + path_and_query, request);
-    if (!response.ok()) return {response.status, std::nullopt};
-    auto body = lapilli::json::try_parse(response.body);
-    if (!body) throw std::runtime_error("応答が JSON ではありません");
-    return {response.status, std::move(body)};
+IdentityAnswer ask(const FaceSyncOptions& options, IdentityCommand command, Json payload) {
+    return options.call(command, payload, std::chrono::milliseconds(server::kSyncTimeoutMs));
 }
 
 /** body[key] の配列を 1 件ずつ読み、読めたものだけを返す。object でも配列でもなければ例外。 */
 template <typename Item, typename Read>
-std::vector<Item> read_items(const Answer& answer, const char* key, const char* what, Read read) {
+std::vector<Item> read_items(const IdentityAnswer& answer, const char* key, const char* what, Read read) {
     if (!answer.body || !answer.body->is_structured()) {
-        throw std::runtime_error(std::string(what) + " failed: HTTP " + std::to_string(answer.status));
+        throw std::runtime_error(std::string(what) + " failed: " + answer.failure);
     }
     std::vector<Item> out;
     const auto* items = server::field(answer.body, key);
@@ -54,9 +37,9 @@ FacePullResult pull_revocations(const FaceSyncOptions& options) {
     const std::int64_t now = options.db.now();
     const double since = face::revocation_since(options.db, face::kRevocationLookbackMs, now);
     try {
-        const auto answer = get_json(options, "/api/identity/face-revocations?facilityId=" + server::encode_uri_component(options.facility_id) +
-                                                  "&since=" + server::encode_uri_component(portus::iso_time(static_cast<std::int64_t>(since))));
-        if (answer.status == 404) {
+        const auto answer = ask(options, IdentityCommand::face_revocations,
+                                Json{{"facilityId", options.facility_id}, {"since", portus::iso_time(static_cast<std::int64_t>(since))}});
+        if (answer.is_unknown) {
             options.log("[ostiarius] Cernere に face-revocations がまだありません — ローカル正本のまま継続します");
             return {false, true, 0};
         }
@@ -76,8 +59,8 @@ FacePullResult pull_revocations(const FaceSyncOptions& options) {
 
 FacePullResult pull_consents(const FaceSyncOptions& options) {
     try {
-        const auto answer = get_json(options, "/api/identity/face-consents?facilityId=" + server::encode_uri_component(options.facility_id));
-        if (answer.status == 404) {
+        const auto answer = ask(options, IdentityCommand::face_consents, Json{{"facilityId", options.facility_id}});
+        if (answer.is_unknown) {
             options.log("[ostiarius] Cernere に face-consents がまだありません — 同意の写しは enroll 時の記録で判定します");
             return {false, true, 0};
         }

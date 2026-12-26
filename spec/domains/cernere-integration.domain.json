@@ -20,7 +20,7 @@
       "pathPattern": "(^|/)test/(?:cernere-service-token|vantan-user-client)\\.test\\.ts$"
     },
     {
-      "pathPattern": "(^|/)native/src/cernere/(?:attestation_submit|credential_sync|profile_client|service_token|shared_token)\\.[^/]+$"
+      "pathPattern": "(^|/)native/src/cernere/(?:attestation_submit|credential_sync|identity_call|profile_client|service_token|shared_token)\\.[^/]+$"
     },
     {
       "pathPattern": "(^|/)native/src/contracts/(?:start_cernere_sync|submitted_attestation)\\.[^/]+$"

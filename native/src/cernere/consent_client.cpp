@@ -10,9 +10,9 @@ namespace {
 
 using lapilli::Json;
 
-portus::FetchRequest json_post(const std::string& token, const Json& body, int timeout_ms) {
+portus::FetchRequest json_post(const std::string& token, const Json& body) {
     portus::FetchRequest request;
-    request.timeout_ms = timeout_ms;
+    request.timeout_ms = server::kScreenTimeoutMs;
     request.method = "POST";
     request.headers = {{"authorization", "Bearer " + token}, {"content-type", "application/json"}};
     request.body = lapilli::json::stringify(body);
@@ -41,7 +41,7 @@ ConsentAnswer ConsentClient::record_consent(const std::string& student_access_to
     portus::FetchResponse response;
     try {
         response = fetch_(base_url_ + "/api/identity/face-consent",
-                          json_post(student_access_token, Json{{"policyVersion", policy_version}, {"facilityId", facility_id_}}, server::kScreenTimeoutMs));
+                          json_post(student_access_token, Json{{"policyVersion", policy_version}, {"facilityId", facility_id_}}));
     } catch (const portus::FetchError&) {
         return {};
     }
@@ -55,8 +55,8 @@ ConsentAnswer ConsentClient::record_consent(const std::string& student_access_to
 
 bool ConsentClient::revoke_consent(const RevokeConsentInput& input) const {
     try {
-        const Json body{{"userId", input.user_id}, {"facilityId", facility_id_}, {"revokedBy", input.revoked_by}};
-        return fetch_(base_url_ + "/api/identity/face-consent/revoke", json_post(service_token_(), body, server::kSyncTimeoutMs)).ok();
+        const Json payload{{"userId", input.user_id}, {"facilityId", facility_id_}, {"revokedBy", input.revoked_by}};
+        return call_(IdentityCommand::revoke_face_consent, payload, std::chrono::milliseconds(server::kSyncTimeoutMs)).body.has_value();
     } catch (const std::runtime_error&) {
         return false;
     }
