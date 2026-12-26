@@ -32,7 +32,7 @@
       "pathPattern": "(^|/)native/src/contracts/(?:apply_face_revocations|build_face_roster|load_local_face_keys|run_face_backup|store_face_(?:photo|template))\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/src/routes/(?:enroll_routes|face_routes|review_routes|staff_routes)\\.[^/]+$"
+      "pathPattern": "(^|/)native/src/routes/(?:enroll_chains|enroll_routes|face_routes|review_routes|staff_routes)\\.[^/]+$"
     },
     {
       "pathPattern": "(^|/)native/tests/(?:face_consent_test|identity_test|stage2_test)\\.[^/]+$"

@@ -271,9 +271,10 @@ enroll-start
 | 切り替え | 内容 |
 |---|---|
 | 今の口 | 最長 24 秒待って、一度に返す |
-| 今の相手 | `/kiosk` の画面 |
+| チェーンの口 | [本文に `ctx` を付ける](screen-chains.md)。C++ 版にだけある |
+| 今の相手 | `/kiosk` の画面 (まだ `ctx` を付けない) |
 | 変わること | 1 秒で返らなければ `pending`。`enrollId` は後から届く |
-| 並べて動かす間 | 画面を同時に替えられるので、並べない |
+| 並べて動かす間 | `ctx` の無い要求には、今までどおり一度に返す |
 
 ### enroll.consent.record
 
@@ -296,8 +297,8 @@ enroll-consent
 
 | 単位 | `after` | 必須 | 結果 | 失敗の理由 | 実行する所 | 上限の時間 |
 |---|---|---|---|---|---|---|
-| `record` | - | 必須 | `policyVersion:文字列` | `policy-changed` (再試行不可。始め直す)、`consent-refused` (再試行不可)、`cernere-unavailable` (残る副作用は `unknown`) | `cernere` の `POST /api/identity/face-consent` | 8 秒 |
-| `copy` | `record` | 必須 | なし | `enrollment-expired` (残る副作用は `partial`。Cernere の同意は残る) | 自分 | 2 秒 |
+| `record` | - | 必須 | `policyVersion:文字列` | `policy-changed` (再試行不可。始め直す)、`consent-refused` (再試行不可)、`cernere-unavailable` (残る副作用は `unknown`)、`enrollment-expired` (登録が無いか切れた。頼んでいない) | `cernere` の `POST /api/identity/face-consent` | 8 秒 |
+| `copy` | `record` | 必須 | なし | `enrollment-expired` (この PC には残らない。Cernere の同意は残るので、根の副作用は `partial`) | 自分 | 2 秒 |
 
 深さは 2、単位は最大 3。
 
@@ -318,9 +319,10 @@ enroll-consent
 | 切り替え | 内容 |
 |---|---|
 | 今の口 | 最長 8 秒待って、一度に返す |
-| 今の相手 | `/kiosk` の画面 |
+| チェーンの口 | [本文に `ctx` を付ける](screen-chains.md)。C++ 版にだけある |
+| 今の相手 | `/kiosk` の画面 (まだ `ctx` を付けない) |
 | 変わること | 1 秒で返らなければ `pending`。撮影は、根が `succeeded` になってから始める |
-| 並べて動かす間 | 画面を同時に替えられるので、並べない |
+| 並べて動かす間 | `ctx` の無い要求には、今までどおり一度に返す |
 
 ### enroll.frame.add
 
@@ -516,7 +518,8 @@ review-candidates
 | 副作用 | [`enroll.session.start`](#enrollsessionstart) と同じ |
 | `timeoutMs` | 26000。`enroll.session.start` と同じ |
 
-要求は `userId:文字列, studentAuthCode:文字列` で、どちらも必須。チェーンの形と切り替えは `enroll.session.start` と同じ。成功は 200 で、
+要求は `userId:文字列, studentAuthCode:文字列` で、どちらも必須。チェーンの形と切り替えは `enroll.session.start` と同じで、
+根の名前は `reenroll-start` とする。認証コードが別の人のものなら、`resolve-student` が `student-mismatch` (再試行不可。残る副作用は `committed`) で失敗する。成功は 200 で、
 `enrollId, consent, shots` (同じ形。`student` は無い)。
 
 | status | `error` | 条件 | 復旧 |

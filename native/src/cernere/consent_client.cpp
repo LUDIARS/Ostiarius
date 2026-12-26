@@ -43,14 +43,15 @@ ConsentAnswer ConsentClient::record_consent(const std::string& student_access_to
         response = fetch_(base_url_ + "/api/identity/face-consent",
                           json_post(student_access_token, Json{{"policyVersion", policy_version}, {"facilityId", facility_id_}}));
     } catch (const portus::FetchError&) {
-        return {};
+        return {std::nullopt, ConsentFailure::unknown};
     }
-    if (response.status == 409) return {std::nullopt, true};
-    if (!response.ok()) return {};
+    if (response.status == 409) return {std::nullopt, ConsentFailure::policy_outdated};
+    if (response.status >= 500) return {std::nullopt, ConsentFailure::unknown};
+    if (!response.ok()) return {std::nullopt, ConsentFailure::refused};
     const auto body = lapilli::json::try_parse(response.body);
     const auto consent_id = server::string_field(body, "consentId");
-    if (!consent_id) return {};
-    return {RecordedConsent{*consent_id, policy_version, face::cernere_time(server::field(body, "at")).value_or(now_())}, false};
+    if (!consent_id) return {std::nullopt, ConsentFailure::unknown};
+    return {RecordedConsent{*consent_id, policy_version, face::cernere_time(server::field(body, "at")).value_or(now_())}};
 }
 
 bool ConsentClient::revoke_consent(const RevokeConsentInput& input) const {

@@ -172,7 +172,7 @@ LAPILLI_TEST("the consent is recorded with the version that was shown") {
         fake.reply("/api/identity/face-consent", status, Json::object());
         const auto refused = client.record_consent("student-token", "v7");
         LAPILLI_CHECK(!refused.recorded);
-        LAPILLI_CHECK_EQ(refused.is_policy_outdated, status == 409);
+        LAPILLI_CHECK_EQ(refused.failure == cernere::ConsentFailure::policy_outdated, status == 409);
         LAPILLI_CHECK_EQ(fake.received.size(), std::size_t{1});
     }
 }

@@ -64,6 +64,8 @@ add_library(ostiarius_native_core STATIC
   src/cernere/service_token.cpp
   src/cernere/shared_token.cpp
   src/cernere/student_auth.cpp
+  src/chain/chain_records.cpp
+  src/chain/screen_chains.cpp
   src/checkin/attendance_outbox.cpp
   src/checkin/attendance_sender.cpp
   src/checkin/automatic_attendance.cpp
@@ -102,7 +104,9 @@ add_library(ostiarius_native_core STATIC
   src/qr/png.cpp
   src/qr/qr_code.cpp
   src/routes/automatic_checkin_routes.cpp
+  src/routes/chain_routes.cpp
   src/routes/cocoiru_routes.cpp
+  src/routes/enroll_chains.cpp
   src/routes/enroll_routes.cpp
   src/routes/face_routes.cpp
   src/routes/kiosk_routes.cpp
@@ -188,6 +192,7 @@ if(OSTIARIUS_NATIVE_TESTS)
   ostiarius_add_test(identity)
   ostiarius_add_test(face_consent)
   ostiarius_add_test(outbound_wait)
+  ostiarius_add_test(enroll_chain)
   ostiarius_add_test(service_link Celeritas::celeritas)
   ostiarius_add_test(stage6)
   ostiarius_add_test(webauthn_fuzz_smoke)

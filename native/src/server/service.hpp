@@ -15,6 +15,7 @@
 #include "cernere/identity_call.hpp"
 #include "cernere/profile_client.hpp"
 #include "cernere/service_token.hpp"
+#include "chain/screen_chains.hpp"
 #include "checkin/automatic_attendance.hpp"
 #include "checkin/passkey_checkin.hpp"
 #include "cocoiru/session_store.hpp"
@@ -111,6 +112,8 @@ private:
     /** Cocoiru を使う会場だけ。 */
     std::unique_ptr<cernere::Composite> cocoiru_authority_;
     std::unique_ptr<cocoiru::SessionStore> cocoiru_sessions_;
+    /** 仕事が上の部品を使うので、それらより後に置く。 */
+    std::unique_ptr<chain::ScreenChains> chains_;
     std::unique_ptr<App> app_;
     std::vector<std::unique_ptr<PeriodicJob>> jobs_;
     std::jthread registration_;
