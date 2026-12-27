@@ -244,7 +244,8 @@ LAPILLI_TEST("a chain cut off by a restart ends as interrupted, and finished one
     const auto calls = venue.cernere.calls(kConsent);
     venue.boot();
     LAPILLI_CHECK_EQ(venue.read(done, venue.teacher).state(), std::string("succeeded"));
-    const auto answer = venue.read(cut, venue.teacher);
+    // 打ち切った結果は、保存し終えるまで見せない。それまでは、前に保存した pending が返る。
+    const auto answer = venue.finish(cut);
     LAPILLI_CHECK_EQ(answer.state(), std::string("failed"));
     LAPILLI_CHECK_EQ(step(answer, "record"), std::string("failed:interrupted:unknown"));
     // 出し直しても、もう一度は頼まない。
