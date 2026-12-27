@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #pragma once
 // C-21 kiosk_token_exchange_decision: 共有 token を cookie へ交換してよいのは loopback か TLS のときだけ。
 #include "contracts/contract_runtime.hpp"

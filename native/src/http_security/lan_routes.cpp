@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #include "http_security/lan_routes.hpp"
 
 #include <initializer_list>
@@ -55,6 +56,7 @@ bool is_sensitive_route(std::string_view path) {
             {"/identity/enroll", true}, {"/identity/face-photo", true}, {"/identity/review", true},
             {"/identity/staff", true}, {"/identity/admin", true},
             {"/checkin/mobile-login"}, {"/checkin/session"}, {"/checkin/cocoiru"}, {"/checkin/automatic"},
+            {"/api/chains", true},
         },
         path);
 }

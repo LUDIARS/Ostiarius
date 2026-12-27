@@ -1,3 +1,4 @@
+// Domain: tls-acme-dns01
 #pragma once
 // server/acme/order.ts の移植。DNS-01 で証明書を取り、PEM のファイルに書く。登録先 (Vault など) は触らない。
 

@@ -11,25 +11,25 @@
       "pathPattern": "/server/lan-route\\.ts"
     },
     {
-      "namePattern": "resolveTlsConfig"
-    },
-    {
-      "namePattern": "detectLanIpv4"
-    },
-    {
-      "namePattern": "detectLanBaseUrl"
-    },
-    {
-      "namePattern": "detectDefaultRouteAddress"
-    },
-    {
-      "namePattern": "createLanBaseUrlResolver"
-    },
-    {
       "pathPattern": "(^|/)server/(?:tls-config|lan-route)\\.ts$"
     },
     {
       "pathPattern": "(^|/)test/(?:tls-config|lan-route)\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/config/(?:tls_config)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/net/(?:interfaces|lan_route)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/contracts/(?:resolve_tls_config|detect_lan_base_url)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)server/lan-https-port\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)test/lan-https-port\\.test\\.ts$"
     }
   ],
   "cardTemplate": "Summarise the \"lan-https-endpoint\" domain: 会場 LAN 上での到達面の決定: TLS 設定の fail-fast な解決 (off / required の 2 値、不完全なら起動を止め HTTP へ落ちない) と、いま来場者に見せられる LAN URL の自動検出 (プライベート IPv4 のみ、Wi-Fi 優先、曖昧なら null)。",

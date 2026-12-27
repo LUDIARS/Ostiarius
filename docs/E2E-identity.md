@@ -43,8 +43,8 @@ curl -s http://127.0.0.1:17591/v1/health           # {"ok":true,"modelId":"insig
 ### A-3. Cernere / Aedilis 側
 
 - [ ] Cernere: migration 適用 (face_consents)、`GET /api/identity/face-consent/policy` が同意文 (version) を返す。
-- [ ] Cernere: 新 policyVersion `face-local-v2` (保存先は施設の kiosk 端末のみ) を受理する。
-      未対応の間、Ostiarius は旧 `face-template-v1` へ自動で落とす (同意経路は止まらない)。
+- [ ] kiosk の同意画面に、Cernere が配る文面 (`policy` の `text`) がそのまま出て、同じ版で同意が記録される。
+      `policy` が取れない間は登録を始められない (`consent_policy_unavailable`)。
 - [ ] Cernere: `GET /api/identity/face-revocations` / `GET /api/identity/face-consents` /
       `POST /api/identity/face-consent/revoke` (`spec/interface/cernere-face-template.md` §A)。
       未実装の間は 404 を warn として扱い、ローカル正本での照合は継続する。

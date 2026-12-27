@@ -1,3 +1,4 @@
+// Domain: onsite-mfa
 #include "onsite_mfa/session_store.hpp"
 
 #include <algorithm>
@@ -77,7 +78,7 @@ std::string_view to_string(OpenRefusal refusal) noexcept {
     return refusal == OpenRefusal::kiosk_busy ? "kiosk_busy" : "nonce_reused";
 }
 
-OpenResult open_onsite_mfa_session(SessionStore& store, const std::string& nonce) { return ::augur::invoke_observed(::augur::ContractSpec{"C-12", "b75e0a5b", "src/onsite_mfa/session_store.cpp:78"}, ostiarius::contracts::open_onsite_mfa_session_checks, [&]() -> OpenResult { /* augur-inject:contract-wrap:b75e0a5b */
+OpenResult open_onsite_mfa_session(SessionStore& store, const std::string& nonce) { return ::augur::invoke_observed(::augur::ContractSpec{"C-12", "b75e0a5b", "src/onsite_mfa/session_store.cpp:79"}, ostiarius::contracts::open_onsite_mfa_session_checks, [&]() -> OpenResult { /* augur-inject:contract-wrap:b75e0a5b */
     if (store.has_nonce(nonce)) return OpenRefusal::nonce_reused;
     if (store.active() != nullptr) return OpenRefusal::kiosk_busy;
     const auto& session = store.create(nonce);

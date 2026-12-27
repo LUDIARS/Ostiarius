@@ -7,10 +7,10 @@
 #                           HTTP の防御判定 (Host / Origin 許可リスト・レート制限・nonce・防御ヘッダ・転送路・経路表、段1)
 #   ostiarius-native        `version` (OpenSSL・SQLite・Lapilli の動作確認)
 #   ostiarius_native_test_* 単体テスト (ctest)
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 project(OstiariusNative VERSION 0.1.0 LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -24,20 +24,13 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/OstiariusNativeDependencies.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/OstiariusWebAssets.cmake")
 
 function(ostiarius_configure_target target)
-  target_compile_features(${target} PUBLIC cxx_std_20)
+  target_compile_features(${target} PUBLIC cxx_std_23)
   target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
   if(MSVC)
-    # /wd4100: Augur の契約ランタイム (写し、手で直さない) の check_pre が述語なしの分岐で引数を使わず、
-    # MSVC が C4100 を出す。自前のコードの未使用引数は GCC の -Wextra (Linux CI) で拾う。
-    target_compile_options(${target} PRIVATE /utf-8 /W4 /permissive- /bigobj /wd4100)
+    target_compile_options(${target} PRIVATE /utf-8 /W4 /permissive- /bigobj)
     target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 UNICODE _UNICODE)
   else()
     target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
-  endif()
-  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    # Augur の契約ランタイム (src/contracts/contract_runtime.hpp、augur contracts runtime sync で同期する写し) の
-    # 日付書式に GCC が誤検知の -Wformat-truncation を出す。写しは手で直さない。
-    target_compile_options(${target} PRIVATE -Wno-format-truncation)
   endif()
   lorica_harden_target(${target})
 endfunction()
@@ -58,6 +51,7 @@ add_library(ostiarius_native_core STATIC
   src/config/facility_id.cpp
   src/config/facility_location.cpp
   src/config/config.cpp
+  src/config/service_link_config.cpp
   src/config/tls_config.cpp
   src/cernere/attestation_submit.cpp
   src/cernere/composite.cpp
@@ -65,10 +59,13 @@ add_library(ostiarius_native_core STATIC
   src/cernere/consent_outbox.cpp
   src/cernere/credential_sync.cpp
   src/cernere/face_sync.cpp
+  src/cernere/identity_call.cpp
   src/cernere/profile_client.cpp
   src/cernere/service_token.cpp
   src/cernere/shared_token.cpp
   src/cernere/student_auth.cpp
+  src/chain/chain_records.cpp
+  src/chain/screen_chains.cpp
   src/checkin/attendance_outbox.cpp
   src/checkin/attendance_sender.cpp
   src/checkin/automatic_attendance.cpp
@@ -107,7 +104,10 @@ add_library(ostiarius_native_core STATIC
   src/qr/png.cpp
   src/qr/qr_code.cpp
   src/routes/automatic_checkin_routes.cpp
+  src/routes/chain_routes.cpp
+  src/routes/checkin_chains.cpp
   src/routes/cocoiru_routes.cpp
+  src/routes/enroll_chains.cpp
   src/routes/enroll_routes.cpp
   src/routes/face_routes.cpp
   src/routes/kiosk_routes.cpp
@@ -134,11 +134,17 @@ add_library(ostiarius_native_core STATIC
   src/webauthn/authenticator_data.cpp
   src/webauthn/base64.cpp
   src/webauthn/cbor.cpp
-  src/webauthn/cose.cpp)
+  src/webauthn/cose.cpp
+  src/wire/service_link.cpp)
 target_include_directories(ostiarius_native_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(ostiarius_native_core PUBLIC Lapilli::core Lapilli::crypto lapilli::sqlite portus::portus OpenSSL::Crypto)
+target_link_libraries(ostiarius_native_core PUBLIC Lapilli::core Lapilli::crypto lapilli::sqlite portus::portus OpenSSL::Crypto PRIVATE Celeritas::celeritas)
+# 契約の実行時 (Lorica) は共有ライブラリなので、実行ファイルの隣に置いて、そこから読む。
+set_target_properties(lorica_contracts PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(WIN32)
+  target_sources(ostiarius_native_core PRIVATE src/net/dns_client_win.cpp)
   target_link_libraries(ostiarius_native_core PUBLIC iphlpapi ws2_32)
+else()
+  target_sources(ostiarius_native_core PRIVATE src/net/dns_client_posix.cpp)
 endif()
 ostiarius_configure_target(ostiarius_native_core)
 ostiarius_embed_web(ostiarius_native_core kiosk.html mobile-checkin.html mobile-checkin.wifi.html mobile-checkin.closed.html
@@ -146,6 +152,7 @@ ostiarius_embed_web(ostiarius_native_core kiosk.html mobile-checkin.html mobile-
 
 add_executable(ostiarius-native src/tools/ostiarius_native_main.cpp)
 target_link_libraries(ostiarius-native PRIVATE ostiarius_native_core ostiarius_sqlite)
+set_target_properties(ostiarius-native PROPERTIES BUILD_RPATH "$ORIGIN" BUILD_RPATH_USE_ORIGIN ON)
 ostiarius_configure_target(ostiarius-native)
 
 if(OSTIARIUS_NATIVE_FUZZ)
@@ -184,6 +191,11 @@ if(OSTIARIUS_NATIVE_TESTS)
   ostiarius_add_test(qr)
   ostiarius_add_test(server)
   ostiarius_add_test(identity)
+  ostiarius_add_test(face_consent)
+  ostiarius_add_test(outbound_wait)
+  ostiarius_add_test(enroll_chain)
+  ostiarius_add_test(checkin_chain)
+  ostiarius_add_test(service_link Celeritas::celeritas)
   ostiarius_add_test(stage6)
   ostiarius_add_test(webauthn_fuzz_smoke)
   target_sources(ostiarius_native_test_webauthn_fuzz_smoke PRIVATE fuzz/webauthn_fuzz.cpp)

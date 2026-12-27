@@ -1,3 +1,4 @@
+// Domain: gateway-bootstrap
 #include "server/service.hpp"
 
 #include <algorithm>
@@ -20,7 +21,10 @@
 #include "lapilli/text.hpp"
 #include "net/lan_route.hpp"
 #include "routes/automatic_checkin_routes.hpp"
+#include "routes/chain_routes.hpp"
+#include "routes/checkin_chains.hpp"
 #include "routes/cocoiru_routes.hpp"
+#include "routes/enroll_chains.hpp"
 #include "routes/enroll_routes.hpp"
 #include "routes/face_routes.hpp"
 #include "routes/mobile_checkin_routes.hpp"
@@ -47,6 +51,9 @@ constexpr std::chrono::hours kBackupInterval{24};
 constexpr std::int64_t kBackupGenerations = 7;
 constexpr std::chrono::milliseconds kRegistrationRetryDelay{5'000};
 constexpr const char* kFaceModelId = "insightface/glintr100@1";
+/** 正本の DB と同じ場所に、別のファイルで置く。 */
+constexpr const char* kStaffChainsFile = "chain-records.db";
+constexpr const char* kGuestChainsFile = "chain-records-guest.db";
 constexpr int kDrainTimeoutMs = 10'000;
 constexpr const char* kDefaultVersion = "0.1.0";
 
@@ -143,13 +150,7 @@ Service::Service(config::OstiariusConfig config, const config::Env& env, LogLine
         log_("[ostiarius] " + std::string(method) + " " + std::string(path) + " で例外: " + std::string(what));
     };
     app_ = std::make_unique<App>(turn_, std::move(options));
-    if (has_project_credentials(config_)) {
-        profiles_ = std::make_unique<cernere::ProfileClient>(
-            cernere::ProfileClientConfig{config_.cernereBaseUrl, config_.cernereProjectClientId, config_.cernereProjectClientSecret}, fetch_, turn_, log_);
-    } else {
-        log_("[ostiarius] CERNERE_PROJECT_CLIENT_ID/_SECRET 未設定 → vantan_user プロフィール enrichment は無効 "
-             "(モバイルチェックインは department/grade/name を表示しません)");
-    }
+    connect_cernere();
     add_status_routes();
     add_routes();
 
@@ -158,8 +159,41 @@ Service::Service(config::OstiariusConfig config, const config::Env& env, LogLine
 }
 
 Service::~Service() {
+    stop_chains();
     cancel_->store(true);
+    if (link_) link_->stop();
     for (auto& server : servers_) server->close();
+}
+
+void Service::stop_chains() {
+    for (const auto& chains : {staff_chains_.get(), guest_chains_.get()}) {
+        if (chains) chains->stop();
+    }
+}
+
+/** Cernere とのつなぎ方を決める。鍵を置いた会場は、サービスどうしの接続だけを使う。 */
+void Service::connect_cernere() {
+    if (config_.serviceLink) {
+        link_ = std::make_unique<wire::ServiceLink>(wire::ServiceLinkOptions{.link = *config_.serviceLink,
+                                                                             .client_id = config_.cernereProjectClientId,
+                                                                             .client_secret = config_.cernereProjectClientSecret,
+                                                                             .log = log_},
+                                                    turn_);
+        identity_call_ = wire::identity_over_link(*link_, config_.facilityId);
+        log_("[ostiarius] cernere service link: key=" + link_->key_sha256());
+        return;
+    }
+    identity_call_ = cernere::identity_over_http(config_.cernereBaseUrl, service_token_, fetch_);
+    if (has_project_credentials(config_)) {
+        profiles_ = std::make_unique<cernere::ProfileClient>(
+            cernere::ProfileClientConfig{.cernere_base_url = config_.cernereBaseUrl,
+                                         .client_id = config_.cernereProjectClientId,
+                                         .client_secret = config_.cernereProjectClientSecret},
+            fetch_, turn_, log_);
+    } else {
+        log_("[ostiarius] CERNERE_PROJECT_CLIENT_ID/_SECRET 未設定 → vantan_user プロフィール enrichment は無効 "
+             "(モバイルチェックインは department/grade/name を表示しません)");
+    }
 }
 
 void Service::add_status_routes() {
@@ -211,7 +245,13 @@ void Service::add_status_routes() {
 void Service::add_routes() {
     auto& router = app_->router();
     const auto send_attendance = checkin::make_attendance_sender(config_.aedilisBaseUrl, config_.aedilisGatewayToken, fetch_);
-    routes::add_checkin_routes(router, checkin_passkey_);
+    const auto make_chains = [this](const char* file) {
+        return std::make_unique<chain::ScreenChains>(chain::ScreenChainsOptions{.records = config_.dbPath.parent_path() / file, .log = log_}, turn_);
+    };
+    staff_chains_ = make_chains(kStaffChainsFile);
+    guest_chains_ = make_chains(kGuestChainsFile);
+    routes::add_passkey_checkin_chain(*guest_chains_, checkin_passkey_);
+    routes::add_checkin_routes(router, checkin_passkey_, guest_chains_.get());
     const routes::IdentityRouteDeps identity{identity_passkey_, kiosk_authorization_, identity_sessions_, config_.cernereFrontendUrl};
     routes::add_identity_routes(router, "", identity);
     routes::add_identity_routes(router, "/kiosk", identity);
@@ -220,12 +260,20 @@ void Service::add_routes() {
     routes::add_kiosk_routes(router, {kiosk_authorization_, identity_sessions_, config_.pwaOrigin});
 
     checkin::LoginCheckinDeps login{config_.cernereBaseUrl, config_.facilityId, config_.lanId, challenges_, key_.key, {}, db_, fetch_, log_};
-    if (profiles_) login.profile = [this](const std::string& user_id) { return profiles_->get(user_id); };
+    if (link_) {
+        login.profile = [this](const std::string& user_id) { return wire::profile_over_link(*link_, user_id); };
+    } else if (profiles_) {
+        login.profile = [this](const std::string& user_id) { return profiles_->get(user_id); };
+    }
+    if (has_method(config_.legacyMethods, "session")) routes::add_session_checkin_chain(*guest_chains_, {login, send_attendance, turn_});
     routes::add_mobile_checkin_routes(
         router, {config_.wifiSsid, config_.wifiPassword, config_.aedilisBaseUrl, has_method(config_.legacyMethods, "session"),
                  has_method(config_.legacyMethods, "password"), std::move(login),
-                 send_attendance});
+                 send_attendance, guest_chains_.get()});
     add_identity_routes(send_attendance);
+    staff_chains_->open();
+    guest_chains_->open();
+    routes::add_chain_routes(router, {*staff_chains_, *guest_chains_, staff_sessions_});
     add_lan_api_routes();
     add_venue_lan_routes();
 }
@@ -248,7 +296,10 @@ void Service::add_venue_lan_routes() {
     auto& router = app_->router();
     if (cocoiru_config_) {
         cocoiru_authority_ = std::make_unique<cernere::Composite>(
-            cernere::CompositeConfig{config_.cernereBaseUrl, cocoiru_config_->project_key, cocoiru_config_->client_id, cocoiru_config_->client_secret},
+            cernere::CompositeConfig{.cernere_url = config_.cernereBaseUrl,
+                                     .project_key = cocoiru_config_->project_key,
+                                     .client_id = cocoiru_config_->client_id,
+                                     .client_secret = cocoiru_config_->client_secret},
             fetch_, turn_);
         cocoiru_sessions_ = std::make_unique<cocoiru::SessionStore>(*cocoiru_authority_, cocoiru_config_->project_key);
         routes::add_cocoiru_routes(router, {*cocoiru_sessions_, db_, challenges_, key_.key, cocoiru_config_->public_origin, config_.facilityId,
@@ -266,25 +317,27 @@ void Service::add_identity_routes(const checkin::AttendanceSender& send_attendan
     routes::add_face_routes(router, "", face);
     routes::add_face_routes(router, "/kiosk", face);
 
-    cernere::FaceSyncOptions sync{db_, config_.cernereBaseUrl, service_token_, config_.facilityId, fetch_, log_};
+    cernere::FaceSyncOptions sync{db_, identity_call_, config_.facilityId, log_};
     routes::add_staff_routes(router, {db_, staff_sessions_, staff_passkey_, face_keys_, key_.key, config_.lanId, config_.facilityId,
                                       config_.staffRoles, config_.dailyOverrideLimit, send_attendance,
                                       [sync = std::move(sync)] { return cernere::sync_face_data(sync).to_json(); }});
 
     const bool uses_cernere = config_.consentSource == config::ConsentSource::cernere;
     const cernere::StudentAuth student_auth(config_.cernereBaseUrl, service_token_, uses_cernere, fetch_);
-    const cernere::ConsentClient consent(config_.cernereBaseUrl, service_token_, config_.facilityId, fetch_);
-    routes::add_enroll_routes(router, {db_, staff_sessions_, enrollment_, face_keys_, sidecar_, student_auth, consent, uses_cernere,
-                                       kFaceModelId, config_.facilityId});
+    const cernere::ConsentClient consent(config_.cernereBaseUrl, identity_call_, config_.facilityId, fetch_);
+    const routes::EnrollRouteDeps enroll{db_, staff_sessions_, enrollment_, face_keys_, sidecar_, student_auth, consent, uses_cernere,
+                                         kFaceModelId, config_.facilityId, staff_chains_.get()};
+    routes::add_enroll_chains(*staff_chains_, enroll);
+    routes::add_enroll_routes(router, enroll);
     routes::add_review_routes(router, {staff_sessions_,
                                        {db_, face_keys_, enrollment_, kFaceModelId, config_.facilityId},
-                                       {config_.cernereBaseUrl, service_token_, config_.facilityId, config_.staffRoles, fetch_},
-                                       student_auth});
+                                       {identity_call_, config_.facilityId, config_.staffRoles},
+                                       student_auth, consent, uses_cernere, staff_chains_.get()});
 }
 
 void Service::start_cernere_sync() {
-    const cernere::CredentialSyncOptions credentials{db_, config_.cernereBaseUrl, service_token_, config_.facilityId, fetch_, log_};
-    const cernere::FaceSyncOptions faces{db_, config_.cernereBaseUrl, service_token_, config_.facilityId, fetch_, log_};
+    const cernere::CredentialSyncOptions credentials{db_, identity_call_, config_.facilityId, log_};
+    const cernere::FaceSyncOptions faces{db_, identity_call_, config_.facilityId, log_};
     const bool uses_cernere_consent = config_.consentSource == config::ConsentSource::cernere;
     jobs_.push_back(cernere::start_cernere_sync({config_.syncIntervalMs, [this, credentials, faces, uses_cernere_consent] {
         const Turn::Hold hold(turn_);
@@ -328,7 +381,7 @@ void Service::start_jobs() {
         });
     }
     if (config_.consentSource == config::ConsentSource::cernere) {
-        every(kConsentRetryInterval, [this, client = cernere::ConsentClient(config_.cernereBaseUrl, service_token_, config_.facilityId, fetch_)] {
+        every(kConsentRetryInterval, [this, client = cernere::ConsentClient(config_.cernereBaseUrl, identity_call_, config_.facilityId, fetch_)] {
             cernere::retry_consent_revocations(db_, client);
         });
     }
@@ -364,7 +417,7 @@ void Service::log_startup() {
          (config_.facilityLocation ? "enabled" : "disabled (OSTIARIUS_FACILITY_LAT/LON/RADIUS_M 未設定)"));
     log_("[ostiarius] credentials cached: " + std::to_string(db_.count_credentials()));
     log_(std::string("[ostiarius] mobile-checkin: wifiQr=") + (config_.wifiSsid.empty() ? "off" : "on") +
-         " vantanUserEnrichment=" + (profiles_ ? "on" : "off") + " aedilis=" + (config_.aedilisBaseUrl.empty() ? "(未設定)" : config_.aedilisBaseUrl));
+         " vantanUserEnrichment=" + (link_ || profiles_ ? "on" : "off") + " aedilis=" + (config_.aedilisBaseUrl.empty() ? "(未設定)" : config_.aedilisBaseUrl));
 }
 
 /** 公開鍵を Aedilis に登録する。設定が無ければ、運用者が登録できるようにログへ出す。 */
@@ -388,8 +441,11 @@ void Service::provision_gateway_key() {
 }
 
 void Service::stop(std::function<void()> on_stopped) {
+    // 外への HTTP を打ち切る前に止める。途中のチェーンは、失敗ではなく、次の起動で interrupted になる。
+    stop_chains();
     cancel_->store(true);
     if (profiles_) profiles_->close();
+    if (link_) link_->stop();
     if (servers_.empty()) return on_stopped();
     const auto remaining = std::make_shared<std::size_t>(servers_.size());
     const auto done = std::make_shared<std::function<void()>>(std::move(on_stopped));

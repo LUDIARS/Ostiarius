@@ -1,3 +1,4 @@
+// Domain: attendance-delivery
 #pragma once
 // server/face/aedilis-outbox.ts の移植。kiosk で発行した出席の attestation を送り、届かなければ outbox で再送する。
 // outbox は行き先ごとに `target` で分ける (同意撤回の再送も同じ表を使う)。

@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/face/revocation-sync.ts の移植 (Cernere からの取得)。失効指示と同意の写しを取り込む。受け取った後の適用は face/local_store。
 // Cernere に API がまだ無い (404) ときと通信断のときは、前回の状態で運用を続ける。
@@ -6,7 +7,7 @@
 #include <functional>
 #include <string>
 
-#include "cernere/service_token.hpp"
+#include "cernere/identity_call.hpp"
 #include "lapilli/json.hpp"
 #include "store/db.hpp"
 
@@ -30,10 +31,8 @@ struct FaceSyncResult {
 
 struct FaceSyncOptions {
     store::Store& db;
-    std::string base_url;
-    ServiceTokenProvider service_token;
+    IdentityCall call;
     std::string facility_id;
-    server::Fetch fetch;
     std::function<void(const std::string& line)> log;
 };
 

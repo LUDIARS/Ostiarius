@@ -1,13 +1,15 @@
 # interface: Aedilis gateway registry (連携先 — 公開鍵登録)
 
 ゲートウェイ公開鍵を Aedilis の `gateway_registry` に登録する外部接点。Ostiarius は
-**クライアント側**。実装: `server/aedilis-register.ts`。
+**クライアント側**。実装: `server/aedilis-register.ts`、`native/src/checkin/gateway_registration.cpp`。
 
 ## エンドポイント
 
-- `POST {AEDILIS_BASE_URL}/api/admin/gateways`
-- 認証: `Authorization: Bearer {AEDILIS_ADMIN_TOKEN}` (admin Cernere Bearer)。
-- `Content-Type: application/json`。
+1. `GET {AEDILIS_BASE_URL}/api/admin/gateways` → `{ items: [ { lan_id, facility_id, public_key_pem, … } ] }`。
+   同じ `lan_id`・`facility_id`・公開鍵の行があれば、登録済みとして終わる。
+2. 無ければ `POST {AEDILIS_BASE_URL}/api/admin/gateways` (`Content-Type: application/json`)。
+
+認証はどちらも `Authorization: Bearer {AEDILIS_ADMIN_TOKEN}` (admin Cernere Bearer)。
 
 ## Ostiarius が送る body
 
@@ -27,8 +29,10 @@ attestation を検証する。
 
 | Aedilis 応答 | Ostiarius の挙動 |
 |---|---|
-| 2xx | 成功。登録ログを出して終了 |
-| 4xx | 即諦め (設定/権限ミス)、手動 provision に切替を促す |
+| `GET` が 2xx で、同じ行がある | 登録済み。`POST` を送らず終了 |
+| `GET` が 2xx で同じ行が無い、404、405 | `POST` を送る |
+| `POST` が 2xx | 成功。登録と、gateway token が新しくなったことを起動ログに出して終了 |
+| そのほかの 4xx | 即諦め (設定/権限ミス)、手動 provision に切替を促す |
 | 5xx / ネット不通 | warn + リトライ (既定 4 回、5000ms 間隔)、全失敗で手動フォールバック |
 
 例外は握りつぶし、起動シーケンスをブロックしない。

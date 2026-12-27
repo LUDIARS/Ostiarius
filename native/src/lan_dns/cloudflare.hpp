@@ -1,3 +1,4 @@
+// Domain: lan-dns-publication
 #pragma once
 // server/lan-dns/cloudflare.ts・startup.ts の移植。設定したホスト名の A レコード 1 つだけを管理する。
 // 書き込みは結果が分からなくても繰り返さない。失敗の文言に token・相手の本文・通信の詳細を入れない。

@@ -1,3 +1,4 @@
+// Domain: tls-acme-dns01
 #pragma once
 // server/acme/cloudflare-dns.ts の移植。DNS-01 の TXT を Cloudflare に置き、権威サーバーに行き渡るまで待つ。
 

@@ -1,7 +1,7 @@
 // 段5: 要求とは別に動く外部連携 — passkey の同期・Cernere の学生プロフィール (WebSocket)・Aedilis への自己登録・送れなかったものの再送・
 // 顔データの施設内バックアップ・起動ログ。
 
-import { createPrivateKey } from 'node:crypto';
+import { createPrivateKey, createPublicKey } from 'node:crypto';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -101,18 +101,25 @@ async function passkeySync(side: Side): Promise<void> {
 }
 
 const REGISTER = 'POST /api/admin/gateways';
-const PROVISION_LOG = ['[ostiarius] 公開鍵を', '[ostiarius] 自己登録', '[ostiarius] AEDILIS_BASE_URL', '[ostiarius] ──', '-----'];
+const PROVISION_LOG = ['[ostiarius] 公開鍵', '[ostiarius] gateway token', '[ostiarius] 自己登録', '[ostiarius] AEDILIS_BASE_URL', '[ostiarius] ──', '-----'];
 
-/** 待ち受けのあとの自己登録。答えは起動の前に決めておく。 */
-const registration = (label: string, reply: { status: number; body?: unknown; raw?: string }, log: string): Scenario => ({
-  name: `自己登録 (${label})`,
-  world: { ...world({ ...aedilisEnv, AEDILIS_ADMIN_TOKEN: 'aedilis-admin-token', OSTIARIUS_LABEL: '会場 "A"' }), upstream: { [REGISTER]: () => reply } },
-  run: async (side) => {
-    await side.until(log, () => side.log.includes(log), RETRY_WAIT_MS);
-    side.recordRequests('Aedilis が受けた要求', '/api/admin/gateways');
-    side.recordLog('ログ', PROVISION_LOG);
-  },
-});
+type Listed = (row: Record<string, unknown>) => { status: number; body: unknown };
+/** 待ち受けのあとの自己登録。listed は、登録済みの行を受けて一覧の答えを作る。答えは起動の前に決めておく。 */
+const registration = (label: string, reply: { status: number; body?: unknown; raw?: string }, log: string, listed?: Listed): Scenario => {
+  const base = world({ ...aedilisEnv, AEDILIS_ADMIN_TOKEN: 'aedilis-admin-token', OSTIARIUS_LABEL: '会場 "A"' });
+  const row = { lan_id: 'venue-lan', facility_id: FACILITY_ID, public_key_pem: createPublicKey(base.privateKeyPem).export({ type: 'spki', format: 'pem' }) };
+  const upstream: Record<string, UpstreamHandler> = { [REGISTER]: () => reply };
+  if (listed) upstream['GET /api/admin/gateways'] = () => listed(row);
+  return {
+    name: `自己登録 (${label})`,
+    world: { ...base, upstream },
+    run: async (side) => {
+      await side.until(log, () => side.log.includes(log), RETRY_WAIT_MS);
+      side.recordRequests('Aedilis が受けた要求', '/api/admin/gateways');
+      side.recordLog('ログ', PROVISION_LOG);
+    },
+  };
+};
 
 const purposes = ['attendance', 'registration'] as const;
 /** 送れなかった出席と同意撤回を積んだ DB。 */
@@ -190,9 +197,12 @@ export const externalScenarios = (): Scenario[] => [
   { name: 'passkey の同期', world: world({ ...projectEnv, OSTIARIUS_SYNC_INTERVAL_MS: '1000' }), run: passkeySync },
   { name: '再送', world: withOutbox(world({ ...aedilisEnv, ...projectEnv })), run: retries },
   { name: '学生プロフィール', world: world({ ...projectEnv, OSTIARIUS_LEGACY_METHODS: 'session' }), run: profiles },
-  registration('成功', { status: 201, body: { ok: true } }, '自己登録: '),
+  registration('成功', { status: 201, body: { ok: true } }, 'gateway token が'),
   registration('拒否', { status: 403, raw: `あ${'x'.repeat(300)}` }, '拒否されました'),
   registration('失敗', { status: 502, body: {} }, 'フォールバック'),
+  registration('登録済み', { status: 500 }, '登録済みです', (row) => ({ status: 200, body: { items: [{ lan_id: 'other' }, row] } })),
+  registration('場所が変わった', { status: 200, body: {} }, 'gateway token が', (row) => ({ status: 200, body: { items: [{ ...row, facility_id: 'moved' }] } })),
+  registration('一覧の拒否', { status: 200, body: {} }, '拒否されました', () => ({ status: 401, body: { error: 'x' } })),
   { name: 'バックアップ', world: withOldBackups(withFaces(world({ OSTIARIUS_BACKUP_DIR: '{data}/backup' }))), run: backup },
   { name: 'バックアップ (データと同じ場所)', world: world({ OSTIARIUS_BACKUP_DIR: '{data}' }), run: async (side) => {
     await side.until('警告', () => side.log.includes('OSTIARIUS_BACKUP_DIR が'));

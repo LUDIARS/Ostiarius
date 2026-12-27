@@ -21,10 +21,12 @@ import { loadLocalFaceKeys } from '../server/face/local-key.ts';
 import { storeFacePhoto, storeFaceTemplate } from '../server/face/local-store.ts';
 import { StaffSessionStore } from '../server/face/staff-session.ts';
 import { makeIdentityEnrollRouter } from '../server/routes/identity-enroll.ts';
-import { FACE_CONSENT_POLICY_VERSION } from '../server/face/consent-policy.ts';
 import type { FaceSidecar } from '../server/face/sidecar-client.ts';
 
 const MODEL_ID = 'insightface/glintr100@1';
+/** Cernere が配る同意の版と文面。 */
+const POLICY = { version: 'face-policy-7', text: 'Cernere が配る同意文' };
+const CONSENTED_AT = '2026-12-20T01:02:03.456Z';
 const PHOTO = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 9, 9, 9]);
 
 interface Call { url: string; authorization: string; body: unknown }
@@ -49,8 +51,9 @@ function stubCernere(calls: Call[], overrides: Record<string, () => Response> = 
     if (path === '/api/auth/code/exchange') {
       return new Response(JSON.stringify({ userId: 'student-1', accessToken: 'student-access', expiresIn: 900 }), { status: 200 });
     }
+    if (path === '/api/identity/face-consent/policy') return new Response(JSON.stringify(POLICY), { status: 200 });
     if (path === '/api/identity/face-consent') {
-      return new Response(JSON.stringify({ consentId: 'consent-1', at: 1_700_000_000_000 }), { status: 201 });
+      return new Response(JSON.stringify({ consentId: 'consent-1', at: CONSENTED_AT }), { status: 201 });
     }
     return new Response('{}', { status: 404 });
   }) as typeof fetch;
@@ -122,30 +125,56 @@ describe('職員立会い enroll の同意記録', () => {
     // service token ではなく交換で得た生徒の token を使う。
     expect(consent?.authorization).toBe('Bearer student-access');
     // 同意者は Authorization から決まるので userId は送らない (Cernere の schema は strict)。
-    expect(consent?.body).toEqual({ policyVersion: FACE_CONSENT_POLICY_VERSION, facilityId: 'facility-1' });
+    expect(consent?.body).toEqual({ policyVersion: POLICY.version, facilityId: 'facility-1' });
     // 同意の写しをローカルにも残す (Cernere 不通時の 365 日判定に使う)。
-    expect(getFaceConsentCopy(db, 'student-1')).toMatchObject({ consent_id: 'consent-1', policy_version: FACE_CONSENT_POLICY_VERSION });
+    expect(getFaceConsentCopy(db, 'student-1')).toMatchObject({
+      consent_id: 'consent-1', policy_version: POLICY.version, at: Date.parse(CONSENTED_AT),
+    });
   });
 
-  it('Cernere が新しい policyVersion を知らなければ旧版へ落とす', async () => {
-    const calls: Call[] = [];
-    let attempt = 0;
-    stubCernere(calls, {
-      '/api/identity/face-consent': () => {
-        attempt += 1;
-        return attempt === 1
-          ? new Response(JSON.stringify({ error: 'unknown policyVersion' }), { status: 400 })
-          : new Response(JSON.stringify({ consentId: 'consent-legacy', at: 1 }), { status: 201 });
-      },
-    });
-    const { staff, router, db } = harness();
-    await consented(router, staff.create('staff-1'));
+  it('Cernere が配る版と文面を生徒に示す', async () => {
+    stubCernere([]);
+    const { staff, router, enrollment } = harness();
+    const started = await startEnrollment(router, staff.create('staff-1'));
+    const body = await started.json() as { enrollId: string; consent: unknown };
+    expect(body.consent).toEqual({ policyVersion: POLICY.version, text: POLICY.text });
+    expect(enrollment.get(body.enrollId)?.consentPolicyVersion).toBe(POLICY.version);
+  });
 
-    const versions = calls
-      .filter((call) => call.url.endsWith('/api/identity/face-consent'))
-      .map((call) => (call.body as { policyVersion: string }).policyVersion);
-    expect(versions).toEqual([FACE_CONSENT_POLICY_VERSION, 'face-template-v1']);
-    expect(getFaceConsentCopy(db, 'student-1')?.policy_version).toBe('face-template-v1');
+  it('版と文面が取れなければ登録を始めず、認証コードも使わない', async () => {
+    for (const reply of [
+      () => new Response('{}', { status: 503 }),
+      () => new Response(JSON.stringify({ version: POLICY.version }), { status: 200 }),
+      () => new Response('null', { status: 200 }),
+    ]) {
+      const calls: Call[] = [];
+      stubCernere(calls, { '/api/identity/face-consent/policy': reply });
+      const { staff, router } = harness();
+      const started = await startEnrollment(router, staff.create('staff-1'));
+      expect(started.status).toBe(503);
+      expect(await started.json()).toEqual({ error: 'consent_policy_unavailable' });
+      expect(calls.some((call) => call.url.endsWith('/api/auth/code/exchange'))).toBe(false);
+    }
+  });
+
+  it('示した版が今の版でなくなっていれば、記録せずに始めからやり直してもらう', async () => {
+    const calls: Call[] = [];
+    stubCernere(calls, {
+      '/api/identity/face-consent': () => new Response(JSON.stringify({ error: 'current_policy_consent_required' }), { status: 409 }),
+    });
+    const { staff, router, db, enrollment } = harness();
+    const token = staff.create('staff-1');
+    const { enrollId } = await (await startEnrollment(router, token)).json() as { enrollId: string };
+    const response = await router.request('/identity/enroll/consent', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-ostiarius-staff': token },
+      body: JSON.stringify({ enrollId, accepted: true }),
+    });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: 'consent_policy_changed' });
+    expect(enrollment.get(enrollId)).toBeNull();
+    expect(getFaceConsentCopy(db, 'student-1')).toBeNull();
+    expect(calls.filter((call) => call.url.endsWith('/api/identity/face-consent'))).toHaveLength(1);
   });
 
   it('同意成立と同時に生徒 token を破棄する', async () => {

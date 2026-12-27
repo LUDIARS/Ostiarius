@@ -38,6 +38,8 @@ export class Normalizer {
     for (const [from, to] of this.literals()) out = out.replaceAll(from, to);
     return out
       .replace(/\b\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g, (iso) => this.time(Date.parse(iso), at) ?? iso)
+      // URL に入れた時刻 (`:` が `%3A`)。書き方の違いは見えるよう、印を分ける。
+      .replace(/\b\d{4}-\d\d-\d\dT\d\d%3A\d\d%3A\d\d\.\d{3}Z/g, (iso) => { const mark = this.time(Date.parse(decodeURIComponent(iso)), at); return mark ? `uri${mark}` : iso; })
       .replace(/\b1\d{12}\b/g, (digits) => this.time(Number(digits), at) ?? digits)
       .replace(/\bostiarius-(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z\.db/g, (file, ...parts: string[]) =>
         `ostiarius-${this.time(Date.parse(`${parts.slice(0, 3).join('-')}T${parts.slice(3, 6).join(':')}Z`), at) ?? file}.db`)

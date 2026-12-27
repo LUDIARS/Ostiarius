@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 // fuzz の入口 (native/fuzz/webauthn_fuzz.cpp) を、fixture の入力を崩したもので短く回す。落ちなければよい。
 #include <cstdint>
 #include <random>
@@ -33,6 +34,7 @@ LAPILLI_TEST("mutated fixture inputs never crash the WebAuthn readers") {
             default: input.resize(at); break;
             }
         }
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): libFuzzer の入口はバイト列で受け取る (§C2.5)
         LAPILLI_CHECK_EQ(LLVMFuzzerTestOneInput(reinterpret_cast<const std::uint8_t*>(input.data()), input.size()), 0);
     }
 }

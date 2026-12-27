@@ -1,3 +1,4 @@
+// Domain: lan-https-endpoint
 #include "net/lan_route.hpp"
 
 #include <algorithm>
@@ -32,7 +33,7 @@ std::optional<std::string> detect_lan_ipv4(const LanRouteSources& sources) {
     return std::nullopt;
 }
 
-std::optional<std::string> detect_lan_base_url(const LanBaseUrlOptions& options) { return ::augur::invoke_observed(::augur::ContractSpec{"C-8", "01e4e308", "src/net/lan_route.cpp:33"}, ostiarius::contracts::detect_lan_base_url_checks, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:01e4e308 */
+std::optional<std::string> detect_lan_base_url(const LanBaseUrlOptions& options) { return ::augur::invoke_observed(::augur::ContractSpec{"C-8", "01e4e308", "src/net/lan_route.cpp:34"}, ostiarius::contracts::detect_lan_base_url_checks, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:01e4e308 */
     const auto host = options.hostname.empty() ? detect_lan_ipv4(options.sources) : std::optional<std::string>(options.hostname);
     return host ? std::optional<std::string>(options.protocol + "://" + *host + ":" + std::to_string(options.port)) : std::nullopt;
 }, options); /* augur-inject:contract-end:01e4e308 */ }

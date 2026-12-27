@@ -27,6 +27,8 @@
 //
 // 再接続: 固定 interval retry (Ostiarius の cernere-sync.ts と同じシンプルな方式)。
 
+import { SCREEN_TIMEOUT_MS } from './outbound-wait.ts';
+
 const DEFAULT_RECONNECT_DELAY_MS = 5_000;
 const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
 
@@ -225,6 +227,7 @@ export class VantanUserClient {
 
   private async fetchProjectToken(): Promise<string> {
     const res = await this.fetchImpl(`${this.cernereBaseUrl}/api/auth/login`, {
+      signal: AbortSignal.timeout(SCREEN_TIMEOUT_MS),
       method: 'POST',
       // 307/308 redirect で project secret を別 endpoint へ転送しない。
       redirect: 'error',

@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // C-2 store_face_template(db, keys, input): テンプレートは封緘後の blob と key_id としてだけ永続層へ渡る
 // (spec/plan/biometric-data-policy.md §1 / §5)。書いた行を読み直して平文でないことを確かめる。

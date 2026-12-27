@@ -58,10 +58,12 @@ assertion 自体を認証境界とする公開 API で、kiosk token を要求�
 - 処理: 先行する職員 passkey 検証で発行された staffSession を検証 → 生徒 authCode を Cernere で交換して userId 確定 →
   同意ポリシーを返す
 - res 200: `{ enrollId, student: { userId, hint }, consent: { policyVersion, text } , shots: { required: 6 } }`
+- `consent` は Cernere が配る今の版と文面。取れなければ 503 `consent_policy_unavailable` (`POST /identity/review/reenroll/start` も同じ)。
 
 ### `POST /identity/enroll/consent`
-- req: `{ enrollId, accepted: true }` → Cernere に同意を先行記録 (`POST /api/identity/face-consent`)
-- res 200: `{ ok: true, policyVersion }` — Cernere が受理した版 (新版が未対応なら旧版へ落ちる)。
+- req: `{ enrollId, accepted: true }` → 始めたときに示した版で、Cernere に同意を先行記録 (`POST /api/identity/face-consent`)
+- 示した版が Cernere の今の版でなくなっていたら 409 `consent_policy_changed`。登録は取りやめになるので、`start` からやり直す。
+- res 200: `{ ok: true, policyVersion }` — 記録した版 (= 始めたときに示した版)。
   同意の写しを Ostiarius にも保存し、照合可否 (未撤回・365 日以内) を Cernere 不通時にも判定する。
 
 ### `POST /identity/enroll/frame`

@@ -1,3 +1,4 @@
+// Domain: onsite-mfa
 #pragma once
 // C-13 submit_onsite_mfa_attestation(options, attestation): 送るのは purpose:"mfa" の attestation だけ、結果は固定語彙。
 #include "contracts/submitted_attestation.hpp"

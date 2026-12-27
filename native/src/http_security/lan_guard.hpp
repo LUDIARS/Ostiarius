@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // server/face/lan-guard.ts の移植。写真・テンプレートを施設 LAN 内に限る認可境界。
 // 接続元が loopback / private range で、中継を示すヘッダが無いこと。アドレスが取れなければ通さない (fail-closed)。

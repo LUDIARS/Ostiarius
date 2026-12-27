@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #include "http_security/origin_allowlist.hpp"
 
 #include <algorithm>
@@ -9,7 +10,7 @@
 namespace ostiarius::http_security {
 
 std::optional<std::string> resolve_allowed_origin(std::optional<std::string_view> origin,
-                                                  const std::vector<std::string>& allowlist) { return ::augur::invoke_observed(::augur::ContractSpec{"C-17", "9f1d291a", "src/http_security/origin_allowlist.cpp:9"}, ostiarius::contracts::resolve_allowed_origin_checks, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:9f1d291a */
+                                                  const std::vector<std::string>& allowlist) { return ::augur::invoke_observed(::augur::ContractSpec{"C-17", "9f1d291a", "src/http_security/origin_allowlist.cpp:11"}, ostiarius::contracts::resolve_allowed_origin_checks, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:9f1d291a */
     if (!origin || origin->empty() || *origin == "*" || *origin == "null") return std::nullopt;
     if (std::find(allowlist.begin(), allowlist.end(), *origin) == allowlist.end()) return std::nullopt;
     return std::string(*origin);

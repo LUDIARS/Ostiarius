@@ -1,3 +1,4 @@
+// Domain: lan-dns-publication
 #pragma once
 // 指定した DNS サーバーへ直接たずねる小さなクライアント (RFC 1035)。Node 版の node:dns の Resolver の代わりで、
 // ACME の DNS-01 で権威サーバーに TXT が行き渡ったかを確かめるのに使う。UDP で聞き、切り詰められた答えは TCP で聞き直す。

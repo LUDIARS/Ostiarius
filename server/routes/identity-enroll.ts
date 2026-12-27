@@ -17,13 +17,9 @@ import { recordFaceEvent } from '../db.ts';
 import { averageEmbedding, EnrollmentSessionStore } from '../face/enrollment-session.ts';
 import { decodeFaceEmbedding, type FaceSidecar } from '../face/sidecar-client.ts';
 import type { StaffSessionStore } from '../face/staff-session.ts';
-import { CernereConsentClient } from '../face/cernere-consent-client.ts';
+import { CernereConsentClient, type ConsentAnswer, type ConsentPolicy } from '../face/cernere-consent-client.ts';
 import { enqueueConsentRevocation } from '../face/consent-outbox.ts';
-import {
-  FACE_CONSENT_FALLBACK_POLICY_VERSIONS,
-  FACE_CONSENT_POLICY_VERSION,
-  FACE_CONSENT_TEXT,
-} from '../face/consent-policy.ts';
+import { LOCAL_CONSENT_POLICY } from '../face/consent-policy.ts';
 import type { LocalFaceKeys } from '../face/local-key.ts';
 import { deleteFaceRegistration, storeFaceConsentCopy, storeFacePhoto, storeFaceTemplate } from '../face/local-store.ts';
 import { resolveEnrollStudent } from '../face/student-auth-code.ts';
@@ -58,10 +54,13 @@ export function makeIdentityEnrollRouter(deps: IdentityEnrollDeps): Hono {
   router.post('/identity/enroll/start', async (c) => {
     const actor = actorOf(c); const body = await c.req.json().catch(() => null) as { studentAuthCode?: unknown } | null;
     if (!actor) return c.json({ error: 'staff_unauthorized' }, 401);
+    // 認証コードは 1 回しか使えないので、先に同意文を取る。
+    const policy = await resolveConsentPolicy(deps);
+    if (!policy) return c.json({ error: 'consent_policy_unavailable' }, 503);
     const student = await resolveEnrollStudent(body?.studentAuthCode, deps);
     if (!student) return c.json({ error: 'student_auth_failed' }, 401);
-    const enrollId = deps.enrollment.start(student.userId, actor, student.accessToken);
-    return c.json({ enrollId, student: { userId: student.userId, hint: `ID / ${student.userId.slice(-2)}` }, consent: { policyVersion: FACE_CONSENT_POLICY_VERSION, text: FACE_CONSENT_TEXT }, shots: { required: SHOTS_REQUIRED } });
+    const enrollId = deps.enrollment.start(student.userId, actor, student.accessToken, policy.version);
+    return c.json({ enrollId, student: { userId: student.userId, hint: `ID / ${student.userId.slice(-2)}` }, consent: { policyVersion: policy.version, text: policy.text }, shots: { required: SHOTS_REQUIRED } });
   });
 
   router.post('/identity/enroll/consent', async (c) => {
@@ -72,7 +71,12 @@ export function makeIdentityEnrollRouter(deps: IdentityEnrollDeps): Hono {
     const enrollment = deps.enrollment.get(body.enrollId);
     if (!enrollment) return c.json({ error: 'enroll_expired' }, 410);
     if (enrollment.staffUserId !== actor) return c.json({ error: 'enrollment_forbidden' }, 403);
-    const consent = await recordConsent(enrollment.studentAccessToken, body.enrollId, deps);
+    const { recorded: consent, policyOutdated } = await recordConsent(enrollment.studentAccessToken, body.enrollId, enrollment.consentPolicyVersion, deps);
+    if (policyOutdated) {
+      // 示した文面が古くなったので、この登録では同意を取り直せない。始めからやり直してもらう。
+      deps.enrollment.cancel(body.enrollId);
+      return c.json({ error: 'consent_policy_changed' }, 409);
+    }
     if (!consent || !deps.enrollment.consent(body.enrollId, consent.consentId)) return c.json({ error: 'consent_record_failed' }, 503);
     // 同意の写しをローカルにも残す (Cernere 不通でも 365 日判定ができるように)。
     storeFaceConsentCopy(deps.db, {
@@ -183,7 +187,7 @@ export function makeIdentityEnrollRouter(deps: IdentityEnrollDeps): Hono {
     const userId = c.req.param('userId');
     const removed = deleteFaceRegistration(deps.db, userId);
     if (!removed.templates && !removed.photos && !removed.consents) return c.json({ error: 'registration_not_found' }, 404);
-    enqueueConsentRevocation(deps.db, { userId, consentId: null, revokedBy: actor });
+    enqueueConsentRevocation(deps.db, { userId, revokedBy: actor });
     recordFaceEvent(deps.db, { kind: 'registration_delete', outcome: 'deleted', subjectUser: userId, actorUser: actor, reason: 'kiosk_self_delete' });
     return c.json({ ok: true, removed });
   });
@@ -202,16 +206,25 @@ export function makeIdentityEnrollRouter(deps: IdentityEnrollDeps): Hono {
   return router;
 }
 
-/** 同意を記録して consentId / 受理された policyVersion / 記録時刻を返す。 */
+/** 生徒に示す同意の版と文面 (立会い登録と撮り直しで共通)。Cernere から取れなければ null。 */
+export async function resolveConsentPolicy(
+  deps: Pick<IdentityEnrollDeps, 'consentSource' | 'baseUrl' | 'serviceToken' | 'facilityId'>,
+): Promise<ConsentPolicy | null> {
+  if (deps.consentSource === 'local') return LOCAL_CONSENT_POLICY;
+  return new CernereConsentClient(deps).fetchPolicy();
+}
+
+/** 生徒に示した版で同意を記録する。 */
 async function recordConsent(
   studentAccessToken: string | null,
   enrollId: string,
+  policyVersion: string,
   deps: IdentityEnrollDeps,
-): Promise<{ consentId: string; policyVersion: string; at: number } | null> {
+): Promise<ConsentAnswer> {
   if (deps.consentSource === 'local') {
-    return { consentId: `local:${enrollId}`, policyVersion: FACE_CONSENT_POLICY_VERSION, at: Date.now() };
+    return { recorded: { consentId: `local:${enrollId}`, policyVersion, at: Date.now() }, policyOutdated: false };
   }
-  if (!studentAccessToken) return null;
+  if (!studentAccessToken) return { recorded: null, policyOutdated: false };
   const client = new CernereConsentClient({ baseUrl: deps.baseUrl, serviceToken: deps.serviceToken, facilityId: deps.facilityId });
-  return client.recordConsent(studentAccessToken, [FACE_CONSENT_POLICY_VERSION, ...FACE_CONSENT_FALLBACK_POLICY_VERSIONS]);
+  return client.recordConsent(studentAccessToken, policyVersion);
 }

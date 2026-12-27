@@ -1,3 +1,4 @@
+// Domain: native-runtime
 #include "server/app.hpp"
 
 #include <algorithm>
@@ -16,6 +17,8 @@ namespace {
 
 constexpr std::string_view kAllowMethods = "GET, POST, OPTIONS";
 constexpr std::string_view kAllowHeaders = "content-type, authorization, x-ostiarius-nonce";
+/** チェーンを始める画面だけが送る header (chain/screen_chains.hpp の kChainKeyHeader)。尋ねられたときだけ許す。 */
+constexpr std::string_view kChainKeyHeader = "x-ostiarius-chain-key";
 constexpr std::string_view kCorsMaxAgeSec = "600";
 constexpr std::string_view kLanApiAllowHeaders = "content-type";
 
@@ -23,6 +26,13 @@ constexpr std::string_view kLanApiAllowHeaders = "content-type";
 bool is_same_origin(const Request& request, const std::string& origin) {
     portus::Url url;
     return portus::parse_url(origin, url) && url.host_header() == request.header("host").value_or("");
+}
+
+std::string allowed_headers(const Request& request) {
+    std::string out(kAllowHeaders);
+    // ブラウザは、尋ねる header の名前を小文字にして送る。
+    if (request.header("access-control-request-headers").value_or("").find(kChainKeyHeader) != std::string::npos) out.append(", ").append(kChainKeyHeader);
+    return out;
 }
 
 void allow_lan_api_origin(Response& response, const Request& request, const OriginScope& scope) {
@@ -84,7 +94,7 @@ std::optional<Response> App::check_origin(const Request& request, const std::str
         preflight.status = 204;
         preflight.set("access-control-allow-origin", *allowed)
             .set("access-control-allow-methods", std::string(kAllowMethods))
-            .set("access-control-allow-headers", std::string(kAllowHeaders))
+            .set("access-control-allow-headers", allowed_headers(request))
             .set("access-control-max-age", std::string(kCorsMaxAgeSec))
             .set("vary", "Origin");
         return preflight;
@@ -171,7 +181,7 @@ Response App::dispatch(const Request& request, const Admitted& admitted) {
         return (*handler)(context);
     } catch (const std::exception& error) {
         if (options_.on_error) options_.on_error(request.method, context.path, error.what());
-        return text_response("Internal Server Error", 500);
+        return error_response("internal_error", 500);
     }
 }
 

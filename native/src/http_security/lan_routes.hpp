@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // server/http-security/lan-routes.ts の移植。LAN 向け API の分類表 (どの経路に何を要求するか)。
 //

@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #pragma once
 // server/passkey-checkin.ts の移植 (WebAuthn の begin / finish)。HTTP には触れず、状態コードと JSON 本文を返す。
 // 経路 (/checkin/*・/identity/passkey/*・/kiosk/mfa/:id/passkey/*) への組み込みは段4。
@@ -62,7 +63,7 @@ public:
     explicit CredentialIdError(const std::string& what) : std::runtime_error(what) {}
 };
 
-/** 複数スレッドから呼んでよい (deps の db と challenges も内部で直列化している)。 */
+// Thread-safety: thread-safe (deps の db と challenges も内部で直列化している)。
 class PasskeyCheckinService {
 public:
     using Notify = std::function<void(const std::string&)>;
@@ -77,6 +78,11 @@ public:
      * body は要求の JSON 本文 (読めなければ nullopt)。
      */
     std::variant<VerifiedAssertion, JsonResponse> verify_assertion(const std::optional<lapilli::Json>& body);
+
+    /** 確かめた本人の、出席用の attestation を署名し、記録する。送らない。 */
+    std::string issue_attestation(const VerifiedAssertion& verified);
+    /** issue_attestation の値を送る。送り先の無い組み立てでは nullopt。 */
+    std::optional<AttendanceDelivery> send_attendance(const std::string& attestation) const;
 
     /** verify_assertion に続けて出席用の attestation を署名し、記録・送信する。 */
     JsonResponse finish(const std::optional<lapilli::Json>& body,

@@ -188,6 +188,7 @@ async function mobile(side: Side): Promise<void> {
   const cernere: Array<[string, Parameters<Side['upstream']['on']>[1]]> = [
     ['成功', () => ({ body: { user: { id: 'user-9' }, accessToken: 'access-1' } })],
     ['認証失敗', () => ({ status: 401, body: { error: 'x' } })],
+    ['廃止', () => ({ status: 410, body: { error: 'x' } })],
     ['MFA', () => ({ body: { mfaRequired: true } })],
     ['形が違う', () => ({ body: { user: {}, accessToken: 'access-1' } })],
     ['JSON でない', () => ({ raw: '<html>' })],

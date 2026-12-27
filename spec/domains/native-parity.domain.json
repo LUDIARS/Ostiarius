@@ -1,0 +1,16 @@
+{
+  "name": "native-parity",
+  "description": "C++ 版が Node 版と同じ答えを返すことの確認。Node 版の実装から正解 (fixture) と画面を書き出し、2 つを同じ設定で並べて動かして応答・外部への要求・DB の行を比べ、データの往復と、会場へ配る一式が単独で動くことを確かめる。製品の動きは持たない。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)scripts/native/(?:[^/]+/)*[^/]+\\.(?:ts|ps1)$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"native-parity\" domain: Node 版と C++ 版の突き合わせ (正解の書き出し、並走の比較、データの往復、配る一式の確認)。",
+  "specRefs": [
+    "Ostiarius の C++ 移行 (native/) — 調査と計画"
+  ],
+  "rationale": "移行の間だけ要る確認の道具で、機能のどれか 1 つには属さない。機能のドメインに混ぜないので、Node 版の退役 (段8) と一緒に丸ごと外せる。"
+}

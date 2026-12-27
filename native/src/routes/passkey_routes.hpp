@@ -1,9 +1,11 @@
+// Domain: checkin-verification
 #pragma once
 // passkey の begin / finish を経路へつなぐ (server/passkey-checkin.ts の mountPasskeyCheckin と routes/checkin.ts、routes/identity.ts)。
 
 #include <string>
 #include <string_view>
 
+#include "chain/screen_chains.hpp"
 #include "checkin/passkey_checkin.hpp"
 #include "kiosk/authorization.hpp"
 #include "kiosk/identity_sessions.hpp"
@@ -13,8 +15,8 @@ namespace ostiarius::routes {
 
 server::Response to_response(checkin::JsonResponse response);
 
-/** 旧 `/checkin/begin`・`/checkin/finish` (セッションなし)。 */
-void add_checkin_routes(server::Router& router, checkin::PasskeyCheckinService& passkey);
+/** 旧 `/checkin/begin`・`/checkin/finish` (セッションなし)。chains があれば、ctx の付いた finish をチェーンで受ける。 */
+void add_checkin_routes(server::Router& router, checkin::PasskeyCheckinService& passkey, chain::ScreenChains* chains = nullptr);
 
 struct IdentityRouteDeps {
     checkin::PasskeyCheckinService& passkey;

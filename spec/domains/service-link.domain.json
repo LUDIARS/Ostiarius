@@ -1,0 +1,22 @@
+{
+  "name": "service-link",
+  "description": "Cernere との、サービスどうしの接続。会場機の鍵と設定、セッションの維持、会場の資格で頼む操作の運び方を持つ。何を頼み、答えをどう使うかは持たない。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/wire/service_link\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/config/service_link_config\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/service_link_test\\.cpp$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"service-link\" domain: Cernere との、サービスどうしの接続。会場機の鍵と設定、セッションの維持、会場の資格で頼む操作の運び方を持つ。",
+  "specRefs": [
+    "interface: Cernere とのサービス間の接続 (連携先)"
+  ],
+  "rationale": "鍵、相手の確かめ、セッションの決まりが、HTTP の取り込みとは違う理由で変わる。"
+}

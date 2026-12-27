@@ -1,0 +1,29 @@
+{
+  "name": "attendance-delivery",
+  "description": "出席の attestation を Aedilis へ送り、記録された結果を返す経路。届かないときの outbox と再送、GLab が発行する短命の証明による自動の出席を持つ。attestation の形式と署名は attestation-signing、本人の確認は checkin-verification と face-verification が持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)server/(?:attendance-delivery|automatic-attendance)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/routes/automatic-checkin\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)test/(?:attendance-delivery|automatic-attendance|mobile-attendance-delivery)\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/checkin/(?:attendance_outbox|attendance_sender|automatic_attendance)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/routes/(?:automatic_checkin_routes)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"attendance-delivery\" domain: 出席の attestation を Aedilis へ送り、記録された結果を返す経路。届かないときの outbox と再送、GLab が発行する短命の証明による自動の出席を持つ。attestation の形式と署名は attestation-signing、本人の確認は checkin-verification と face-verification が持つ。",
+  "specRefs": [
+    "spec/feature/remote-aedilis-attendance.md",
+    "spec/feature/glab-automatic-facility-attendance.md"
+  ],
+  "rationale": "送り先と再送の都合で変わり、本人をどう確かめるかとは独立している。"
+}

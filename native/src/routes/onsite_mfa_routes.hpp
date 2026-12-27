@@ -1,3 +1,4 @@
+// Domain: onsite-mfa
 #pragma once
 // server/routes/onsite-mfa.ts・onsite-mfa-kiosk.ts の移植。現地確認 MFA の利用者端末向け API と kiosk 側の API。
 // 端末からは nonce だけを受け、LAN の外からは受けない。kiosk の応答には照合した user id も nonce も載せない。

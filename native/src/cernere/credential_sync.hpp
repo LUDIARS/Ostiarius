@@ -1,3 +1,4 @@
+// Domain: cernere-integration
 #pragma once
 // server/cernere-sync.ts の移植。Cernere の passkey 公開鍵を取り込み、以後の assertion を会場だけで検証できるようにする。
 // 届かなければ前回のキャッシュで続ける (警告だけ)。
@@ -8,7 +9,7 @@
 #include <memory>
 #include <string>
 
-#include "cernere/service_token.hpp"
+#include "cernere/identity_call.hpp"
 #include "server/periodic.hpp"
 #include "store/db.hpp"
 
@@ -16,11 +17,9 @@ namespace ostiarius::cernere {
 
 struct CredentialSyncOptions {
     store::Store& db;
-    std::string base_url;
-    ServiceTokenProvider service_token;
+    IdentityCall call;
     /** Cernere の組織 UUID (小文字)。 */
     std::string facility_id;
-    server::Fetch fetch;
     std::function<void(const std::string& line)> log;
 };
 

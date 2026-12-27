@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #include "http_security/host_allowlist.hpp"
 
 #include "http_security/nonce.hpp"
@@ -115,7 +116,7 @@ std::optional<HostParts> split_host(std::string_view host) {
     return HostParts{lower_latin1_to_utf8(host.substr(0, end)), std::move(*port)};
 }
 
-bool is_allowed_host(std::optional<std::string_view> host_header, const AllowedHosts& allowed) { return ::augur::invoke_observed(::augur::ContractSpec{"C-16", "6a25d237", "src/http_security/host_allowlist.cpp:127"}, ostiarius::contracts::is_allowed_host_checks, [&]() -> bool { /* augur-inject:contract-wrap:6a25d237 */
+bool is_allowed_host(std::optional<std::string_view> host_header, const AllowedHosts& allowed) { return ::augur::invoke_observed(::augur::ContractSpec{"C-16", "6a25d237", "src/http_security/host_allowlist.cpp:117"}, ostiarius::contracts::is_allowed_host_checks, [&]() -> bool { /* augur-inject:contract-wrap:6a25d237 */
     if (!host_header || host_header->empty()) return false;
     const auto parsed = split_host(trim_latin1(*host_header));
     if (!parsed || allowed.names.find(parsed->name) == allowed.names.end()) return false;

@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 // 段3の物差し: passkey assertion の検証が Node 版 (@simplewebauthn/server・passkey-checkin.ts) と同じ答えを出すこと。
 // fixture は scripts/native/webauthn-fixtures.ts が Node 版から作る (CI で Node 版へ掛け直して確かめる)。
 // OSTIARIUS_WEBAUTHN_FIXTURE で別の fixture (同じスクリプトの random) を指せる。

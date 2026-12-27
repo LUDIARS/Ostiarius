@@ -1,3 +1,4 @@
+// Domain: onsite-mfa
 #pragma once
 // 現地確認 MFA と会場登録の端末向け API が受ける nonce (http-security/private-network-access.ts の CERNERE_NONCE_PATTERN)。
 

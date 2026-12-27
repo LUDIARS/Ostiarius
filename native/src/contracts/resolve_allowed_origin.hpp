@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // C-17 resolve_allowed_origin: `*` は返さない。返すのは許可リストに完全一致した Origin そのものだけ。
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: tls-acme-dns01
 #pragma once
 // server/acme/excubitor-token.ts の移植。Cloudflare の API token を、環境変数か Excubitor の secret-agent から受け取る。
 // Vault を自分で開くことも、別のサービスに聞き直すこともしない。

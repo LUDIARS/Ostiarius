@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #pragma once
 // server/kiosk-authorization.ts の移植。共有 token を短命 cookie に交換して kiosk API を認可する。
 //

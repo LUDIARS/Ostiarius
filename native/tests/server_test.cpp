@@ -1,3 +1,4 @@
+// Domain: native-runtime
 // 段4: HTTP サーバーの部品のうち、実際の要求で比べる試験 (scripts/native/parity) では確かめにくいもの
 // (期限切れ・LAN の選び方・実行権・停止)。経路と守りの応答そのものは parity が Node 版と比べる。
 #include <atomic>
@@ -177,7 +178,7 @@ LAPILLI_TEST("a handler failure hides its detail and still carries the defence h
     TestApp test;
     const auto failed = test.app.run(request("GET", "/throws"));
     LAPILLI_CHECK_EQ(failed.status, 500);
-    LAPILLI_CHECK_EQ(failed.body, std::string("Internal Server Error"));
+    LAPILLI_CHECK_EQ(failed.body, std::string(R"({"error":"internal_error"})"));
     LAPILLI_CHECK(failed.has("content-security-policy"));
     const auto bad = test.app.run(request("GET", "/a\\b"));
     LAPILLI_CHECK_EQ(bad.status, 400);

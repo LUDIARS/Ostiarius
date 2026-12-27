@@ -1,3 +1,4 @@
+// Domain: lan-https-endpoint
 #pragma once
 // C-8 detect_lan_base_url(options): 曖昧なまま誤った経路を広告しない。広告してよいのは証明書のホスト名か、会場 LAN の
 // private IPv4 だけ。決められないときは値なし。

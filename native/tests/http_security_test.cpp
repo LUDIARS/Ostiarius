@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 // 段1の物差し: HTTP の防御判定 (http-security/*) が Node 版と同じ答えを出すこと。
 // fixture は scripts/native/make-fixtures.ts が Node 版の関数から作る。
 #include <optional>

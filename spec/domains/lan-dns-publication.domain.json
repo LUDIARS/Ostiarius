@@ -1,0 +1,25 @@
+{
+  "name": "lan-dns-publication",
+  "description": "起動のとき、設定したホスト名の A レコード 1 つを、いまの会場の LAN アドレスに合わせて公開 DNS へ載せる。設定の検査、アドレスの選択、Cloudflare の更新、結果を確かめる DNS の問い合わせを持つ。証明書の発行は tls-acme-dns01 が持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)server/lan-dns/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)test/startup-lan-dns\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/lan_dns/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/net/(?:dns_client(?:_posix|_win)?|dns_platform)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"lan-dns-publication\" domain: 起動のとき、設定したホスト名の A レコード 1 つを、いまの会場の LAN アドレスに合わせて公開 DNS へ載せる。設定の検査、アドレスの選択、Cloudflare の更新、結果を確かめる DNS の問い合わせを持つ。証明書の発行は tls-acme-dns01 が持つ。",
+  "specRefs": [
+    "spec/feature/startup-lan-dns.md"
+  ],
+  "rationale": "名前の公開は、到達面の決定 (lan-https-endpoint) とも証明書とも別に有効・無効を切り替える。"
+}

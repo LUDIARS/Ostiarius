@@ -1,3 +1,4 @@
+// Domain: cernere-integration
 #pragma once
 // server/cernere-attestation-submit.ts・onsite-mfa/cernere-submit.ts・venue-registration/cernere-submit.ts の移植。
 // 署名済み attestation を Cernere の受け口へ直接送る (利用者端末を中継しない)。受け口ごとに決まった purpose だけを送る。

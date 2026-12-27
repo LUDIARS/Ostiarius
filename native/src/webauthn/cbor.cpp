@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #include "webauthn/cbor.hpp"
 
 #include <bit>

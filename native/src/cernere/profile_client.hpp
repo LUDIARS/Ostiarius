@@ -1,3 +1,4 @@
+// Domain: cernere-integration
 #pragma once
 // server/vantan-user-client.ts の移植。Cernere に project として WebSocket (`/ws/project`) で常時つなぎ、vantan_user の
 // 学生プロフィールを読む (簡易チェックインの確認画面用、読み取りだけ)。
@@ -34,9 +35,16 @@ struct ProfileClientConfig {
     std::chrono::milliseconds request_timeout{10'000};
 };
 
+/** プロフィールを読む操作。/ws/project でも、サービスどうしの接続でも同じ。 */
+inline constexpr const char* kProfileModule = "managed_project";
+inline constexpr const char* kProfileAction = "get_user_data";
+/** user_id が空なら std::invalid_argument。 */
+lapilli::Json profile_request(const std::string& user_id);
+
 /** module_response の payload (Cernere の列名) を読む。行が無い・全部の列が空なら nullopt。 */
 std::optional<checkin::VantanUserProfile> profile_from(const lapilli::Json& payload);
 
+// Thread-safety: thread-safe。get は実行権 (Turn) を持って呼び、答えを待つ間だけ手放す。fetch と log の中から get を呼ばない。
 class ProfileClient {
 public:
     /** つなぎ始める。fetch は実行権を手放して待つもの (project のログインに使う)。 */

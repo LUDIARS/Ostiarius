@@ -1,3 +1,4 @@
+// Domain: attestation-signing
 #pragma once
 // C-10 sign_attestation: 鍵順固定の payload.signature。registration は sub=null・lan・network、
 // attendance / mfa は sub があり network でない (contracts/sign-attestation.contract.ts と同じ)。

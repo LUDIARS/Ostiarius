@@ -1,3 +1,5 @@
+// Domain: checkin-verification
+// @spec HTTP 運用時のセキュリティ要件
 #include "kiosk/authorization.hpp"
 
 #include <stdexcept>
@@ -32,7 +34,7 @@ std::string_view to_string(TokenExchangeDecision value) noexcept {
     return value == TokenExchangeDecision::allowed ? "allowed" : "secure_transport_required";
 }
 
-TokenExchangeDecision kiosk_token_exchange_decision(http_security::TransportClass transport) { return ::augur::invoke_observed(::augur::ContractSpec{"C-21", "809c7178", "src/kiosk/authorization.cpp:33"}, ostiarius::contracts::kiosk_token_exchange_decision_checks, [&]() -> TokenExchangeDecision { /* augur-inject:contract-wrap:809c7178 */
+TokenExchangeDecision kiosk_token_exchange_decision(http_security::TransportClass transport) { return ::augur::invoke_observed(::augur::ContractSpec{"C-21", "809c7178", "src/kiosk/authorization.cpp:35"}, ostiarius::contracts::kiosk_token_exchange_decision_checks, [&]() -> TokenExchangeDecision { /* augur-inject:contract-wrap:809c7178 */
     return transport == http_security::TransportClass::insecure ? TokenExchangeDecision::secure_transport_required
                                                                 : TokenExchangeDecision::allowed;
 }, transport); /* augur-inject:contract-end:809c7178 */ }

@@ -1,3 +1,4 @@
+// Domain: tls-acme-dns01
 // 段6: LAN の URL・DNS の問い合わせ・証明書のうち、偽のサーバーとの比較 (scripts/native/acme-parity) では確かめにくいもの。
 #include <random>
 #include <string>

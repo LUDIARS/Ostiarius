@@ -9,8 +9,13 @@
 
 ### 残す
 - `POST /api/auth/code/exchange` (service token) — 変更なし。
-- `POST /api/identity/face-consent` (生徒 token) / `GET /api/identity/face-consent/policy` — 変更なし。
-  同意文に「保存先は施設の kiosk 端末のみ」を含む新 policyVersion を追加する。
+- `GET /api/identity/face-consent/policy` (認証なし) — res `{ version, text, ... }`。登録と撮り直しを始めるたびに取り、
+  `text` をそのまま生徒に示す。取れなければ始めない (503 `consent_policy_unavailable`、生徒の認証コードは使わない)。
+- `POST /api/identity/face-consent` (生徒 token) — 示した `version` をそのまま送る。ほかの版では記録し直さない。
+  Cernere が 409 (今の版ではない) を返したら、その登録を取りやめて 409 `consent_policy_changed` を返し、始めからやり直してもらう。
+- Cernere を使わない運用 (`OSTIARIUS_FACE_CONSENT_SOURCE=local`) でだけ、Ostiarius の持つ版と文面を使う。
+
+時刻 (`at` / `revokedAt` / `since`) は ISO 8601 の文字列で送受信する。応答では epoch ms の数も受ける。
 - `GET /api/identity/roster?facilityId=` (service) — 変更なし。
 - passkey export の `roles` / `facilityIds` 拡張 — 変更なし。
 
@@ -22,9 +27,12 @@
 
 ### 追加: `GET /api/identity/face-consents?facilityId=` (service、scope `face-consent:read`)
 - res: `{ consents: [ { userId, consentId, policyVersion, at, revokedAt } ] }` — 施設在籍者分の全量。
+- 同じ人の同意は版を切り替えるたびに 1 件ずつ残る。Ostiarius は人ごとに、有効な (`revokedAt` が null の) 同意のうち最も新しいものを写す。
+  1 件も無ければ、その人の登録 (テンプレート・写真・同意の写し) を物理削除する。`revokedAt` が時刻として読めなくても失効として扱う。
 - Ostiarius は同意の写しとして保持し、`active` テンプレートの照合可否 (同意が有効か、365 日以内か) を Cernere 不通時にも自前判定する。
 
-### 追加: `POST /api/identity/face-consent/revoke` (service + `revokedBy`)
+### 追加: `POST /api/identity/face-consent/revoke` (service + `revokedBy`、scope `face-consent:revoke`)
+- req: `{ userId, facilityId, revokedBy }`
 - kiosk 上で生徒本人が (職員立会いで) 登録削除したとき、Cernere 側の同意に `revokedAt` を打つ。
 - Ostiarius は先にローカルを物理削除し、この呼び出しは outbox 経由で再送する (Cernere 不通でも削除は完了させる)。
 

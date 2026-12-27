@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/face/verification-flow.ts の移植。kiosk の 1 フレームごとに、照合 → 3 回連続の一致 → 動作の指示、と進めて本人を確定する。
 

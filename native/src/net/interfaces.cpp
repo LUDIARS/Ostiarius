@@ -1,9 +1,13 @@
+// Domain: lan-https-endpoint
+// @spec LAN URL の検出
 #include "net/interfaces.hpp"
 
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <iphlpapi.h>
+
+#include "text/wide_text.hpp"
 #else
 #include <arpa/inet.h>
 #include <ifaddrs.h>
@@ -18,8 +22,6 @@
 #include <bit>
 #include <cstdint>
 
-#include "lapilli/text.hpp"
-
 namespace ostiarius::net {
 
 namespace {
@@ -27,11 +29,25 @@ namespace {
 constexpr const char* kProbeAddress = "1.1.1.1";
 constexpr unsigned short kProbePort = 53;
 
+// ソケット API の sockaddr は、sa_family が示す型の先頭を指す (POSIX / Winsock の決まり)。読み替えはここだけで行う (§C2.5)。
+const in_addr& ipv4_of(const sockaddr* address) {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): sa_family が AF_INET のときだけ呼ぶ (§C2.5)
+    return reinterpret_cast<const sockaddr_in*>(address)->sin_addr;
+}
+
+const in6_addr& ipv6_of(const sockaddr* address) {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): sa_family が AF_INET6 のときだけ呼ぶ (§C2.5)
+    return reinterpret_cast<const sockaddr_in6*>(address)->sin6_addr;
+}
+
+const sockaddr* generic_address(const sockaddr_in& address) {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): ソケット API は sockaddr* で受け取る (§C2.5)
+    return reinterpret_cast<const sockaddr*>(&address);
+}
+
 std::string address_text(const sockaddr* address) {
     std::array<char, INET6_ADDRSTRLEN> text{};
-    const void* source = address->sa_family == AF_INET
-                             ? static_cast<const void*>(&reinterpret_cast<const sockaddr_in*>(address)->sin_addr)
-                             : static_cast<const void*>(&reinterpret_cast<const sockaddr_in6*>(address)->sin6_addr);
+    const void* source = address->sa_family == AF_INET ? static_cast<const void*>(&ipv4_of(address)) : static_cast<const void*>(&ipv6_of(address));
     return inet_ntop(address->sa_family, source, text.data(), static_cast<socklen_t>(text.size())) ? std::string(text.data()) : std::string();
 }
 
@@ -39,27 +55,26 @@ bool is_ip(const sockaddr* address) { return address && (address->sa_family == A
 
 #ifdef _WIN32
 
-std::string narrow(const wchar_t* text) {
-    static_assert(sizeof(wchar_t) == sizeof(char16_t));
-    return lapilli::text::to_utf8(reinterpret_cast<const char16_t*>(text));
-}
-
 void append_interfaces(std::vector<InterfaceAddress>& out) {
     ULONG size = 16 * 1024;
     std::vector<unsigned char> buffer;
+    const auto adapters = [&buffer] {
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): GetAdaptersAddresses はバイトの領域に構造体を並べて書く (§C2.5)
+        return reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buffer.data());
+    };
     ULONG result = ERROR_BUFFER_OVERFLOW;
     for (int attempt = 0; attempt < 4 && result == ERROR_BUFFER_OVERFLOW; ++attempt) {
         buffer.resize(size);
         result = GetAdaptersAddresses(AF_UNSPEC, GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER, nullptr,
-                                      reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buffer.data()), &size);
+                                      adapters(), &size);
     }
     if (result != NO_ERROR) return;
-    for (auto* adapter = reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buffer.data()); adapter; adapter = adapter->Next) {
+    for (const auto* adapter = adapters(); adapter; adapter = adapter->Next) {
         if (adapter->OperStatus != IfOperStatusUp) continue;
         for (auto* unicast = adapter->FirstUnicastAddress; unicast; unicast = unicast->Next) {
             const auto* address = unicast->Address.lpSockaddr;
             if (!is_ip(address)) continue;
-            out.push_back({narrow(adapter->FriendlyName), address_text(address), address->sa_family == AF_INET,
+            out.push_back({text::narrow_utf8(adapter->FriendlyName), address_text(address), address->sa_family == AF_INET,
                            adapter->IfType == IF_TYPE_SOFTWARE_LOOPBACK, unicast->OnLinkPrefixLength});
         }
     }
@@ -73,11 +88,9 @@ void close_socket(Socket fd) { closesocket(fd); }
 
 int prefix_length(const sockaddr* mask) {
     if (!is_ip(mask)) return 0;
-    const auto* bytes = mask->sa_family == AF_INET ? reinterpret_cast<const std::uint8_t*>(&reinterpret_cast<const sockaddr_in*>(mask)->sin_addr)
-                                                   : reinterpret_cast<const std::uint8_t*>(&reinterpret_cast<const sockaddr_in6*>(mask)->sin6_addr);
-    const int count = mask->sa_family == AF_INET ? 4 : 16;
+    if (mask->sa_family == AF_INET) return std::popcount(std::uint32_t{ipv4_of(mask).s_addr});
     int bits = 0;
-    for (int i = 0; i < count; ++i) bits += std::popcount(bytes[i]);
+    for (const std::uint8_t byte : ipv6_of(mask).s6_addr) bits += std::popcount(byte);
     return bits;
 }
 
@@ -127,10 +140,11 @@ std::string default_route_ipv4() {
     inet_pton(AF_INET, kProbeAddress, &target.sin_addr);
     sockaddr_in local{};
     socklen_t length = sizeof local;
-    const bool ok = connect(fd, reinterpret_cast<const sockaddr*>(&target), sizeof target) == 0 &&
+    const bool ok = connect(fd, generic_address(target), sizeof target) == 0 &&
+                    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): getsockname は sockaddr* に書く (§C2.5)
                     getsockname(fd, reinterpret_cast<sockaddr*>(&local), &length) == 0;
     close_socket(fd);
-    return ok ? address_text(reinterpret_cast<const sockaddr*>(&local)) : std::string();
+    return ok ? address_text(generic_address(local)) : std::string();
 }
 
 } // namespace ostiarius::net

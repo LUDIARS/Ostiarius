@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #pragma once
 // COSE_Key (RFC 9052) の公開鍵で署名を確かめる。暗号は OpenSSL の EVP。
 //

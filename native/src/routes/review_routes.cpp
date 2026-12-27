@@ -1,7 +1,9 @@
+// Domain: face-verification
 #include "routes/review_routes.hpp"
 
 #include "http_security/lan_guard.hpp"
 #include "lapilli/text.hpp"
+#include "routes/enroll_chains.hpp"
 #include "routes/enroll_routes.hpp"
 #include "routes/staff_routes.hpp"
 #include "server/app.hpp"
@@ -34,15 +36,18 @@ Response list_candidates(const ReviewRouteDeps& deps, Context& context) {
 /** 撮り直しも同意の記録を伴うので、生徒本人の authCode を求める。 */
 Response start_reenroll(const ReviewRouteDeps& deps, Context& context) {
     const auto actor = staff_actor(deps.staff, context.request);
-    if (!actor) return error_response("staff_unauthorized", 401);
     const auto body = server::json_body(context.request);
+    if (deps.chains && chain::ScreenChains::is_chain_request(body)) return deps.chains->start(kReenrollStartOperation, context.request.body, actor);
+    if (!actor) return error_response("staff_unauthorized", 401);
     const auto user_id = server::string_field(body, "userId");
     if (!user_id || user_id->empty()) return error_response("bad_request", 400);
+    const auto policy = consent_policy(deps.consent, deps.uses_cernere_consent);
+    if (!policy) return consent_policy_unavailable();
     const auto student = deps.student_auth.resolve(server::string_field(body, "studentAuthCode"));
     if (!student) return error_response("student_auth_failed", 401);
     if (student->user_id != *user_id) return error_response("student_mismatch", 409);
-    const auto id = deps.review.enrollment.start(*user_id, *actor, student->access_token);
-    return json_response(Json{{"enrollId", id}, {"consent", enroll_prompt_consent()}, {"shots", enroll_prompt_shots()}});
+    const auto id = deps.review.enrollment.start(*user_id, *actor, student->access_token, policy->version);
+    return json_response(Json{{"enrollId", id}, {"consent", enroll_prompt_consent(*policy)}, {"shots", enroll_prompt_shots()}});
 }
 
 /** 承認・却下に共通の検査。通れば職員の user id。 */

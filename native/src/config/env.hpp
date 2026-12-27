@@ -1,3 +1,4 @@
+// Domain: gateway-bootstrap
 #pragma once
 // 環境変数の読み口。TS の `Record<string, string | undefined>` (process.env) の代わり。
 // テストは map から作った Env を渡す。

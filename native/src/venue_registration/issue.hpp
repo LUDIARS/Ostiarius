@@ -1,3 +1,4 @@
+// Domain: venue-registration
 #pragma once
 // server/venue-registration/issue.ts・nonce-ledger.ts の移植。会場 LAN から届いた nonce に、会場登録の attestation を発行して
 // Cernere へ送る。本人確認はしない (新規登録者は顔も passkey もまだ持たない)。

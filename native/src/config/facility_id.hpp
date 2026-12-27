@@ -1,3 +1,4 @@
+// Domain: gateway-bootstrap
 #pragma once
 // server/facility-id.ts の移植。OSTIARIUS_FACILITY_ID は Cernere の組織 UUID でなければ起動時の設定エラー
 // (spec/feature/venue-registration.md §4)。

@@ -1,3 +1,4 @@
+// Domain: qr-encoding
 #pragma once
 // QR コードの符号化 (自前)。Node 版が使う `qrcode` (npm 1.5.4) と同じ区切り方・版・マスクを選ぶので、
 // 同じ文字列から同じ模様になる (scripts/native/qr-fixtures.ts の答えと突き合わせる)。

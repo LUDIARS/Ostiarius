@@ -6,7 +6,7 @@ import { decodeFaceEmbedding } from './sidecar-client.ts';
  * 短命 token。同意記録 (本人 token 必須) にだけ使い、consent 成立と同時に破棄する。
  * 共有端末に生徒の資格情報を必要以上に保持しない。
  */
-export interface Enrollment { studentUserId: string; staffUserId: string; studentAccessToken: string | null; consented: boolean; consentId: string | null; embeddings: Float32Array[]; qualities: number[]; }
+export interface Enrollment { studentUserId: string; staffUserId: string; studentAccessToken: string | null; /** 生徒に示した同意の版。記録もこの版でする。 */ consentPolicyVersion: string; consented: boolean; consentId: string | null; embeddings: Float32Array[]; qualities: number[]; }
 export class EnrollmentSessionStore {
   private readonly sessions = new Map<string, Enrollment>();
   private readonly expirations = new Map<string, number>();
@@ -14,10 +14,10 @@ export class EnrollmentSessionStore {
 
   constructor(private readonly ttlMs = 10 * 60_000) {}
 
-  start(studentUserId: string, staffUserId: string, studentAccessToken: string | null = null): string {
+  start(studentUserId: string, staffUserId: string, studentAccessToken: string | null, consentPolicyVersion: string): string {
     this.sweep();
     const id = randomUUID();
-    this.sessions.set(id, { studentUserId, staffUserId, studentAccessToken, consented: false, consentId: null, embeddings: [], qualities: [] });
+    this.sessions.set(id, { studentUserId, staffUserId, studentAccessToken, consentPolicyVersion, consented: false, consentId: null, embeddings: [], qualities: [] });
     this.expirations.set(id, Date.now() + this.ttlMs);
     const timer = setTimeout(() => this.cancel(id), this.ttlMs);
     timer.unref?.();

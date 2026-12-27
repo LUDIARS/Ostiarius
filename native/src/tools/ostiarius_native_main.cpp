@@ -1,3 +1,4 @@
+// Domain: gateway-bootstrap
 // ostiarius-native: Ostiarius の C++ 版。
 //   serve     環境変数の設定で待ち受ける (Node 版の server/index.ts)
 //   tls       issue / renew: LAN 用の証明書を DNS-01 で取る (Node 版の server/acme/cli.ts)

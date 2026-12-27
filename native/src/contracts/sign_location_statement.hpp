@@ -1,3 +1,4 @@
+// Domain: facility-location
 #pragma once
 // C-22 sign_location_statement: 鍵順固定の payload.signature で purpose は location。
 #include "contracts/contract_runtime.hpp"

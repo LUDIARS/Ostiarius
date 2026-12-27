@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // C-16 is_allowed_host: 許可するのは名前が許可リストにあり、port が省略・待受 port・追加の待受 port のものだけ。
 // (TS 版の契約は追加の待受 port を見ていなかった。LAN HTTPS の port で違反を誤って記録するので両方を直した。)

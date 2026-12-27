@@ -1,3 +1,4 @@
+// Domain: native-runtime
 #pragma once
 // App を Portus の HttpServer へつなぐ。全メソッド・全パスを App へ渡し、知らないパスにも守りと防御ヘッダを効かせる。
 

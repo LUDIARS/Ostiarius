@@ -9,6 +9,7 @@
 // (routes/identity-review.ts) の両方が使うため fetch をここに閉じる。
 
 import type { ServiceTokenProvider } from '../cernere-service-token.ts';
+import { SCREEN_TIMEOUT_MS } from '../outbound-wait.ts';
 
 export interface StudentAuthCodeOptions {
   baseUrl: string;
@@ -25,6 +26,7 @@ export async function exchangeStudentAuthCode(code: unknown, options: StudentAut
   if (typeof code !== 'string' || !code) return null;
   try {
     const response = await fetch(`${options.baseUrl}/api/auth/code/exchange`, {
+      signal: AbortSignal.timeout(SCREEN_TIMEOUT_MS),
       method: 'POST',
       headers: { authorization: `Bearer ${await options.serviceToken()}`, 'content-type': 'application/json' },
       body: JSON.stringify({ code }),

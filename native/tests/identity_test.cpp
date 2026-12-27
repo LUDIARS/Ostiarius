@@ -1,3 +1,4 @@
+// Domain: face-verification
 // 段4 の後半と段5: 顔照合・登録・現地確認・会場登録・Cocoiru・Cernere や Aedilis との連携のうち、実際の要求で比べる試験 (scripts/native/parity) では
 // 確かめにくいもの (期限・同時の要求・サブネットの判定・契約)。応答そのものは parity が Node 版と比べる。
 #include <atomic>
@@ -67,6 +68,7 @@ struct Database {
 
 std::string embedding_text(float value) {
     const std::vector<float> values(512, value);
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): float の並びをそのままのバイト列で渡す (§C2.5)
     return lapilli::crypto::base64_encode(std::string_view(reinterpret_cast<const char*>(values.data()), values.size() * sizeof(float)));
 }
 
@@ -133,7 +135,7 @@ LAPILLI_TEST("staff and enrollment sessions end after ten minutes") {
     face::StaffSessionStore staff(clock.read());
     const auto token = staff.create("staff-1");
     face::EnrollmentSessionStore enrollment(10 * 60'000, clock.read());
-    const auto id = enrollment.start("student-1", "staff-1", "student-token");
+    const auto id = enrollment.start("student-1", "staff-1", "student-token", "policy-1");
     LAPILLI_CHECK(!enrollment.add(id, embedding_text(1), 1));
     LAPILLI_CHECK(enrollment.consent(id, "consent-1"));
     LAPILLI_CHECK(!enrollment.get(id)->student_access_token);
@@ -212,7 +214,7 @@ LAPILLI_TEST("outbox rows are resent to their own target until they arrive") {
     LAPILLI_CHECK(!checkin::deliver_attestation(env.db, undelivered, att::sign_attestation(payload, key)));
     LAPILLI_CHECK_EQ(env.db.count_outbox(), std::int64_t{1});
     env.db.enqueue_outbox(std::string(checkin::kAttestationTarget), "not json");
-    cernere::enqueue_consent_revocation(env.db, {"student-1", std::nullopt, "staff-1"});
+    cernere::enqueue_consent_revocation(env.db, {"student-1", "staff-1"});
     env.db.enqueue_outbox(std::string(cernere::kConsentRevokeTarget), "{}");
 
     int status = 500;
@@ -221,7 +223,7 @@ LAPILLI_TEST("outbox rows are resent to their own target until they arrive") {
         ++sent[url];
         return answer(status, Json::object());
     };
-    const cernere::ConsentClient consent("http://cernere.test", cernere::static_service_token_provider("token"), "place", fetch);
+    const cernere::ConsentClient consent("http://cernere.test", cernere::identity_over_http("http://cernere.test", cernere::static_service_token_provider("token"), fetch), "place", fetch);
     const auto retry = [&] {
         checkin::retry_attendance_outbox(env.db, "http://aedilis.test", "token", fetch);
         cernere::retry_consent_revocations(env.db, consent);
@@ -243,12 +245,12 @@ LAPILLI_TEST("the sync runs at once, keeps the cache when Cernere fails, and sto
     std::atomic<int> runs = 0;
     int status = 200;
     const cernere::CredentialSyncOptions options{
-        env.db, "http://cernere.test", cernere::static_service_token_provider("token"), "place",
-        [&](const std::string&, const portus::FetchRequest&) {
+        env.db,
+        cernere::identity_over_http("http://cernere.test", cernere::static_service_token_provider("token"), [&](const std::string&, const portus::FetchRequest&) {
             return answer(status, {{"credentials", Json::array({Json{{"userId", "u"}, {"credentialId", "c"}, {"publicKey", "k"}, {"counter", 3}},
                                                                 Json{{"userId", "u"}}, Json(nullptr)})}});
-        },
-        [](const std::string&) {}};
+        }),
+        "place", [](const std::string&) {}};
     {
         const auto job = cernere::start_cernere_sync({24.0 * 60 * 60 * 1000, [&] {
             cernere::sync_credentials(options);
@@ -269,12 +271,12 @@ LAPILLI_TEST("only this venue's passkeys are kept, and nothing is removed unless
     std::string log;
     Json body;
     const cernere::CredentialSyncOptions options{
-        env.db, "http://cernere.test", cernere::static_service_token_provider("token"), "place",
-        [&](const std::string& requested, const portus::FetchRequest&) {
+        env.db,
+        cernere::identity_over_http("http://cernere.test", cernere::static_service_token_provider("token"), [&](const std::string& requested, const portus::FetchRequest&) {
             url = requested;
             return answer(200, body);
-        },
-        [&](const std::string& line) { log += line + "\n"; }};
+        }),
+        "place", [&](const std::string& line) { log += line + "\n"; }};
     const auto row = [](const std::string& id, Json facilities = Json::array({"place"}), int counter = 0) {
         return Json{{"userId", "user-" + id}, {"credentialId", id}, {"publicKey", "k"}, {"counter", counter}, {"facilityIds", std::move(facilities)}};
     };
@@ -311,7 +313,7 @@ LAPILLI_TEST("only this venue's passkeys are kept, and nothing is removed unless
     Database fresh;
     log.clear();
     body = complete(Json::array());
-    const cernere::CredentialSyncOptions first{fresh.db, options.base_url, options.service_token, options.facility_id, options.fetch, options.log};
+    const cernere::CredentialSyncOptions first{fresh.db, options.call, options.facility_id, options.log};
     LAPILLI_CHECK_EQ(cernere::sync_credentials(first), std::int64_t{0});
     LAPILLI_CHECK(log.find("警告") == std::string::npos);
 }
@@ -386,7 +388,8 @@ LAPILLI_TEST("the profile client stops at any point of connecting") {
     std::atomic<int> logins = 0;
     const auto client = [&](int status) {
         return std::make_unique<cernere::ProfileClient>(
-            cernere::ProfileClientConfig{"http://127.0.0.1:" + std::to_string(silent.port), "id", "secret"},
+            cernere::ProfileClientConfig{
+                .cernere_base_url = "http://127.0.0.1:" + std::to_string(silent.port), .client_id = "id", .client_secret = "secret"},
             [&logins, status](const std::string&, const portus::FetchRequest&) {
                 ++logins;
                 return answer(status, {{"accessToken", "token"}});
@@ -417,7 +420,32 @@ LAPILLI_TEST("the gateway key is registered until the wait is cut short") {
                                            [](const std::string&) {}, [&] { return ++waits < 2; }, 5'000};
     LAPILLI_CHECK(!checkin::register_gateway_key({"http://aedilis.test", "token", "lan", "place", "pem", "label", 4}, hooks));
     LAPILLI_CHECK_EQ(bodies.size(), std::size_t{2});
-    LAPILLI_CHECK_EQ(bodies.front(), std::string(R"({"lanId":"lan","publicKeyPem":"pem","facilityId":"place","label":"label"})"));
+}
+
+LAPILLI_TEST("the gateway key is registered only when the place or the key changed") {
+    const auto run = [](int listed, const Json& items, int registered = 200) {
+        std::vector<std::string> sent;
+        const checkin::RegistrationHooks hooks{[&](const std::string& url, const portus::FetchRequest& request) {
+                                                   LAPILLI_CHECK_EQ(url, std::string("http://aedilis.test/api/admin/gateways"));
+                                                   LAPILLI_CHECK_EQ(request.headers.front().second, std::string("Bearer token"));
+                                                   sent.push_back(request.method + request.body);
+                                                   return request.method == "POST" ? answer(registered, Json::object()) : answer(listed, Json{{"items", items}});
+                                               },
+                                               [](const std::string&) {}, [] { return false; }, 5'000};
+        sent.push_back(checkin::register_gateway_key({"http://aedilis.test", "token", "lan", "place", "pem\n", "label", 4}, hooks) ? "ok" : "failed");
+        return sent;
+    };
+    const auto row = [](const char* lan, const char* place, const char* pem) { return Json{{"lan_id", lan}, {"facility_id", place}, {"public_key_pem", pem}}; };
+    const std::string body = R"(POST{"lanId":"lan","publicKeyPem":"pem\n","facilityId":"place","label":"label"})";
+    const std::vector<std::string> skipped{"GET", "ok"}, registered{"GET", body, "ok"};
+    LAPILLI_CHECK(run(200, Json::array({row("other", "place", "pem"), row("lan", "place", "pem")})) == skipped);
+    for (const auto& items : {Json::array(), Json::array({row("lan", "place", "old")}), Json::array({row("lan", "moved", "pem")}), Json(nullptr), Json::array({1, nullptr})}) {
+        LAPILLI_CHECK(run(200, items) == registered);
+    }
+    LAPILLI_CHECK(run(404, Json::array()) == registered);
+    LAPILLI_CHECK((run(403, Json::array()) == std::vector<std::string>{"GET", "failed"}));
+    LAPILLI_CHECK((run(503, Json::array()) == std::vector<std::string>{"GET", "failed"}));
+    LAPILLI_CHECK((run(200, Json::array(), 503) == std::vector<std::string>{"GET", body, "failed"}));
 }
 
 LAPILLI_TEST("a stoppable wait ends early when stopped") {

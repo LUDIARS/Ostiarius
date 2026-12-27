@@ -49,7 +49,7 @@
 - `DELETE /identity/enroll/registration/:userId` — kiosk 上での本人削除 (職員立会い)。
   ローカルを即時削除し、Cernere への同意撤回は outbox で再送する。
 - 同意記録は従来どおり Cernere (`POST /api/identity/face-consent`、生徒 authCode → 本人 token)。
-  保存先を明記した新 `policyVersion` (`face-local-v2`) を使い、Cernere が未対応の間は旧版へ落とす。
+  生徒に示す版と文面は Cernere が配るもの (`GET /api/identity/face-consent/policy`) で、記録もその版でする。
   接点は `server/face/cernere-consent-client.ts` (同意の記録と撤回だけ。生体情報を運ばない)、
   撤回の再送は `server/face/consent-outbox.ts`。テンプレート PUT の
   `server/face/cernere-template-client.ts` と写真取得の `server/face/cernere-photo-client.ts`、

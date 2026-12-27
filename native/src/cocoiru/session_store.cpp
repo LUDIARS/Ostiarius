@@ -1,3 +1,4 @@
+// Domain: cocoiru-scoped-session
 #include "cocoiru/session_store.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: tls-acme-dns01
 #pragma once
 // RFC 8555 (ACME) のクライアント。Node 版が使う acme-client 5.4.0 (npm) のうち、server/acme/order.ts が呼ぶ部分に当たる。
 // 要求の列・JWS の形・待ち方・失敗の文言をそろえる。

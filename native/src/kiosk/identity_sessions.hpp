@@ -1,3 +1,4 @@
+// Domain: credential-cache
 #pragma once
 // server/identity-session-store.ts の移植。kiosk 用の短命セッション。外部状態を持たず、再起動時は安全に失効する。
 

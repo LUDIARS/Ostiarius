@@ -1,3 +1,4 @@
+// Domain: checkin-verification
 #pragma once
 // passkey assertion の検証。@simplewebauthn/server 13.3.2 の verifyAuthenticationResponse を
 // Ostiarius が使う引数 (origin・RP ID は 1 つ、requireUserVerification: true) に絞って移したもの。

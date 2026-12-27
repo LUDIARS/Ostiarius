@@ -1,3 +1,4 @@
+// Domain: face-verification
 #pragma once
 // server/face/consent-outbox.ts の移植。kiosk で登録を消したときの同意撤回を、Cernere へ届くまで再送する。
 // ローカルの削除は先に終えておく (削除を Cernere の可用性に依存させない)。

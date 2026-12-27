@@ -1,3 +1,4 @@
+// Domain: gateway-bootstrap
 #pragma once
 // server/index.ts の移植 (組み立て・起動・停止)。設定から部品を作り、経路を足し、待ち受ける。
 // 部品の寿命はこの型が持つ (宣言の順に作り、逆順に片付ける)。
@@ -11,8 +12,10 @@
 #include <vector>
 
 #include "attestation/key_store.hpp"
+#include "cernere/identity_call.hpp"
 #include "cernere/profile_client.hpp"
 #include "cernere/service_token.hpp"
+#include "chain/screen_chains.hpp"
 #include "checkin/automatic_attendance.hpp"
 #include "checkin/passkey_checkin.hpp"
 #include "cocoiru/session_store.hpp"
@@ -34,12 +37,14 @@
 #include "server/turn.hpp"
 #include "store/db.hpp"
 #include "venue_registration/issue.hpp"
+#include "wire/service_link.hpp"
 
 namespace ostiarius::server {
 
 /** 運用者向けの 1 行を書く。複数スレッドから呼ばれる。 */
 using LogLine = std::function<void(const std::string& line)>;
 
+// Thread-safety: listen と stop はループのスレッドだけが呼ぶ (stop は 1 回)。要求と定期処理は Turn で 1 つずつ動く。
 class Service {
 public:
     /** 設定が不正・DB や鍵を開けなければ例外 (起動しない)。 */
@@ -54,11 +59,13 @@ public:
     void stop(std::function<void()> on_stopped);
 
 private:
+    void connect_cernere();
     void add_status_routes();
     void add_routes();
     void add_identity_routes(const checkin::AttendanceSender& send_attendance);
     void add_lan_api_routes();
     void add_venue_lan_routes();
+    void stop_chains();
     void start_jobs();
     void start_cernere_sync();
     void start_backup();
@@ -95,13 +102,21 @@ private:
     face::EnrollmentSessionStore enrollment_;
     face::FaceVerificationFlow face_flow_;
     cernere::ServiceTokenProvider service_token_;
-    /** project の資格情報がある会場だけ。 */
+    /** 鍵を置いた会場だけ。 */
+    std::unique_ptr<wire::ServiceLink> link_;
+    /** Cernere への同期と撤回。link_ があればその接続、無ければ HTTP。 */
+    cernere::IdentityCall identity_call_;
+    /** project の資格情報があり、link_ を使わない会場だけ。 */
     std::unique_ptr<cernere::ProfileClient> profiles_;
     onsite_mfa::SessionStore onsite_mfa_sessions_;
     venue_registration::NonceLedger venue_registration_nonces_;
     /** Cocoiru を使う会場だけ。 */
     std::unique_ptr<cernere::Composite> cocoiru_authority_;
     std::unique_ptr<cocoiru::SessionStore> cocoiru_sessions_;
+    /** 仕事が上の部品を使うので、それらより後に置く。 */
+    std::unique_ptr<chain::ScreenChains> staff_chains_;
+    /** ログイン前の画面が始める分。数の上限を職員の操作と分ける。 */
+    std::unique_ptr<chain::ScreenChains> guest_chains_;
     std::unique_ptr<App> app_;
     std::vector<std::unique_ptr<PeriodicJob>> jobs_;
     std::jthread registration_;

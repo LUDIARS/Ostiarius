@@ -13,15 +13,12 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type Database from 'better-sqlite3';
-import {
-  FACE_CONSENT_POLICY_VERSION,
-  FACE_CONSENT_TEXT,
-} from '../face/consent-policy.ts';
 import type { EnrollmentSessionStore } from '../face/enrollment-session.ts';
 import { listReviewCandidates } from '../face/review-candidates.ts';
 import { resolveEnrollStudent } from '../face/student-auth-code.ts';
 import type { FaceReviewService, PromoteMode } from '../face/review-service.ts';
 import type { StaffSessionStore } from '../face/staff-session.ts';
+import { resolveConsentPolicy } from './identity-enroll.ts';
 import type { ServiceTokenProvider } from '../cernere-service-token.ts';
 
 const PROMOTE_MODES: readonly PromoteMode[] = ['reenroll', 'promote-photo'];
@@ -79,15 +76,19 @@ export function makeIdentityReviewRouter(deps: IdentityReviewDeps): Hono {
     if (typeof body?.userId !== 'string' || !body.userId) return c.json({ error: 'bad_request' }, 400);
     // 撮り直しも同意記録を伴うため、生徒本人の authCode を要求する。
     // 同意は本人 token でしか記録できず、service token では代筆できない。
+    const policy = await resolveConsentPolicy({
+      baseUrl: deps.cernereBaseUrl, serviceToken: deps.serviceToken, consentSource: deps.consentSource, facilityId: deps.facilityId,
+    });
+    if (!policy) return c.json({ error: 'consent_policy_unavailable' }, 503);
     const student = await resolveEnrollStudent(body.studentAuthCode, {
       baseUrl: deps.cernereBaseUrl, serviceToken: deps.serviceToken, consentSource: deps.consentSource,
     });
     if (!student) return c.json({ error: 'student_auth_failed' }, 401);
     if (student.userId !== body.userId) return c.json({ error: 'student_mismatch' }, 409);
-    const enrollId = deps.enrollment.start(body.userId, actor, student.accessToken);
+    const enrollId = deps.enrollment.start(body.userId, actor, student.accessToken, policy.version);
     return c.json({
       enrollId,
-      consent: { policyVersion: FACE_CONSENT_POLICY_VERSION, text: FACE_CONSENT_TEXT },
+      consent: { policyVersion: policy.version, text: policy.text },
       shots: { required: deps.shotsRequired },
     });
   });

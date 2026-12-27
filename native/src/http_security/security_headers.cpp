@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #include "http_security/security_headers.hpp"
 
 #include "lapilli/crypto.hpp"
@@ -12,7 +13,7 @@ const std::string_view kInsecureContextGuidance =
 
 std::string new_script_nonce() { return lapilli::crypto::base64_encode(lapilli::crypto::random_bytes(16)); }
 
-HeaderList build_security_headers(std::string_view nonce) { return ::augur::invoke_observed(::augur::ContractSpec{"C-20", "92a56cc5", "src/http_security/security_headers.cpp:13"}, ostiarius::contracts::build_security_headers_checks, [&]() -> HeaderList { /* augur-inject:contract-wrap:92a56cc5 */
+HeaderList build_security_headers(std::string_view nonce) { return ::augur::invoke_observed(::augur::ContractSpec{"C-20", "92a56cc5", "src/http_security/security_headers.cpp:14"}, ostiarius::contracts::build_security_headers_checks, [&]() -> HeaderList { /* augur-inject:contract-wrap:92a56cc5 */
     std::string csp = "default-src 'self'; script-src 'self' 'nonce-";
     csp.append(nonce);
     csp += "'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: mediastream:; "

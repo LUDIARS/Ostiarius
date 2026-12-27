@@ -1,3 +1,4 @@
+// Domain: facility-location
 #include "config/facility_location.hpp"
 
 #include <charconv>
@@ -85,7 +86,7 @@ std::string trimmed(const Env& env, const char* key) {
 
 } // namespace
 
-std::optional<FacilityLocation> resolve_facility_location(const Env& env) { return ::augur::invoke_observed(::augur::ContractSpec{"C-23", "1e7ec0d1", "src/config/facility_location.cpp:86"}, ostiarius::contracts::resolve_facility_location_checks, [&]() -> std::optional<FacilityLocation> { /* augur-inject:contract-wrap:1e7ec0d1 */
+std::optional<FacilityLocation> resolve_facility_location(const Env& env) { return ::augur::invoke_observed(::augur::ContractSpec{"C-23", "1e7ec0d1", "src/config/facility_location.cpp:87"}, ostiarius::contracts::resolve_facility_location_checks, [&]() -> std::optional<FacilityLocation> { /* augur-inject:contract-wrap:1e7ec0d1 */
     const std::string lat_raw = trimmed(env, kLatKey);
     const std::string lon_raw = trimmed(env, kLonKey);
     const std::string radius_raw = trimmed(env, kRadiusKey);

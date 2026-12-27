@@ -83,8 +83,8 @@ better-sqlite3 13.0.3 + tsx。
 
 ### Portus の取り込み
 
-- commit (`47a523a`) を FetchContent で固定取得し、`cpp/` だけを組む。Portus が `find_package(Lorica 0.1 CONFIG)` で探す Lorica は、
-  Lapilli が取り込んだもの (`cab4f12`) へ redirect で向ける (SQLite と同じやり方)。Lapilli の `net` (Boost) は使わない。
+- commit (`92c4185`) を FetchContent で固定取得し、`cpp/` だけを組む。Portus が `find_package(Lorica 0.1 CONFIG)` で探す Lorica は、
+  先に取り込んだもの (`bf6e494`、契約つき。Celeritas が求める) に当てる。Lapilli の `net` (Boost) は使わない。
 - Portus は独自の `portus::Json` を持つ。Ostiarius の応答は `lapilli::Json` (nlohmann、JS 互換の文字列化) で組み立て、
   本文の文字列にしてから `portus::Reply` へ渡す (`server/portus_server.cpp` だけが境目)。
 
@@ -96,6 +96,8 @@ better-sqlite3 13.0.3 + tsx。
 - URL の解析は Lapilli の WHATWG サブセット (`lapilli::url`)。非 ASCII のホスト名 (IDNA) は punycode に
   変換せず不正として扱う。`CERNERE_*_URL`・`OSTIARIUS_PWA_ORIGIN`・CORS 許可リストに国際化ドメインを
   書くと、Node 版は起動し C++ 版は設定エラーで止まる (安全側)。
+- Windows の環境変数・起動の引数・インタフェースの名前は UTF-16 で読み、`native/src/text/wide_text.hpp` だけで UTF-8 にする。
+  壊れた並びは Node 版と同じく U+FFFD になる。
 - 数値の設定 (`OSTIARIUS_PORT` など) は Node 版と同じく `Number(text)` の結果 (NaN もありうる) を持ち、
   検査は使う側に任せる。`requireEnv` の失敗は `MissingEnvError` (main が文言を出して終了コード 1)。
 

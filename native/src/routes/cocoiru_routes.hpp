@@ -1,3 +1,4 @@
+// Domain: cocoiru-scoped-session
 #pragma once
 // server/routes/cocoiru-checkin.ts・cocoiru-native-session.ts の移植。Cocoiru の画面から、会場の LAN に居る利用者の出席の証明を出す。
 // Cookie も共通 token も使わず、このサービスのセッション (Bearer) と、操作ごとの Cernere の許可だけで認める。

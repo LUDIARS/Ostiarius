@@ -1,8 +1,13 @@
+// Domain: tls-acme-dns01
 // scripts/native/acme-parity が動かす C++ 版の側。ACME の CLI と LAN DNS の更新を、偽のサーバーに向けて動かす。
 // 差し替えるのは Cloudflare の URL・DNS の port・待ち時間・インタフェースだけ (node-side.ts と同じ)。結果を JSON 1 行で出す。
+#include <charconv>
 #include <cstdint>
 #include <iostream>
+#include <stdexcept>
 #include <string>
+#include <string_view>
+#include <system_error>
 #include <vector>
 
 #include "acme/cli.hpp"
@@ -27,13 +32,20 @@ std::vector<net::InterfaceAddress> read_interfaces(const std::string& text) {
     return out;
 }
 
+int port_of(std::string_view text) {
+    int port = 0;
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), port);
+    if (error != std::errc() || end != text.data() + text.size()) throw std::invalid_argument("PROBE_DNS_PORT must be a number");
+    return port;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
     const auto args = ostiarius::config::process_args(argc, argv);
     const auto env = ostiarius::config::process_env();
     const std::string base = env("PROBE_BASE").value_or("");
-    const int dns_port = std::stoi(env("PROBE_DNS_PORT").value_or("0"));
+    const int dns_port = port_of(env("PROBE_DNS_PORT").value_or("0"));
     Json waits = Json::array();
     std::int64_t skipped = 0;
 

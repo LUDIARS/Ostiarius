@@ -1,3 +1,4 @@
+// Domain: venue-registration
 #pragma once
 // server/venue-registration/attestation.ts の移植。会場ネットワーク限定の新規登録の attestation
 // (spec/feature/venue-registration.md §3)。本人確認をしないので sub は null、method / assurance は固定。

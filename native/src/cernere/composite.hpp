@@ -1,3 +1,4 @@
+// Domain: cocoiru-scoped-session
 #pragma once
 // server/vendor/cernere-composite のうち、Ostiarius が使う部分の移植 (composite.ts の交換と資格情報、service-session.ts)。
 // 利用者のログインをこのサービスの資格情報で交換し、操作のたびに Cernere の許可を取る。許可は使い回さず、再試行もしない。

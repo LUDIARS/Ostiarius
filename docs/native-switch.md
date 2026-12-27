@@ -158,4 +158,8 @@ CI では確かめられない、会場の PC・本物の相手・本物の端�
 順番は **Ostiarius が先、Cernere の C++ 版が後**。直していない Ostiarius は C++ 版の Cernere から 400 を受け、前の控えのまま新しい人が増えない。
 Cernere が C++ 版になったあとに Ostiarius を Node 版へ戻した場合も同じ (前の控えの人はそのまま使える)。
 
+Cernere との頼み方 (HTTP か、[サービス間の接続](../spec/interface/cernere-service-link.md)) が違っても、所属者だけを受け取ることと消す条件は同じ。
+接続の鍵 (`OSTIARIUS_SERVICE_LINK_KEY`) は、この入れ替えと同じ日には置かない。うまくいかないときに、どちらのせいか分からなくなる。
+この版の一式には `lorica_contracts.dll` が増え、データのフォルダに `chain-records.db` と `chain-records-guest.db` ができる。どちらも戻すときに消さなくてよい。
+
 ログに `所属者が 0 件と返りました` か `読めない行がある` が出たら、控えは消していない。Cernere の登録か応答を直せば、次の同期で追いつく。

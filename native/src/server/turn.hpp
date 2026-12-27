@@ -1,3 +1,4 @@
+// Domain: native-runtime
 #pragma once
 // Node 版はイベントループ 1 本で動くので、`await` と `await` の間に他の要求が割り込まない。C++ 版は同じ性質を
 // 1 つの実行権で保つ: ハンドラと定期処理は Turn を持って動き、外部への HTTP を待つ間だけ手放す。
@@ -7,6 +8,7 @@
 
 namespace ostiarius::server {
 
+// Thread-safety: thread-safe。再入はできない (Hold を持ったまま同じスレッドで Hold を作らない)。Release は Hold を持つスレッドだけが作る。
 class Turn {
 public:
     /** 実行権を取る。 */

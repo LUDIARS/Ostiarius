@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #include "http_security/nonce.hpp"
 
 #include <chrono>
@@ -78,7 +79,7 @@ bool RequestNonceStore::is_outstanding(const std::string& nonce) {
     return it != outstanding_.end() && it->second >= now_();
 }
 
-RequestNonceOutcome consume_request_nonce(RequestNonceStore& store, std::optional<std::string_view> nonce) { return ::augur::invoke_observed(::augur::ContractSpec{"C-19", "397b10d7", "src/http_security/nonce.cpp:79"}, ostiarius::contracts::consume_request_nonce_checks, [&]() -> RequestNonceOutcome { /* augur-inject:contract-wrap:397b10d7 */
+RequestNonceOutcome consume_request_nonce(RequestNonceStore& store, std::optional<std::string_view> nonce) { return ::augur::invoke_observed(::augur::ContractSpec{"C-19", "397b10d7", "src/http_security/nonce.cpp:80"}, ostiarius::contracts::consume_request_nonce_checks, [&]() -> RequestNonceOutcome { /* augur-inject:contract-wrap:397b10d7 */
     if (!nonce || nonce->empty()) return RequestNonceOutcome::missing;
     return store.consume(std::string(*nonce)) ? RequestNonceOutcome::accepted : RequestNonceOutcome::rejected;
 }, store, nonce); /* augur-inject:contract-end:397b10d7 */ }

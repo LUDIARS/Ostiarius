@@ -1,3 +1,4 @@
+// Domain: native-runtime
 #pragma once
 // setInterval の代わり。専用のスレッドで一定の間隔ごとに仕事をする (重ならない。前の回が長引けば次は遅れる)。
 
@@ -9,6 +10,7 @@
 
 namespace ostiarius::server {
 
+// Thread-safety: thread-compatible。job は専用のスレッドで 1 回ずつ動き、破棄は動いている回が終わるまで待つ (job の中から破棄しない)。
 class PeriodicJob {
 public:
     enum class FirstRun { after_interval, now };

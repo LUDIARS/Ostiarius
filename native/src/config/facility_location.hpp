@@ -1,3 +1,4 @@
+// Domain: facility-location
 #pragma once
 // server/facility-location.ts の移植。会場位置の設定 (spec/feature/gps-location-statement.md §2)。
 // OSTIARIUS_FACILITY_LAT / _LON (10 進度) / _RADIUS_M (正の整数 m)。3 値が揃って範囲内のときだけ返す。

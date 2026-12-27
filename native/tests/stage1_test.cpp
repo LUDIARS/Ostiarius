@@ -1,3 +1,4 @@
+// Domain: attestation-signing
 // 段1の物差し: 位置の宣言・会場登録・purpose guard・施設 ID・会場位置が Node 版と同じ答えを出すこと。
 // fixture は scripts/native/make-fixtures.ts が Node 版の関数から作る。
 #include <map>

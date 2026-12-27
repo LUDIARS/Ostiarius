@@ -1,3 +1,4 @@
+// Domain: onsite-mfa
 #pragma once
 // server/onsite-mfa/completion.ts の移植。kiosk で本人が確定した後に purpose:"mfa" で署名し、Cernere へだけ送る。
 // 出席 (Aedilis) へは送らない (MFA 用の attestation を出席に流用させない)。

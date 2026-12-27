@@ -1,0 +1,31 @@
+{
+  "name": "facility-location",
+  "description": "会場の位置の設定と、位置の宣言 (purpose:location) の署名。3 値の設定の検査と、/api/health や専用の経路で返す署名付きの宣言を持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)server/(?:facility-location|location-statement)\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)server/routes/location\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)test/location-statement\\.test\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/config/(?:facility_location)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/attestation/(?:location_statement)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/contracts/(?:resolve_facility_location|sign_location_statement)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"facility-location\" domain: 会場の位置の設定と、位置の宣言 (purpose:location) の署名。3 値の設定の検査と、/api/health や専用の経路で返す署名付きの宣言を持つ。",
+  "specRefs": [
+    "spec/feature/gps-location-statement.md"
+  ],
+  "rationale": "人の出席ではなく会場そのものの宣言で、GLAB が読む形式の都合で変わる。"
+}

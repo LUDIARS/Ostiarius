@@ -8,13 +8,10 @@
       "pathPattern": "/server/aedilis-register\\.ts"
     },
     {
-      "namePattern": "registerGatewayKey"
-    },
-    {
-      "namePattern": "provisionGatewayKey"
-    },
-    {
       "pathPattern": "(^|/)server/aedilis-register\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/checkin/(?:gateway_registration)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"aedilis-registration\" domain: attestation 検証鍵として、ゲートウェイ公開鍵を Aedilis の gateway_registry へ登録する外部接点。env が揃えば起動時に自己登録 (2xx成功/4xx即諦め/5xxリトライ)、揃わなければ起動ログPEMの手動 provision にフォールバック。",

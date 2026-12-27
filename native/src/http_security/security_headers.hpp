@@ -1,3 +1,4 @@
+// Domain: lan-http-security
 #pragma once
 // server/http-security/security-headers.ts と secure-context.ts の移植
 // (spec/feature/lan-https-and-lan-url.md §8、C-20)。

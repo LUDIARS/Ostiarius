@@ -1,3 +1,4 @@
+// Domain: cernere-integration
 #include "cernere/attestation_submit.hpp"
 
 #include <algorithm>
@@ -72,11 +73,11 @@ bool has_code(std::span<const std::string_view> codes, std::string_view code) no
     return std::find(codes.begin(), codes.end(), code) != codes.end();
 }
 
-SubmitError submit_onsite_mfa_attestation(const SubmitOptions& options, const std::string& attestation) { return ::augur::invoke_observed(::augur::ContractSpec{"C-13", "5ab604a0", "src/cernere/attestation_submit.cpp:72"}, ostiarius::contracts::submit_onsite_mfa_attestation_checks, [&]() -> SubmitError { /* augur-inject:contract-wrap:5ab604a0 */
+SubmitError submit_onsite_mfa_attestation(const SubmitOptions& options, const std::string& attestation) { return ::augur::invoke_observed(::augur::ContractSpec{"C-13", "5ab604a0", "src/cernere/attestation_submit.cpp:73"}, ostiarius::contracts::submit_onsite_mfa_attestation_checks, [&]() -> SubmitError { /* augur-inject:contract-wrap:5ab604a0 */
     return submit({"/api/mfa/onsite/attestations", "mfa", kOnsiteMfaCodes}, options, attestation);
 }, options, attestation); /* augur-inject:contract-end:5ab604a0 */ }
 
-SubmitError submit_venue_registration_attestation(const SubmitOptions& options, const std::string& attestation) { return ::augur::invoke_observed(::augur::ContractSpec{"C-25", "14ba58c2", "src/cernere/attestation_submit.cpp:76"}, ostiarius::contracts::submit_venue_registration_attestation_checks, [&]() -> SubmitError { /* augur-inject:contract-wrap:14ba58c2 */
+SubmitError submit_venue_registration_attestation(const SubmitOptions& options, const std::string& attestation) { return ::augur::invoke_observed(::augur::ContractSpec{"C-25", "14ba58c2", "src/cernere/attestation_submit.cpp:77"}, ostiarius::contracts::submit_venue_registration_attestation_checks, [&]() -> SubmitError { /* augur-inject:contract-wrap:14ba58c2 */
     return submit({"/api/auth/venue-registration/attestations", "registration", kVenueRegistrationCodes}, options, attestation);
 }, options, attestation); /* augur-inject:contract-end:14ba58c2 */ }
 

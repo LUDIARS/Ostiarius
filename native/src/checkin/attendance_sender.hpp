@@ -1,3 +1,4 @@
+// Domain: attendance-delivery
 #pragma once
 // server/attendance-delivery.ts の移植。出席用の attestation を Aedilis へ送り、記録された結果だけを返す。
 // 資格情報は Ostiarius に留まり、ブラウザには結果だけが渡る。
