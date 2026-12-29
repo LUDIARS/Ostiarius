@@ -29,8 +29,7 @@ std::string query_of(const Json& payload) {
 std::string url_of(const std::string& base_url, IdentityCommand command, const Json& payload) {
     switch (command) {
     case IdentityCommand::roster: return origin_of(base_url) + "/api/identity/roster" + query_of(payload);
-    // 今の口は施設を受け取らない (spec/interface/cernere-passkey-export.md)。
-    case IdentityCommand::passkey_export: return base_url + "/api/auth/passkey/export";
+    case IdentityCommand::passkey_export: return base_url + "/api/auth/passkey/export" + query_of(payload);
     case IdentityCommand::face_consents: return origin_of(base_url) + "/api/identity/face-consents" + query_of(payload);
     case IdentityCommand::face_revocations: return origin_of(base_url) + "/api/identity/face-revocations" + query_of(payload);
     case IdentityCommand::revoke_face_consent: break;

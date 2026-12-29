@@ -8,7 +8,7 @@ import { isDeepStrictEqual } from 'node:util';
 import Database from 'better-sqlite3';
 import { signAttestation } from '../../../server/attestation.ts';
 import { enqueueOutbox } from '../../../server/db.ts';
-import type { Scenario, Side, UpstreamHandler, World } from './harness.ts';
+import { PASSKEY_EXPORT, type Scenario, type Side, type UpstreamHandler, type World } from './harness.ts';
 import { aedilisEnv, FACILITY_ID, nonce, recorded, world } from './scenarios-checkin.ts';
 import { withFaces } from './scenarios-identity.ts';
 import type { ProjectMessage } from './project-socket.ts';
@@ -75,14 +75,14 @@ async function profiles(side: Side): Promise<void> {
   side.record('つながったあとのログ', lines.slice(lines.findIndex((line) => line.includes('project WS connected'))).filter((line) => /project WS|profile 取得失敗/.test(line)).sort());
 }
 
-const EXPORT = '/api/auth/passkey/export';
+const isExport = ({ path }: { path: string }): boolean => path.split('?')[0] === PASSKEY_EXPORT;
 
 /** 定期の passkey 同期。1 秒ごとに来るので、答えを替えてから 2 回ぶん待てば、替えたあとの答えが必ず 1 回は入る。 */
 async function passkeySync(side: Side): Promise<void> {
   const credential = { userId: 'user-1', credentialId: 'cred-1', publicKey: 'key-1', counter: 4, transports: ['usb'], roles: ['student', 'staff'] };
-  const count = () => side.upstream.background.filter(({ path }) => path === EXPORT).length;
+  const count = () => side.upstream.background.filter(isExport).length;
   const sync = async (label: string, reply: ReturnType<UpstreamHandler>): Promise<void> => {
-    side.upstream.on(`GET ${EXPORT}`, () => reply);
+    side.upstream.on(`GET ${PASSKEY_EXPORT}`, () => reply);
     const target = count() + 2;
     await side.until(label, () => count() >= target);
     side.recordRows(label, 'SELECT user_id, credential_id, public_key, counter, transports, roles FROM credentials ORDER BY credential_id');
@@ -97,7 +97,7 @@ async function passkeySync(side: Side): Promise<void> {
   await sync('一覧が空でも消さない', { body: { credentials: [] } });
   side.record('project のログイン', projectLogins(side));
   side.record('同期の結果', [...new Set(side.log.split(/\r?\n/).filter((line) => /passkey sync ok|HTTP 500/.test(line)))].sort());
-  side.record('最後の要求の token', side.upstream.background.filter(({ path }) => path === EXPORT).at(-1)!.headers.authorization);
+  side.record('最後の要求の token', side.upstream.background.filter(isExport).at(-1)!.headers.authorization);
 }
 
 const REGISTER = 'POST /api/admin/gateways';

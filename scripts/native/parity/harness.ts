@@ -46,6 +46,8 @@ const BACKGROUND_PATHS = /^\/(?:v1\/health|api\/auth\/passkey\/export|api\/ident
 /** このサービス自身のログインは、期限と再接続の都合で来るので、要求の記録には入れない。 */
 const isBackground = (received: UpstreamRequest): boolean =>
   BACKGROUND_PATHS.test(received.path) || (received.path === '/api/auth/login' && received.body.includes('"project_credentials"'));
+/** C++ 版だけが、passkey をこの会場の所属者に絞って求める (決めた違い。spec/interface/cernere-passkey-export.md)。 */
+export const PASSKEY_EXPORT = '/api/auth/passkey/export';
 const IGNORED_HEADERS = new Set(['date', 'connection', 'keep-alive', 'content-length', 'transfer-encoding', 'x-request-id']);
 
 async function freePort(): Promise<number> {
@@ -217,9 +219,15 @@ export class Side {
     this.transcript.push({ label, upstream: this.upstream.requests.filter((received) => received.path === path).map((received) => this.describe(received, Date.now())) });
   }
 
+  /** passkey の同期の要求。側ごとに決めた形なら同じ印に、外れていれば来たままにする (比べると差になる)。 */
+  private pathOf(received: UpstreamRequest): string {
+    const expected = this.name === 'cpp' ? `${PASSKEY_EXPORT}?facilityId=${this.world.env.OSTIARIUS_FACILITY_ID}` : PASSKEY_EXPORT;
+    return received.path === expected ? '<passkey export>' : received.path;
+  }
+
   private describe(received: UpstreamRequest, at: number): unknown {
     return {
-      method: received.method, path: this.normalizer.text(received.path, at),
+      method: received.method, path: this.normalizer.text(this.pathOf(received), at),
       authorization: this.normalizer.text(received.headers.authorization ?? '', at),
       contentType: (received.headers['content-type'] ?? '').replace(/boundary=.*/, 'boundary=…'),
       body: received.headers['content-type']?.startsWith('application/json')

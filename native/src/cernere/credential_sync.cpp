@@ -44,16 +44,54 @@ std::optional<store::CredentialInput> read_credential(const Json& item) {
     return out;
 }
 
-std::vector<store::CredentialInput> fetch_credentials(const CredentialSyncOptions& options) {
-    const auto answer = options.call(IdentityCommand::passkey_export, Json::object(), std::nullopt);
+/** facilityIds が無い行は要求の facilityId での絞り込みを信じる。あれば自分の会場を含むこと。 */
+bool belongs_to(const Json& item, const std::string& facility_id) {
+    const auto* ids = server::field(item, "facilityIds");
+    if (!ids || !ids->is_array()) return true;
+    const auto facilities = strings_of(ids);
+    return std::ranges::find(facilities, facility_id) != facilities.end();
+}
+
+struct Export {
+    std::vector<store::CredentialInput> credentials;
+    /** 応答が「この会場の全部」と言っている (C++ 版の Cernere)。Node 版は言わないので、控えから消す根拠にしない。 */
+    bool is_complete = false;
+    bool has_unreadable = false;
+};
+
+Export fetch_credentials(const CredentialSyncOptions& options) {
+    const auto answer = options.call(IdentityCommand::passkey_export, Json{{"facilityId", options.facility_id}}, std::nullopt);
     if (!answer.body) throw std::runtime_error("export failed: " + answer.failure);
-    std::vector<store::CredentialInput> out;
-    const auto* items = server::field(answer.body, "credentials");
+    const auto& body = answer.body;
+    Export out;
+    if (const auto* facility = server::field(body, "facilityId")) {
+        if (!facility->is_string() || facility->get<std::string>() != options.facility_id) throw std::runtime_error("別の会場の応答です");
+        out.is_complete = true;
+    }
+    const auto* items = server::field(body, "credentials");
     if (!items || !items->is_array()) return out;
     for (const auto& item : *items) {
-        if (auto parsed = read_credential(item)) out.push_back(std::move(*parsed));
+        auto parsed = read_credential(item);
+        if (!parsed) out.has_unreadable = true;
+        else if (belongs_to(item, options.facility_id)) out.credentials.push_back(std::move(*parsed));
     }
     return out;
+}
+
+/** 応答に無い行を消してよいか。所属の登録漏れや崩れた応答で、会場の全員が使えなくなるのを防ぐ。 */
+bool may_remove(const Export& received, const CredentialSyncOptions& options) {
+    if (!received.is_complete) return false;
+    if (received.has_unreadable) {
+        options.log("[ostiarius] passkey sync 警告: 読めない行があるので、応答に無い公開鍵を消していません");
+        return false;
+    }
+    const auto cached = options.db.count_credentials();
+    if (received.credentials.empty() && cached > 0) {
+        options.log("[ostiarius] passkey sync 警告: この会場の所属者が 0 件と返りました。控えの " + std::to_string(cached) +
+                    " 件は消していません。Cernere でこの会場の所属の登録を確かめてください");
+        return false;
+    }
+    return true;
 }
 
 } // namespace
@@ -61,10 +99,15 @@ std::vector<store::CredentialInput> fetch_credentials(const CredentialSyncOption
 std::int64_t sync_credentials(const CredentialSyncOptions& options) {
     const auto total = [&] { return "(cache total=" + std::to_string(options.db.count_credentials()) + ")"; };
     try {
-        const auto credentials = fetch_credentials(options);
-        options.db.upsert_credentials(credentials);
-        const auto synced = static_cast<std::int64_t>(credentials.size());
-        options.log("[ostiarius] passkey sync ok: upserted " + std::to_string(synced) + " " + total());
+        const auto received = fetch_credentials(options);
+        std::string removed;
+        if (may_remove(received, options)) {
+            removed = ", removed " + std::to_string(options.db.replace_credentials(received.credentials));
+        } else {
+            options.db.upsert_credentials(received.credentials);
+        }
+        const auto synced = static_cast<std::int64_t>(received.credentials.size());
+        options.log("[ostiarius] passkey sync ok: upserted " + std::to_string(synced) + removed + " " + total());
         return synced;
     } catch (const std::exception& error) {
         options.log(std::string("[ostiarius] passkey sync 失敗: ") + error.what() + " — 前回キャッシュで継続 " + total());

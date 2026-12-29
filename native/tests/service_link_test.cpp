@@ -215,7 +215,7 @@ LAPILLI_TEST("the sync over the link stores the same rows as over HTTP") {
         const ostiarius::test::TempDir dir;
         auto db = store::Store::open(dir.path / "ostiarius.db");
         const auto silent = [](const std::string&) {};
-        const auto synced = cernere::sync_credentials({db, call, silent});
+        const auto synced = cernere::sync_credentials({db, call, "place", silent});
         const auto faces = cernere::sync_face_data({db, call, "place", silent});
         const auto review = ostiarius::face::list_review_candidates(db, {call, "place", {"staff"}});
         std::string out = std::to_string(synced) + " " + std::to_string(db.count_credentials()) + " " + lapilli::json::stringify(faces.to_json());
@@ -237,6 +237,28 @@ LAPILLI_TEST("the sync over the link stores the same rows as over HTTP") {
     LAPILLI_CHECK_EQ(fake.taken().at(0), R"(identity face-consent/revoke {"userId":"u","facilityId":"place","revokedBy":"s"})");
     fake.refuse("identity face-consent/revoke", "forbidden", "Forbidden");
     LAPILLI_CHECK(!consent.revoke_consent({"u", "s"}));
+}
+
+LAPILLI_TEST("over the link too, only this venue's passkeys stay") {
+    const KeyPair own;
+    FakeCernere fake(own);
+    Venue venue(fake, own, fake.key.fingerprint);
+    const server::Turn::Hold hold(venue.turn);
+    const ostiarius::test::TempDir dir;
+    auto db = store::Store::open(dir.path / "ostiarius.db");
+    const auto sync = [&](Json answer) {
+        fake.answer("identity passkey-export", answer);
+        cernere::sync_credentials({db, wire::identity_over_link(venue.link, "place"), "place", [](const std::string&) {}});
+        std::string ids;
+        for (const char* id : {"left", "stays", "other"}) ids += db.get_credential(id) ? std::string(id) + " " : "";
+        return ids;
+    };
+    const auto row = [](const char* id, const char* facility) {
+        return Json{{"userId", id}, {"credentialId", id}, {"publicKey", "k"}, {"facilityIds", Json::array({facility})}};
+    };
+    LAPILLI_CHECK_EQ(sync({{"facilityId", "place"}, {"credentials", Json::array({row("left", "place"), row("stays", "place"), row("other", "elsewhere")})}}), "left stays ");
+    LAPILLI_CHECK_EQ(sync({{"facilityId", "place"}, {"credentials", Json::array({row("stays", "place")})}}), "stays ");
+    LAPILLI_CHECK_EQ(sync({{"facilityId", "place"}, {"credentials", Json::array()}}), "stays ");
 }
 
 LAPILLI_TEST("the profile is read with the same request as over the WebSocket") {

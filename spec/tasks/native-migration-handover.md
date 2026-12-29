@@ -93,6 +93,11 @@ npm ci && npm run typecheck && npx vitest run            # Node 版 (304 件)
 - まだ確かめていないこと: 会場の Windows 機での起動、本物の Cernere・Aedilis・Excubitor・Cloudflare・Let's Encrypt・face-sidecar・
   本物の端末との通し、長時間の稼働。どれも手順書 §4 の項目に入れた。手元 (Linux) では 40 万回の要求と 400 回の同期でメモリが増えないことまで見た。
 
+### 決めた違い: passkey は会場の所属者だけ (2026-12-24 利用者の決定)
+
+C++ 版だけが `passkey/export?facilityId=` で求める。Node 版は直さない。並走では `harness.ts` が、側ごとに決めた形の要求を同じ印にして比べる
+(どちらかが決めた形から外れれば差になる)。会場へ入れる前の確認は [`docs/native-switch.md`](../../docs/native-switch.md) §8。
+
 ## 6. これまでに踏んだ落とし穴
 
 - **Windows (MSVC)**: 警告をエラー扱いにしている。`std::getenv` は C4996 で止まる → `config::process_env()` を使う。
