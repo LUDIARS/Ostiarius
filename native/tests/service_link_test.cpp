@@ -20,6 +20,7 @@
 #include "lapilli/test/check.hpp"
 #include "portus/cbor.hpp"
 #include "portus/crypto.hpp"
+#include "portus/service_frame.hpp"
 #include "portus/tls_mutual.hpp"
 #include "temp_dir.hpp"
 #include "wire/service_link.hpp"
@@ -269,6 +270,20 @@ LAPILLI_TEST("refusals keep their kind, and the session is opened again after th
         const auto until = std::chrono::steady_clock::now() + 5s;
         while (!ask("roster").result && std::chrono::steady_clock::now() < until) std::this_thread::sleep_for(20ms);
     }) == "ok");
+}
+
+LAPILLI_TEST("an answer larger than one frame arrives whole") {
+    const KeyPair own;
+    FakeCernere fake(own);
+    Venue venue(fake, own, fake.key.fingerprint);
+    const server::Turn::Hold hold(venue.turn);
+    Json users = Json::array();
+    for (int i = 0; i < 10'000; ++i) users.push_back(Json{{"userId", "user-" + std::to_string(i)}, {"hint", "A.M."}, {"roles", Json::array({"member"})}});
+    const Json roster{{"users", std::move(users)}};
+    LAPILLI_CHECK(lapilli::json::stringify(roster).size() > std::size_t{10} * portus::kServiceFrameMaxWireBytes);
+    fake.answer("identity roster", roster);
+    const auto answer = venue.link.command("identity", "roster", Json::object(), 10s);
+    LAPILLI_CHECK(answer.result == roster);
 }
 
 LAPILLI_TEST("no answer, a stranger's key and a stop all end the wait") {
