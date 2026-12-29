@@ -34,7 +34,7 @@
 4. QR コードは自前で書く (`qrcode` npm の出力と突き合わせる)
 5. arm64 の CI は保証しない
 6. ACME CLI も C++ に移す (段6)
-7. catalog は Excubitor の形式に揃える (段7。常駐の実行ファイル用に `runtime: native` が入った。案は `docs/native-switch/catalog.patch`)
+7. catalog は Excubitor の形式に揃える (段7。常駐の実行ファイル用に `runtime: native` が入った。切り替えは PR #18)
 8. Cernere への `wss://` は Portus の WebSocket クライアントに足す (段5の前に Portus 側の PR で)
 
 利用者への報告は**日本語**。毎回の報告の最後に「判断が要ること」(無ければ無いと書く) を付ける。
@@ -87,8 +87,8 @@ npm ci && npm run typecheck && npx vitest run            # Node 版 (304 件)
 
 手順・戻し方・会場で確かめる項目は [`docs/native-switch.md`](../../docs/native-switch.md)。**利用者の指示があるまで始めない。**
 
-- `excubitor.catalog.yaml` は変えていない。main に入れて取り込むとその PC で効くので、案は `docs/native-switch/catalog.patch` に置いた。
-  Excubitor (`efcba3e`) の読み込みと起動前の検査に掛けて確かめてある。catalog を直したら patch も作り直す (CI が当たることを見る)。
+- `excubitor.catalog.yaml` は PR #18 で C++ 版の起動に替えた。main に入れて取り込むとその PC で効くので、一式を置いてから入れる。
+  Excubitor (`efcba3e`) の読み込みと起動前の検査に掛けて確かめてある。
 - 配る一式は `scripts/native/bundle-windows.ps1` が作り、`bundle-smoke.ts` が PATH に頼らず動くことと OS の証明書ストアでの検証を確かめる。
 - まだ確かめていないこと: 会場の Windows 機での起動、本物の Cernere・Aedilis・Excubitor・Cloudflare・Let's Encrypt・face-sidecar・
   本物の端末との通し、長時間の稼働。どれも手順書 §4 の項目に入れた。手元 (Linux) では 40 万回の要求と 400 回の同期でメモリが増えないことまで見た。

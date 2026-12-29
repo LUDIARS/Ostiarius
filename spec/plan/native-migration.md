@@ -25,7 +25,7 @@ C++ 移行と同じ流儀で進める前提で、Ostiarius 固有の論点を洗
    Excubitor のスキーマ (`runtime`: docker-compose / docker / node / python / dev-process-md / app / android) には
    常駐する実行ファイルのサーバーを表すものがまだ無い (`app` は port を持たない利用者起動のアプリ向け)。
    段7の前に Excubitor 側の書き方を確かめ、無ければ Excubitor 側に足してもらってから合わせる。
-   → Excubitor に `runtime: native` (`exec` と `exec_args` を shell なしで直接起動) が入った (2026-12-14、#303)。案は `docs/native-switch/catalog.patch`。
+   → Excubitor に `runtime: native` (`exec` と `exec_args` を shell なしで直接起動) が入った (2026-12-14、#303)。切り替えは PR #18。
 9. **Cernere への `wss://` は Portus で持つ** (2026-12-14)。Portus の WebSocket クライアント (`ws/client.cpp`) に
    TLS (クライアント側) と `Sec-WebSocket-Protocol` を足し、Ostiarius はそれを使う (段5)。HTTPS の待受 (4) と同じ流儀。
 
