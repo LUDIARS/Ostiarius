@@ -4,7 +4,7 @@
 #     crypto を使う (HTTP は Portus なので net は組まない)。nlohmann_json は Lapilli 経由。
 #   - Lorica: 契約 (Lorica::contracts) つきの版を先に取り込み、Lapilli・Portus・Celeritas に同じものを使わせる。
 #   - Portus (cpp/): HTTP / HTTPS の待受、HTTP と WebSocket のクライアント。commit で固定。
-#   - Celeritas: サービスどうしの接続 (同じ PC は共有メモリ、別の PC は wss)。commit で固定。
+#   - Celeritas: サービスどうしの接続 (同じ PC は管、別の PC は wss)。Portus と必ず一緒に上げる。commit で固定。
 #   - OpenSSL 3 以上 (システム)。Ed25519・AES-256-GCM・ECDSA / RSA の検証・X.509。
 #   - SQLite: better-sqlite3 13.0.3 が同梱している amalgamation (Node 版と同じ実体)。npm の tarball を固定。
 # FETCHCONTENT_SOURCE_DIR_<NAME> で取得済みのコピーを指せる (LORICA / JSON / PORTUS / CELERITAS / OSTIARIUS_SQLITE)。
@@ -74,7 +74,7 @@ set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(PORTUS_WITH_POSTGRES OFF CACHE STRING "" FORCE)
 FetchContent_Declare(portus
   GIT_REPOSITORY https://github.com/LUDIARS/Portus.git
-  GIT_TAG 032c778e004f2ac756400036f94c1ea83003b38b
+  GIT_TAG 32659970a4f9f148aab6de10033bbf2ea40adcc7
   SOURCE_SUBDIR cpp)
 FetchContent_MakeAvailable(portus)
 
@@ -82,5 +82,5 @@ FetchContent_MakeAvailable(portus)
 set(CELERITAS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(celeritas
   GIT_REPOSITORY https://github.com/LUDIARS/Celeritas.git
-  GIT_TAG e59ac62f2c1635d1f325eebc95b90a10e45600d0)
+  GIT_TAG 5d125355e3b22c751a99a2fb29b551ed59417d58)
 FetchContent_MakeAvailable(celeritas)

@@ -48,7 +48,7 @@ public:
     [[nodiscard]] const std::string& key_sha256() const;
     /** セッションを開く間も含めて timeout まで待つ。届かなければ std::runtime_error (届いたかは分からないことがある)。 */
     CommandAnswer command(const std::string& module, const std::string& action, const lapilli::Json& payload, std::chrono::milliseconds timeout);
-    /** 待っている command を失敗させ、接続を閉じる。以後の command は失敗する。 */
+    /** 頼んだ command の答えを 1 秒まで待ってから、接続を閉じる。届かなかった command と、以後の command は失敗する。 */
     void stop();
 
 private:
