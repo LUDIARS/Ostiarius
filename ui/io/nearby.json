@@ -1,0 +1,38 @@
+{
+ "format": "ostiarius-ui-io/1",
+ "scene": "nearby",
+ "title": "近くのスマホで入る",
+ "address": "#nearby",
+ "menu": false,
+ "own": true,
+ "state": {"id":""},
+ "needs": [{"part":"nearby-check","why":"QR を読まずに、持っているスマホで本人だと確かめます。"}],
+ "parts": ["nearby-check"],
+ "reads": [
+  {
+   "op": "attend.nearby-ready",
+   "level": "read",
+   "about": "近くのスマホで確かめる用意が、この端末にあるか",
+   "route": "GET /kiosk/proximity/capabilities",
+   "input": {},
+   "output": {"felica":{"type":"boolean","text":"真偽","required":true},"passkey":{"type":"boolean","text":"真偽","required":true}},
+   "empty": [],
+   "errors": {"kiosk_unauthorized":"この端末は、会場の端末として開かれていません。職員に知らせてください。","lan_only":"会場のネットワークの中でだけ使えます。","secure_transport_required":"この開き方では使えません。職員に知らせてください。"},
+   "parts": ["nearby-check"]
+  },
+  {
+   "op": "attend.session",
+   "level": "read",
+   "about": "出席の確かめの様子",
+   "route": "GET /kiosk/identity/session/:id",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.id}"]}},
+   "output": {"state":{"type":"string","enum":["idle","scanning","challenging","issued","fallback"],"text":"`idle` `scanning` `challenging` `issued` `fallback`","required":true}},
+   "empty": [],
+   "errors": {"kiosk_unauthorized":"この端末は、会場の端末として開かれていません。職員に知らせてください。","session_expired":"時間が切れました。はじめの画面から、もう一度始めてください。"},
+   "note": "読むだけでは、終わりの時刻は延びない。",
+   "parts": ["nearby-check"]
+  }
+ ],
+ "acts": [],
+ "links": ["#kiosk"]
+}

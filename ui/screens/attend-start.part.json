@@ -1,0 +1,32 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "attend-start",
+  "title": "出席のしかたを選ぶ所",
+  "own": true,
+  "emits": { "face": ["id"], "passkey": ["id"], "nearby": ["id"] },
+  "body": [
+    {
+      "type": "action",
+      "label": "顔で出席する",
+      "op": "attend.start",
+      "input": { "purpose": "verify" },
+      "look": "main",
+      "emit": { "event": "face", "with": { "id": "{$result.sessionId}" } }
+    },
+    {
+      "type": "action",
+      "label": "スマホのパスキーで出席する",
+      "op": "attend.start",
+      "input": { "purpose": "verify" },
+      "emit": { "event": "passkey", "with": { "id": "{$result.sessionId}" } }
+    },
+    {
+      "type": "action",
+      "label": "近くのスマホで施設に入る",
+      "op": "attend.start",
+      "input": { "purpose": "verify" },
+      "emit": { "event": "nearby", "with": { "id": "{$result.sessionId}" } }
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+ "format": "ostiarius-ui-io/1",
+ "scene": "face",
+ "title": "顔で出席",
+ "address": "#face",
+ "menu": false,
+ "own": true,
+ "state": {"id":""},
+ "needs": [{"part":"face-check","why":"カメラを見て、案内の通りに動くと、出席が記録されます。"}],
+ "parts": ["face-check"],
+ "reads": [
+  {
+   "op": "attend.face",
+   "level": "read",
+   "about": "顔の確かめの今と、次にしてもらう動き",
+   "route": "GET /kiosk/identity/session/:id/face",
+   "planned": {"route":"GET /kiosk/identity/session/:id/face","why":"案内は今、コマを送った答えにだけ載る。カメラの部品はコマを送るだけにして、案内は宣言で見せるので、様子を読む口が要る。"},
+   "input": {"id":{"type":"string","required":true,"from":["{$props.id}"]}},
+   "output": {
+    "attendance": {"type":["string","null"],"enum":["recorded","pending",null],"text":"`recorded` `pending` (空あり)","required":true},
+    "challenge": {"type":["string","null"],"enum":["blink","turn_left","turn_right","nod",null],"text":"`blink` `turn_left` `turn_right` `nod` (空あり)","required":true},
+    "retry": {"type":"boolean","text":"真偽","required":true},
+    "state": {"type":"string","enum":["idle","scanning","challenging","issued","fallback"],"text":"`idle` `scanning` `challenging` `issued` `fallback`","required":true}
+   },
+   "empty": [],
+   "errors": {"kiosk_unauthorized":"この端末は、会場の端末として開かれていません。職員に知らせてください。","session_expired":"時間が切れました。はじめの画面から、もう一度始めてください。","face_disabled":"今は顔で確かめられません。パスキーを使ってください。"},
+   "note": "`retry` は、暗い、動いた、などで撮り直しが要る時に立つ。",
+   "parts": ["face-check"]
+  }
+ ],
+ "acts": [],
+ "links": ["#kiosk"]
+}

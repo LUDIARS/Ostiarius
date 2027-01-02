@@ -1,0 +1,22 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "kiosk",
+  "title": "出席",
+  "about": "会場の端末の、はじめの画面です。",
+  "own": true,
+  "needs": [{ "part": "attend-start", "why": "来た人が、1 回押すだけで出席を始めます。" }, { "part": "mfa-notice", "why": "ログインの確かめを待っている人に、ここで気づいてもらいます。" }],
+  "body": [
+    { "type": "part", "part": "mfa-notice", "on": { "open": { "go": "mfa" } } },
+    {
+      "type": "part",
+      "part": "attend-start",
+      "on": {
+        "face": { "go": "face", "with": { "id": "{$event.id}" } },
+        "passkey": { "go": "passkey", "with": { "id": "{$event.id}" } },
+        "nearby": { "go": "nearby", "with": { "id": "{$event.id}" } }
+      }
+    },
+    { "type": "link", "label": "パスキーをまだ登録していない", "go": "passkey-register" }
+  ]
+}

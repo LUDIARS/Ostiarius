@@ -1,0 +1,45 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "review-decide",
+  "title": "写真のまま認めるか、断る所",
+  "own": true,
+  "props": { "userId": { "type": "text" } },
+  "emits": { "done": [] },
+  "reads": { "all": { "op": "review.candidates" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.all.candidates",
+      "key": "userId",
+      "where": [{ "path": "userId", "is": "{$props.userId}" }, { "path": "state", "is": "pending" }],
+      "empty": "写真の申請はありません。",
+      "title": "写真で決める",
+      "body": [
+        {
+          "type": "action",
+          "label": "この写真のまま認める",
+          "op": "review.approve",
+          "input": { "userId": "{userId}", "mode": "promote-photo" },
+          "confirm": "{hint} の登録を、出された写真 1 枚で認めます。撮り直すより、見分ける力は落ちます。目の前の本人と写真を見比べましたか。",
+          "done": "認めました。次から、顔で出席できます。",
+          "emit": { "event": "done" }
+        },
+        {
+          "type": "form",
+          "title": "断る",
+          "fields": [{ "name": "reason", "label": "断る訳", "input": "text", "required": true, "max": 256 }],
+          "submit": {
+            "label": "断って、写真を消す",
+            "op": "review.reject",
+            "input": { "userId": "{userId}" },
+            "look": "danger",
+            "confirm": "{hint} の申請を断り、写真と顔のデータをこの端末から消します。元には戻せません。\n訳: {$input.reason}",
+            "done": "断りました。写真と申請を消しました。",
+            "emit": { "event": "done" }
+          }
+        }
+      ]
+    }
+  ]
+}

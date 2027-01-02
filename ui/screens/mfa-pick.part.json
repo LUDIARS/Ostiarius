@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "mfa-pick",
+  "title": "待っている依頼を選ぶ所",
+  "own": true,
+  "emits": { "pick": ["id"] },
+  "reads": { "mfa": { "op": "mfa.current" } },
+  "body": [
+    { "type": "text", "when": { "path": "$reads.mfa.session", "empty": true }, "value": "待っている依頼はありません。ログインの画面からやり直してください。", "tone": "soft" },
+    {
+      "type": "link",
+      "when": { "path": "$reads.mfa.session", "empty": false },
+      "label": "ログインしているのは自分です",
+      "emit": { "event": "pick", "with": { "id": "{$reads.mfa.session.sessionId}" } }
+    }
+  ]
+}

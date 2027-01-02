@@ -1,0 +1,35 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "enroll-consent",
+  "title": "生徒が同意の文を読んで、答える所",
+  "own": true,
+  "props": { "userId": { "type": "text", "default": "", "about": "この人の登録だけを扱う。空なら、だれの登録でも" } },
+  "reads": { "now": { "op": "enroll.current" } },
+  "body": [
+    {
+      "type": "section",
+      "when": [
+        { "path": "$reads.now.step", "is": "consent" },
+        { "any": [{ "path": "$props.userId", "empty": true }, { "path": "$reads.now.userId", "is": "{$props.userId}" }] }
+      ],
+      "title": "生徒本人が読んで、答えてください",
+      "body": [
+        { "type": "text", "value": "{$reads.now.hint}", "tone": "soft" },
+        { "type": "text", "value": "{$reads.now.consentText}" },
+        {
+          "type": "form",
+          "fields": [{ "name": "accepted", "label": "中身が分かり、同意します", "input": "checkbox", "required": true }],
+          "submit": {
+            "label": "同意して、撮影に進む",
+            "op": "enroll.consent",
+            "input": { "enrollId": "{$reads.now.enrollId}" },
+            "look": "main",
+            "confirm": "{$reads.now.hint} の同意を記録します。",
+            "done": "同意を記録しました。"
+          }
+        }
+      ]
+    }
+  ]
+}

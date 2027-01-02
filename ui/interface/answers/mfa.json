@@ -1,0 +1,20 @@
+{
+  "mfa.current": {
+    "level": "read",
+    "about": "この端末で確かめるのを待っている、ログインの依頼。1 度に 1 件だけ",
+    "route": "GET /kiosk/mfa/current",
+    "at": "native/src/routes/onsite_mfa_routes.cpp",
+    "output": { "session": { "?": true, "sessionId": "text", "expiresAt": "ms" } },
+    "errors": ["kiosk_unauthorized"]
+  },
+  "mfa.result": {
+    "level": "read",
+    "about": "ログインの依頼 1 件の結果",
+    "route": "GET /api/mfa/onsite/sessions/:sessionId",
+    "at": "native/src/routes/onsite_mfa_routes.cpp",
+    "find": "/api/mfa/onsite/sessions/:sessionId",
+    "input": { "sessionId": "text" },
+    "output": { "state": "=waiting|submitted|rejected|expired", "error?": "text" },
+    "errors": ["lan_required", "session_not_found"]
+  }
+}

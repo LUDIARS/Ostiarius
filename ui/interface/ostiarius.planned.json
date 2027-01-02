@@ -1,0 +1,13 @@
+{
+ "format": "ludiars-ui/1",
+ "kind": "operations",
+ "name": "ostiarius",
+ "contract": "os-front/1",
+ "operations": {
+  "attend.face": {"level":"read","about":"顔の確かめの今と、次にしてもらう動き","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "enroll.current": {"level":"read","about":"この職員が進めている、顔の登録の今","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "phone.get": {"level":"read","about":"自分のスマホで出席する時の、この会場の使い方","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "staff.current": {"level":"read","about":"いま職員として確かめてあるか","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "staff.sign-out": {"level":"write","about":"職員の操作を終える","input":{"type":"object","additionalProperties":false,"properties":{}}}
+ }
+}

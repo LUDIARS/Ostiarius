@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "passkey-register",
+  "title": "パスキーを登録するページの QR",
+  "own": true,
+  "reads": { "hint": { "op": "attend.register-hint" } },
+  "body": [
+    { "type": "text", "value": "自分のスマホでこの QR を読み、パスキーを登録してください。登録が終わったら、出席の画面に戻ります。" },
+    { "type": "custom", "draw": "qr", "with": { "text": "{$reads.hint.registerUrl}" } },
+    { "type": "text", "value": "{$reads.hint.registerUrl}", "tone": "soft" }
+  ]
+}

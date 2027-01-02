@@ -1,0 +1,9 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "passkey-register",
+  "title": "パスキーの登録",
+  "own": true,
+  "needs": [{ "part": "passkey-register", "why": "次からパスキーで出席できるようにします。" }],
+  "body": [{ "type": "link", "label": "終わる", "go": "kiosk" }, { "type": "part", "part": "passkey-register" }]
+}

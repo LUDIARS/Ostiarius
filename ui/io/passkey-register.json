@@ -1,0 +1,26 @@
+{
+ "format": "ostiarius-ui-io/1",
+ "scene": "passkey-register",
+ "title": "パスキーの登録",
+ "address": "#passkey-register",
+ "menu": false,
+ "own": true,
+ "state": {},
+ "needs": [{"part":"passkey-register","why":"次からパスキーで出席できるようにします。"}],
+ "parts": ["passkey-register"],
+ "reads": [
+  {
+   "op": "attend.register-hint",
+   "level": "read",
+   "about": "自分の端末のパスキーを登録するページの道",
+   "route": "GET /kiosk/identity/passkey/register-hint",
+   "input": {},
+   "output": {"registerUrl":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"kiosk_unauthorized":"この端末は、会場の端末として開かれていません。職員に知らせてください。"},
+   "parts": ["passkey-register"]
+  }
+ ],
+ "acts": [],
+ "links": ["#kiosk"]
+}

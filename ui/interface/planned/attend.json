@@ -1,0 +1,25 @@
+{
+  "attend.face": {
+    "level": "read",
+    "about": "顔の確かめの今と、次にしてもらう動き",
+    "route": "GET /kiosk/identity/session/:id/face",
+    "why": "案内は今、コマを送った答えにだけ載る。カメラの部品はコマを送るだけにして、案内は宣言で見せるので、様子を読む口が要る。",
+    "input": { "id": "text" },
+    "output": {
+      "state": "=idle|scanning|challenging|issued|fallback",
+      "challenge": "=blink|turn_left|turn_right|nod?",
+      "retry": "flag",
+      "attendance": "=recorded|pending?"
+    },
+    "errors": ["kiosk_unauthorized", "session_expired", "face_disabled"],
+    "note": "`retry` は、暗い、動いた、などで撮り直しが要る時に立つ。"
+  },
+  "phone.get": {
+    "level": "read",
+    "about": "自分のスマホで出席する時の、この会場の使い方",
+    "route": "GET /mobile-checkin/settings",
+    "why": "今は HTML に埋め込んでいて、Wi-Fi の名前と、使える方法を読む口が無い。",
+    "output": { "wifiSsid": "text?", "passwordOpen": "flag" },
+    "note": "Wi-Fi のパスワードは返さない。QR の絵 (`GET /mobile-checkin/wifi-qr.png`) にだけ入る。"
+  }
+}

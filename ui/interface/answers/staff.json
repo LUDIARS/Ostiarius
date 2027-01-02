@@ -1,0 +1,105 @@
+{
+  "enroll.start": {
+    "level": "human",
+    "about": "生徒の認証コードを確かめて、顔の登録を始める。職員だけができる",
+    "route": "POST /identity/enroll/start",
+    "at": "native/src/routes/enroll_routes.cpp",
+    "input": { "studentAuthCode": "text" },
+    "output": {
+      "enrollId": "text",
+      "student": { "userId": "text", "hint": "text" },
+      "consent": { "policyVersion": "text", "text": "text" },
+      "shots": { "required": "integer" }
+    },
+    "errors": ["staff_unauthorized", "lan_only", "secure_transport_required", "student_auth_failed", "consent_policy_unavailable", "rate_limited"],
+    "note": "認証コードは 1 回だけ使える。答えの同意の文は、`enroll.current` でも読む。"
+  },
+  "enroll.consent": {
+    "level": "human",
+    "about": "生徒本人の同意を記録する",
+    "route": "POST /identity/enroll/consent",
+    "at": "native/src/routes/enroll_routes.cpp",
+    "input": { "enrollId": "text", "accepted": "flag" },
+    "output": { "ok": "flag", "policyVersion": "text" },
+    "errors": [
+      "staff_unauthorized",
+      "lan_only",
+      "secure_transport_required",
+      "consent_required",
+      "enroll_expired",
+      "enrollment_forbidden",
+      "consent_policy_changed",
+      "consent_record_failed"
+    ]
+  },
+  "enroll.commit": {
+    "level": "human",
+    "about": "撮った顔を、出席で使う顔として保存する",
+    "route": "POST /identity/enroll/commit",
+    "at": "native/src/routes/enroll_routes.cpp",
+    "input": { "enrollId": "text" },
+    "output": { "ok": "flag", "version": "integer" },
+    "errors": [
+      "staff_unauthorized",
+      "lan_only",
+      "secure_transport_required",
+      "bad_request",
+      "enroll_expired",
+      "enrollment_forbidden",
+      "consent_required",
+      "insufficient_shots"
+    ]
+  },
+  "enroll.cancel": {
+    "level": "write",
+    "about": "顔の登録を途中でやめる。撮った分は捨てる",
+    "route": "DELETE /identity/enroll/:enrollId",
+    "at": "native/src/routes/enroll_routes.cpp",
+    "input": { "enrollId": "text" },
+    "output": { "ok": "flag" },
+    "errors": ["staff_unauthorized", "lan_only", "secure_transport_required", "enroll_expired", "enrollment_forbidden"]
+  },
+  "review.candidates": {
+    "level": "read",
+    "about": "写真の申請を待たせている人と、まだ顔を登録していない人",
+    "route": "GET /identity/review/candidates",
+    "at": "native/src/routes/review_routes.cpp",
+    "output": { "candidates": [{ "userId": "text", "hint": "text", "state": "=pending|unregistered", "hasPhoto": "flag" }], "rosterAvailable": "flag" },
+    "errors": ["staff_unauthorized", "lan_only", "secure_transport_required"]
+  },
+  "review.start-again": {
+    "level": "human",
+    "about": "撮り直して登録するために、生徒の認証コードを確かめる",
+    "route": "POST /identity/review/reenroll/start",
+    "at": "native/src/routes/review_routes.cpp",
+    "input": { "userId": "text", "studentAuthCode": "text" },
+    "output": { "enrollId": "text", "consent": { "policyVersion": "text", "text": "text" }, "shots": { "required": "integer" } },
+    "errors": [
+      "staff_unauthorized",
+      "lan_only",
+      "secure_transport_required",
+      "student_auth_failed",
+      "consent_policy_unavailable",
+      "bad_request",
+      "student_mismatch"
+    ]
+  },
+  "review.approve": {
+    "level": "human",
+    "about": "顔の登録を認める。撮り直した顔か、出された写真のどちらかを使う",
+    "route": "POST /identity/review/approve",
+    "at": "native/src/routes/review_routes.cpp",
+    "input": { "userId": "text", "mode": "=reenroll|promote-photo", "enrollId?": "text" },
+    "output": { "ok": "flag", "mode": "=reenroll|promote-photo" },
+    "errors": ["staff_unauthorized", "lan_only", "secure_transport_required", "bad_request", "enrollment_required", "insufficient_shots", "pending_not_found"]
+  },
+  "review.reject": {
+    "level": "human",
+    "about": "写真の申請を断る。写真と顔のデータは、この端末から消える",
+    "route": "POST /identity/review/reject",
+    "at": "native/src/routes/review_routes.cpp",
+    "input": { "userId": "text", "reason": "text:256" },
+    "output": { "ok": "flag" },
+    "errors": ["staff_unauthorized", "lan_only", "secure_transport_required", "bad_request", "reason_required", "reason_too_long", "pending_not_found"]
+  }
+}

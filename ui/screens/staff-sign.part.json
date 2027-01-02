@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "staff-sign",
+  "title": "職員の確かめ",
+  "own": true,
+  "reads": { "staff": { "op": "staff.current" } },
+  "body": [
+    {
+      "type": "section",
+      "when": { "path": "$reads.staff.signedIn", "is": false },
+      "body": [
+        { "type": "text", "value": "職員のパスキーで確かめると、10 分の間、下の事ができます。" },
+        { "type": "custom", "draw": "passkey-prompt", "with": { "use": "staff", "cancel": false } }
+      ]
+    },
+    {
+      "type": "section",
+      "when": { "path": "$reads.staff.signedIn", "is": true },
+      "body": [
+        { "type": "text", "value": "職員として確かめてあります。{$reads.staff.expiresAt|time} まで。", "tone": "good" },
+        { "type": "action", "label": "職員の操作を終える", "op": "staff.sign-out", "done": "職員の操作を終えました。" }
+      ]
+    }
+  ]
+}

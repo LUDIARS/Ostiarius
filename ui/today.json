@@ -1,0 +1,38 @@
+{
+  "screens": [
+    {
+      "title": "本人確認 (会場の端末)",
+      "route": "/kiosk",
+      "file": "native/web/kiosk.html",
+      "scenes": ["kiosk", "face", "passkey", "nearby", "passkey-register", "mfa"],
+      "note": "1 枚に並んでいたボタンを、はじめの画面と、やり方ごとの画面に分けた。"
+    },
+    {
+      "title": "顔テンプレート登録 (職員)",
+      "route": "/kiosk の「顔を登録（職員）」",
+      "file": "native/web/kiosk.html",
+      "scenes": ["staff", "enroll"],
+      "note": "要る枚数が撮れると今は自動で保存するが、職員が確かめて押す形にした。写真を撮る向きは日本語で案内する。"
+    },
+    {
+      "title": "写真の申請の審査 (職員)",
+      "route": "/kiosk の「写真の申請を審査（職員）」",
+      "file": "native/web/kiosk.html",
+      "scenes": ["reviews", "review"],
+      "note": "承認の方法を選ぶ所は、2 つの操作に分けた。"
+    },
+    {
+      "title": "会場チェックイン (自分のスマホ)",
+      "route": "/mobile-checkin",
+      "file": "native/web/mobile-checkin.html",
+      "scenes": ["phone"],
+      "note": "Wi-Fi の案内と、使えない会場の案内を移した。メールとパスワードの欄は、今の画面に残す。"
+    },
+    {
+      "title": "メールとパスワードの欄",
+      "route": "/mobile-checkin の form",
+      "file": "native/web/mobile-checkin.form.html",
+      "without": "パスワードを入れるログインの画面。サーバが返す HTML のままにする。"
+    }
+  ]
+}

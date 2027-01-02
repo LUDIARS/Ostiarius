@@ -1,0 +1,35 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "face-check",
+  "title": "顔で出席する所",
+  "own": true,
+  "props": { "id": { "type": "text" } },
+  "reads": { "face": { "op": "attend.face", "input": { "id": "{$props.id}" } } },
+  "words": {
+    "challenge": { "blink": "一度まばたきをしてください。", "turn_left": "左を向いて、戻してください。", "turn_right": "右を向いて、戻してください。", "nod": "うなずいてください。" },
+    "tone": { "idle": "plain", "scanning": "plain", "challenging": "accent", "issued": "good", "fallback": "warn" }
+  },
+  "body": [
+    {
+      "type": "text",
+      "value": [
+        {
+          "when": { "path": "$reads.face.state", "is": "issued" },
+          "value": [{ "when": { "path": "$reads.face.attendance", "is": "recorded" }, "value": "出席を記録しました。" }, "本人だと分かりましたが、出席はまだ送れていません。職員に知らせてください。"]
+        },
+        { "when": { "path": "$reads.face.state", "is": "fallback" }, "value": "顔では確かめられませんでした。戻ってパスキーを使うか、職員に知らせてください。" },
+        { "when": { "path": "$reads.face.challenge", "empty": false }, "value": "{$reads.face.challenge|words:challenge}" },
+        { "when": { "path": "$reads.face.retry", "is": true }, "value": "もう一度、明るい所で正面を向いてください。" },
+        "カメラに顔を向けてください。"
+      ],
+      "tone": [{ "when": { "path": "$reads.face.attendance", "is": "pending" }, "value": "warn" }, "{$reads.face.state|words:tone}"]
+    },
+    {
+      "type": "custom",
+      "when": { "path": "$reads.face.state", "notIn": ["issued", "fallback"] },
+      "draw": "face-camera",
+      "with": { "use": "attend", "sessionId": "{$props.id}" }
+    }
+  ]
+}

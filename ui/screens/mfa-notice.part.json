@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "mfa-notice",
+  "title": "ログインの確かめを待っている知らせ",
+  "own": true,
+  "emits": { "open": [] },
+  "reads": { "mfa": { "op": "mfa.current" } },
+  "body": [
+    {
+      "type": "section",
+      "when": { "path": "$reads.mfa.session", "empty": false },
+      "title": "ログインの確かめを待っています",
+      "body": [
+        { "type": "text", "value": "ほかの端末でログインしている本人が、ここで確かめてください。{$reads.mfa.session.expiresAt|time} まで。", "tone": "warn" },
+        { "type": "link", "label": "本人なので、確かめる", "emit": { "event": "open" } }
+      ]
+    }
+  ]
+}

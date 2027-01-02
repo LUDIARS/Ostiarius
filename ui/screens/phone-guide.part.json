@@ -1,0 +1,30 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "phone-guide",
+  "title": "自分のスマホで出席するしかた",
+  "reads": { "phone": { "op": "phone.get" } },
+  "body": [
+    {
+      "type": "section",
+      "when": { "path": "$reads.phone.wifiSsid", "empty": false },
+      "title": "1. 会場の Wi-Fi につなぐ",
+      "body": [
+        { "type": "text", "value": "スマホのカメラで QR を読むと、{$reads.phone.wifiSsid} につながります。" },
+        { "type": "custom", "draw": "qr-picture", "with": { "src": "/mobile-checkin/wifi-qr.png" } }
+      ]
+    },
+    {
+      "type": "section",
+      "when": { "path": "$reads.phone.passwordOpen", "is": true },
+      "title": "出席する",
+      "body": [{ "type": "text", "value": "パスキーを登録した端末が無い人のための、簡単なやり方です。" }, { "type": "link", "label": "メールとパスワードで出席する", "screen": "/mobile-checkin" }]
+    },
+    {
+      "type": "text",
+      "when": { "path": "$reads.phone.passwordOpen", "is": false },
+      "value": "この会場では、メールとパスワードでは出席できません。受付の端末で、顔かパスキーを使ってください。",
+      "tone": "warn"
+    }
+  ]
+}

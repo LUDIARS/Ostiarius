@@ -1,0 +1,29 @@
+{
+ "format": "ostiarius-ui-io/1",
+ "scene": "phone",
+ "title": "自分のスマホで出席",
+ "about": "受付の端末を使わずに、自分のスマホで出席するしかたです。",
+ "address": "#phone",
+ "menu": true,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"phone-guide","why":"会場の Wi-Fi につなぎ、使えるやり方を知ります。"}],
+ "parts": ["phone-guide"],
+ "reads": [
+  {
+   "op": "phone.get",
+   "level": "read",
+   "about": "自分のスマホで出席する時の、この会場の使い方",
+   "route": "GET /mobile-checkin/settings",
+   "planned": {"route":"GET /mobile-checkin/settings","why":"今は HTML に埋め込んでいて、Wi-Fi の名前と、使える方法を読む口が無い。"},
+   "input": {},
+   "output": {"passwordOpen":{"type":"boolean","text":"真偽","required":true},"wifiSsid":{"type":["string","null"],"text":"文字 (空あり)","required":true}},
+   "empty": [],
+   "errors": {},
+   "note": "Wi-Fi のパスワードは返さない。QR の絵 (`GET /mobile-checkin/wifi-qr.png`) にだけ入る。",
+   "parts": ["phone-guide"]
+  }
+ ],
+ "acts": [],
+ "links": ["/mobile-checkin"]
+}

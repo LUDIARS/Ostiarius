@@ -1,0 +1,69 @@
+{
+ "format": "ludiars-ui/1",
+ "kind": "operations",
+ "name": "ostiarius",
+ "contract": "os-front/1",
+ "operations": {
+  "attend.nearby-ready": {"level":"read","about":"近くのスマホで確かめる用意が、この端末にあるか","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "attend.register-hint": {"level":"read","about":"自分の端末のパスキーを登録するページの道","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "attend.session": {"level":"read","about":"出席の確かめの様子","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "attend.start": {
+   "level": "write",
+   "about": "出席の確かめを 1 回始める。60 秒動きが無いと終わる",
+   "input": {"type":"object","additionalProperties":false,"properties":{"purpose":{"type":"string","enum":["verify","enroll"]}},"required":["purpose"]}
+  },
+  "device.enroll-frame": {"level":"human","about":"登録する顔を 1 枚送る","input":{"type":"object","additionalProperties":false,"properties":{"enrollId":{"type":"string"},"frame":{}},"required":["enrollId","frame"]}},
+  "device.enroll-photo": {"level":"human","about":"顔の写真を出して、審査の待ちに入れる","input":{"type":"object","additionalProperties":false,"properties":{"enrollId":{"type":"string"},"photo":{}},"required":["enrollId","photo"]}},
+  "device.face-frame": {"level":"write","about":"出席の顔のコマを 1 枚送る","input":{"type":"object","additionalProperties":false,"properties":{"sessionId":{"type":"string"},"frame":{}},"required":["sessionId","frame"]}},
+  "device.mfa-face-frame": {
+   "level": "human",
+   "about": "ログインの依頼に答える顔のコマを 1 枚送る",
+   "input": {"type":"object","additionalProperties":false,"properties":{"sessionId":{"type":"string"},"identitySessionId":{"type":"string"},"frame":{}},"required":["sessionId","identitySessionId","frame"]}
+  },
+  "device.mfa-passkey-begin": {"level":"human","about":"ログインの依頼に、パスキーで答え始める","input":{"type":"object","additionalProperties":false,"properties":{"sessionId":{"type":"string"}},"required":["sessionId"]}},
+  "device.mfa-passkey-finish": {
+   "level": "human",
+   "about": "パスキーの答えを送って、ログインの依頼を終える",
+   "input": {"type":"object","additionalProperties":false,"properties":{"sessionId":{"type":"string"},"response":{}},"required":["sessionId","response"]}
+  },
+  "device.nearby-begin": {"level":"write","about":"近くのスマホでの確かめを始める","input":{"type":"object","additionalProperties":false,"properties":{"sessionId":{"type":"string"}},"required":["sessionId"]}},
+  "device.nearby-finish": {
+   "level": "write",
+   "about": "近くのスマホの答えを送って、出席を記録する",
+   "input": {"type":"object","additionalProperties":false,"properties":{"sessionId":{"type":"string"},"response":{}},"required":["sessionId","response"]}
+  },
+  "device.staff-begin": {"level":"human","about":"職員の確かめを始める","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "device.staff-finish": {"level":"human","about":"職員の確かめを終え、10 分の間だけ職員の操作を許す","input":{"type":"object","additionalProperties":false,"properties":{"response":{}},"required":["response"]}},
+  "enroll.cancel": {"level":"write","about":"顔の登録を途中でやめる。撮った分は捨てる","input":{"type":"object","additionalProperties":false,"properties":{"enrollId":{"type":"string"}},"required":["enrollId"]}},
+  "enroll.commit": {"level":"human","about":"撮った顔を、出席で使う顔として保存する","input":{"type":"object","additionalProperties":false,"properties":{"enrollId":{"type":"string"}},"required":["enrollId"]}},
+  "enroll.consent": {
+   "level": "human",
+   "about": "生徒本人の同意を記録する",
+   "input": {"type":"object","additionalProperties":false,"properties":{"enrollId":{"type":"string"},"accepted":{"type":"boolean"}},"required":["enrollId","accepted"]}
+  },
+  "enroll.start": {"level":"human","about":"生徒の認証コードを確かめて、顔の登録を始める。職員だけができる","input":{"type":"object","additionalProperties":false,"properties":{"studentAuthCode":{"type":"string"}},"required":["studentAuthCode"]}},
+  "mfa.current": {"level":"read","about":"この端末で確かめるのを待っている、ログインの依頼。1 度に 1 件だけ","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "mfa.result": {"level":"read","about":"ログインの依頼 1 件の結果","input":{"type":"object","additionalProperties":false,"properties":{"sessionId":{"type":"string"}},"required":["sessionId"]}},
+  "review.approve": {
+   "level": "human",
+   "about": "顔の登録を認める。撮り直した顔か、出された写真のどちらかを使う",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"userId":{"type":"string"},"mode":{"type":"string","enum":["reenroll","promote-photo"]},"enrollId":{"type":"string"}},
+    "required": ["userId","mode"]
+   }
+  },
+  "review.candidates": {"level":"read","about":"写真の申請を待たせている人と、まだ顔を登録していない人","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "review.reject": {
+   "level": "human",
+   "about": "写真の申請を断る。写真と顔のデータは、この端末から消える",
+   "input": {"type":"object","additionalProperties":false,"properties":{"userId":{"type":"string"},"reason":{"type":"string","maxLength":256}},"required":["userId","reason"]}
+  },
+  "review.start-again": {
+   "level": "human",
+   "about": "撮り直して登録するために、生徒の認証コードを確かめる",
+   "input": {"type":"object","additionalProperties":false,"properties":{"userId":{"type":"string"},"studentAuthCode":{"type":"string"}},"required":["userId","studentAuthCode"]}
+  }
+ }
+}

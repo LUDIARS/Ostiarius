@@ -1,0 +1,47 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "enroll-capture",
+  "title": "顔を撮る所と、進み具合",
+  "own": true,
+  "props": { "userId": { "type": "text", "default": "", "about": "この人の登録だけを扱う。空なら、だれの登録でも" } },
+  "reads": { "now": { "op": "enroll.current" } },
+  "words": {
+    "pose": {
+      "front": "正面を向いてください。",
+      "left": "左を向いてください。",
+      "right": "右を向いてください。",
+      "up": "上を向いてください。",
+      "glasses": "めがねがあれば、かけてください。",
+      "noglasses": "めがねを外してください。"
+    }
+  },
+  "body": [
+    {
+      "type": "section",
+      "when": [
+        { "path": "$reads.now.step", "is": "capture" },
+        { "any": [{ "path": "$props.userId", "empty": true }, { "path": "$reads.now.userId", "is": "{$props.userId}" }] }
+      ],
+      "title": "顔を撮る",
+      "body": [
+        { "type": "stat", "label": "撮れた枚数", "value": "{$reads.now.shotsDone} / {$reads.now.shotsRequired}" },
+        { "type": "text", "when": { "path": "$reads.now.nextPose", "empty": false }, "value": "{$reads.now.nextPose|words:pose}", "tone": "accent" },
+        { "type": "text", "when": { "path": "$reads.now.retry", "is": true }, "value": "うまく撮れませんでした。明るい所で動かずに、もう一度撮ってください。", "tone": "warn" },
+        { "type": "custom", "draw": "shot-camera", "with": { "enrollId": "{$reads.now.enrollId}", "pose": "{$reads.now.nextPose}" } }
+      ]
+    },
+    {
+      "type": "action",
+      "when": [
+        { "path": "$reads.now.step", "in": ["consent", "capture", "ready"] },
+        { "any": [{ "path": "$props.userId", "empty": true }, { "path": "$reads.now.userId", "is": "{$props.userId}" }] }
+      ],
+      "label": "登録をやめる",
+      "op": "enroll.cancel",
+      "input": { "enrollId": "{$reads.now.enrollId}" },
+      "confirm": "{$reads.now.hint} の登録をやめ、撮った顔を捨てます。続きからは始められません。",
+      "done": "登録をやめました。"
+    }
+  ]
+}
