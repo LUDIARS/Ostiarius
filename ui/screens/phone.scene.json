@@ -1,0 +1,9 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "phone",
+  "title": "自分のスマホで出席",
+  "about": "受付の端末を使わずに、自分のスマホで出席するしかたです。",
+  "needs": [{ "part": "phone-guide", "why": "会場の Wi-Fi につなぎ、使えるやり方を知ります。" }],
+  "body": [{ "type": "part", "part": "phone-guide" }]
+}

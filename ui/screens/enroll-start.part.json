@@ -1,0 +1,23 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "enroll-start",
+  "title": "生徒の認証コードで、登録を始める所",
+  "own": true,
+  "reads": { "now": { "op": "enroll.current" } },
+  "body": [
+    {
+      "type": "form",
+      "when": { "path": "$reads.now.step", "is": "none" },
+      "title": "登録する生徒を確かめる",
+      "fields": [{ "name": "studentAuthCode", "label": "生徒の認証コード", "input": "text", "required": true, "hint": "生徒が自分の端末で出した、1 回だけ使えるコードです。" }],
+      "submit": {
+        "label": "同意の文を出す",
+        "op": "enroll.start",
+        "look": "main",
+        "confirm": "このコードの生徒の、顔の登録を始めます。コードは 1 回で使えなくなります。",
+        "done": "生徒を確かめました。画面を生徒に見せて、同意の文を読んでもらってください。"
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "passkey-wait",
+  "title": "スマホで読む QR と、確かめの結果",
+  "own": true,
+  "props": { "id": { "type": "text" } },
+  "reads": { "session": { "op": "attend.session", "input": { "id": "{$props.id}" } } },
+  "body": [
+    {
+      "type": "text",
+      "value": [{ "when": { "path": "$reads.session.state", "is": "issued" }, "value": "出席を確かめました。" }, "自分のスマホで、この QR を読んでください。1 分で使えなくなります。"],
+      "tone": [{ "when": { "path": "$reads.session.state", "is": "issued" }, "value": "good" }, "plain"]
+    },
+    {
+      "type": "custom",
+      "draw": "qr-picture",
+      "with": { "src": "/kiosk/passkey-qr/{$props.id}" },
+      "when": { "path": "$reads.session.state", "not": "issued" }
+    }
+  ]
+}

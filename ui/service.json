@@ -1,0 +1,1 @@
+{ "service": "ostiarius", "code": "Os", "name": "Ostiarius", "backend": "C++", "contract": "os-front/1" }

@@ -1,0 +1,28 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "enroll-photo",
+  "title": "写真を出して、審査に回す所",
+  "own": true,
+  "reads": { "now": { "op": "enroll.current" } },
+  "words": {
+    "photo": {
+      "none": "",
+      "pending": "写真を受け付けました。職員が認めるまで、出席には使いません。",
+      "no_face": "写真に顔が見つかりませんでした。ほかの写真を選んでください。",
+      "refused": "写真を受け付けられませんでした。2 MB までの JPEG、PNG、WebP を選んでください。"
+    }
+  },
+  "body": [
+    {
+      "type": "fold",
+      "when": { "path": "$reads.now.step", "is": "capture" },
+      "title": "撮る代わりに、写真を出す",
+      "body": [
+        { "type": "text", "value": "写真と、そこから作る顔のデータは、この端末の中にだけ、読めない形で保存します。" },
+        { "type": "custom", "draw": "photo-upload", "with": { "enrollId": "{$reads.now.enrollId}" } },
+        { "type": "text", "when": { "path": "$reads.now.photo", "not": "none" }, "value": "{$reads.now.photo|words:photo}", "tone": "accent" }
+      ]
+    }
+  ]
+}

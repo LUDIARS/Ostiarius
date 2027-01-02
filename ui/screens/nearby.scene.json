@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "nearby",
+  "title": "近くのスマホで入る",
+  "own": true,
+  "needs": [{ "part": "nearby-check", "why": "QR を読まずに、持っているスマホで本人だと確かめます。" }],
+  "state": { "id": "" },
+  "body": [
+    { "type": "link", "label": "終わる", "go": "kiosk" },
+    { "type": "text", "when": { "path": "$state.id", "empty": true }, "value": "はじめの画面から始めてください。", "tone": "soft" },
+    { "type": "part", "part": "nearby-check", "when": { "path": "$state.id", "empty": false }, "with": { "id": "{$state.id}" } }
+  ]
+}

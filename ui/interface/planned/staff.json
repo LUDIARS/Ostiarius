@@ -1,0 +1,38 @@
+{
+  "staff.current": {
+    "level": "read",
+    "about": "いま職員として確かめてあるか",
+    "route": "GET /identity/staff/current",
+    "why": "今は職員の鍵を画面の変数が持ち、見出しに付けて送っている。鍵を Cookie に移し、画面は「確かめてあるか」だけを読む。",
+    "output": { "signedIn": "flag", "expiresAt": "ms?" },
+    "errors": ["lan_only", "secure_transport_required"]
+  },
+  "staff.sign-out": {
+    "level": "write",
+    "about": "職員の操作を終える",
+    "route": "POST /identity/staff/sign-out",
+    "why": "今は読み直すと鍵が消えるが、Cookie に移すと 10 分残る。人が替わる端末なので、終える操作が要る。",
+    "output": { "ok": "flag" },
+    "errors": ["lan_only", "secure_transport_required"]
+  },
+  "enroll.current": {
+    "level": "read",
+    "about": "この職員が進めている、顔の登録の今",
+    "route": "GET /identity/enroll/current",
+    "why": "登録の番号、同意の文、撮れた枚数は今、画面の変数にだけある。撮影は部品が送るので、進み具合を読む口が要る。",
+    "output": {
+      "step": "=none|consent|capture|ready",
+      "enrollId": "text?",
+      "userId": "text?",
+      "hint": "text?",
+      "consentText": "text?",
+      "shotsDone": "integer",
+      "shotsRequired": "integer",
+      "nextPose": "=front|left|right|up|glasses|noglasses?",
+      "retry": "flag",
+      "photo": "=none|pending|no_face|refused"
+    },
+    "errors": ["staff_unauthorized", "lan_only", "secure_transport_required"],
+    "note": "`ready` は、要る枚数が撮れて保存できる時。"
+  }
+}

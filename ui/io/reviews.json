@@ -1,0 +1,45 @@
+{
+ "format": "ostiarius-ui-io/1",
+ "scene": "reviews",
+ "title": "写真の申請",
+ "about": "審査を待っている人と、まだ顔を登録していない人です。",
+ "address": "#reviews",
+ "menu": false,
+ "own": true,
+ "state": {},
+ "needs": [{"part":"review-list","why":"待たせている人を見つけます。"}],
+ "parts": ["review-list","staff-needed"],
+ "reads": [
+  {
+   "op": "staff.current",
+   "level": "read",
+   "about": "いま職員として確かめてあるか",
+   "route": "GET /identity/staff/current",
+   "planned": {"route":"GET /identity/staff/current","why":"今は職員の鍵を画面の変数が持ち、見出しに付けて送っている。鍵を Cookie に移し、画面は「確かめてあるか」だけを読む。"},
+   "input": {},
+   "output": {"signedIn":{"type":"boolean","text":"真偽","required":true}},
+   "empty": [],
+   "errors": {"lan_only":"会場のネットワークの中でだけ使えます。","secure_transport_required":"この開き方では使えません。職員に知らせてください。"},
+   "parts": ["staff-needed"]
+  },
+  {
+   "op": "review.candidates",
+   "level": "read",
+   "about": "写真の申請を待たせている人と、まだ顔を登録していない人",
+   "route": "GET /identity/review/candidates",
+   "input": {},
+   "output": {
+    "candidates[].hasPhoto": {"type":"boolean","text":"真偽","required":true},
+    "candidates[].hint": {"type":"string","text":"文字","required":true},
+    "candidates[].state": {"type":"string","enum":["pending","unregistered"],"text":"`pending` `unregistered`","required":true},
+    "candidates[].userId": {"type":"string","text":"文字","required":true},
+    "rosterAvailable": {"type":"boolean","text":"真偽","required":true}
+   },
+   "empty": ["当たる人はいません。"],
+   "errors": {"staff_unauthorized":"職員の確かめが切れました。もう一度、職員のパスキーで確かめてください。","lan_only":"会場のネットワークの中でだけ使えます。","secure_transport_required":"この開き方では使えません。職員に知らせてください。"},
+   "parts": ["review-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#review","#staff"]
+}

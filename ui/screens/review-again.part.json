@@ -1,0 +1,43 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "review-again",
+  "title": "撮り直して認める所",
+  "own": true,
+  "props": { "userId": { "type": "text" } },
+  "emits": { "done": [] },
+  "reads": { "now": { "op": "enroll.current" } },
+  "body": [
+    {
+      "type": "form",
+      "when": { "path": "$reads.now.step", "is": "none" },
+      "title": "撮り直して登録する (おすすめ)",
+      "fields": [{ "name": "studentAuthCode", "label": "生徒の認証コード", "input": "text", "required": true, "hint": "同意を記録するために要ります。生徒が自分の端末で出した、1 回だけ使えるコードです。" }],
+      "submit": {
+        "label": "撮り直しを始める",
+        "op": "review.start-again",
+        "input": { "userId": "{$props.userId}" },
+        "look": "main",
+        "confirm": "このコードの生徒の、撮り直しを始めます。コードは 1 回で使えなくなります。",
+        "done": "生徒を確かめました。画面を生徒に見せて、同意の文を読んでもらってください。"
+      }
+    },
+    {
+      "type": "text",
+      "when": [{ "path": "$reads.now.step", "not": "none" }, { "path": "$reads.now.userId", "not": "{$props.userId}" }],
+      "value": "ほかの人の登録が途中です。「顔を登録する」で、先に終えるかやめてください。",
+      "tone": "warn"
+    },
+    {
+      "type": "action",
+      "when": [{ "path": "$reads.now.step", "is": "ready" }, { "path": "$reads.now.userId", "is": "{$props.userId}" }],
+      "label": "撮り直した顔で認める",
+      "op": "review.approve",
+      "input": { "userId": "{$props.userId}", "mode": "reenroll", "enrollId": "{$reads.now.enrollId}" },
+      "look": "main",
+      "confirm": "{$reads.now.hint} の登録を、撮り直した顔 {$reads.now.shotsDone} 枚で認めます。次から、顔で出席できます。",
+      "done": "認めました。次から、顔で出席できます。",
+      "emit": { "event": "done" }
+    }
+  ]
+}

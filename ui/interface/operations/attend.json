@@ -1,0 +1,38 @@
+{
+  "attend.start": {
+    "level": "write",
+    "about": "出席の確かめを 1 回始める。60 秒動きが無いと終わる",
+    "route": "POST /kiosk/identity/session",
+    "at": "native/src/routes/passkey_routes.cpp",
+    "input": { "purpose": "=verify|enroll" },
+    "output": { "sessionId": "text", "expiresAt": "ms" },
+    "errors": ["kiosk_unauthorized", "bad_request", "nonce_required", "nonce_rejected", "rate_limited"],
+    "note": "今の画面は、先に `POST /api/lan/nonce` で 1 回きりの番号を取り、見出しに付けて送る。画面の口ではサーバの中で済ませる。"
+  },
+  "attend.session": {
+    "level": "read",
+    "about": "出席の確かめの様子",
+    "route": "GET /kiosk/identity/session/:id",
+    "at": "native/src/routes/passkey_routes.cpp",
+    "input": { "id": "text" },
+    "output": { "state": "=idle|scanning|challenging|issued|fallback", "method?": "=passkey|face|face_passive|staff_override" },
+    "errors": ["kiosk_unauthorized", "session_expired"],
+    "note": "読むだけでは、終わりの時刻は延びない。"
+  },
+  "attend.register-hint": {
+    "level": "read",
+    "about": "自分の端末のパスキーを登録するページの道",
+    "route": "GET /kiosk/identity/passkey/register-hint",
+    "at": "native/src/routes/passkey_routes.cpp",
+    "output": { "registerUrl": "text", "qrSvg": "text" },
+    "errors": ["kiosk_unauthorized"]
+  },
+  "attend.nearby-ready": {
+    "level": "read",
+    "about": "近くのスマホで確かめる用意が、この端末にあるか",
+    "route": "GET /kiosk/proximity/capabilities",
+    "at": "native/src/routes/kiosk_routes.cpp",
+    "output": { "passkey": "flag", "felica": "flag" },
+    "errors": ["kiosk_unauthorized", "lan_only", "secure_transport_required"]
+  }
+}

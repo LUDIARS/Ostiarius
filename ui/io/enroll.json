@@ -1,0 +1,134 @@
+{
+ "format": "ostiarius-ui-io/1",
+ "scene": "enroll",
+ "title": "顔を登録する",
+ "about": "職員が生徒を確かめ、同意を取ってから撮ります。",
+ "address": "#enroll",
+ "menu": false,
+ "own": true,
+ "state": {},
+ "needs": [
+  {"part":"enroll-start","why":"登録するのが本人だと、生徒のコードで確かめます。"},
+  {"part":"enroll-consent","why":"生徒が自分で読んで、同意します。"},
+  {"part":"enroll-capture","why":"見分けるのに要る枚数を撮ります。"},
+  {"part":"enroll-finish","why":"撮った顔を、出席で使えるようにします。"}
+ ],
+ "parts": ["enroll-capture","enroll-consent","enroll-finish","enroll-photo","enroll-start","staff-needed"],
+ "reads": [
+  {
+   "op": "staff.current",
+   "level": "read",
+   "about": "いま職員として確かめてあるか",
+   "route": "GET /identity/staff/current",
+   "planned": {"route":"GET /identity/staff/current","why":"今は職員の鍵を画面の変数が持ち、見出しに付けて送っている。鍵を Cookie に移し、画面は「確かめてあるか」だけを読む。"},
+   "input": {},
+   "output": {"signedIn":{"type":"boolean","text":"真偽","required":true}},
+   "empty": [],
+   "errors": {"lan_only":"会場のネットワークの中でだけ使えます。","secure_transport_required":"この開き方では使えません。職員に知らせてください。"},
+   "parts": ["staff-needed"]
+  },
+  {
+   "op": "enroll.current",
+   "level": "read",
+   "about": "この職員が進めている、顔の登録の今",
+   "route": "GET /identity/enroll/current",
+   "planned": {"route":"GET /identity/enroll/current","why":"登録の番号、同意の文、撮れた枚数は今、画面の変数にだけある。撮影は部品が送るので、進み具合を読む口が要る。"},
+   "input": {},
+   "output": {
+    "consentText": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "enrollId": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "hint": {"type":["string","null"],"text":"文字 (空あり)","required":true},
+    "nextPose": {"type":["string","null"],"enum":["front","left","right","up","glasses","noglasses",null],"text":"`front` `left` `right` `up` `glasses` `noglasses` (空あり)","required":true},
+    "photo": {"type":"string","enum":["none","pending","no_face","refused"],"text":"`none` `pending` `no_face` `refused`","required":true},
+    "retry": {"type":"boolean","text":"真偽","required":true},
+    "shotsDone": {"type":"integer","text":"整数","required":true},
+    "shotsRequired": {"type":"integer","text":"整数","required":true},
+    "step": {"type":"string","enum":["none","consent","capture","ready"],"text":"`none` `consent` `capture` `ready`","required":true},
+    "userId": {"type":["string","null"],"text":"文字 (空あり)","required":true}
+   },
+   "empty": [],
+   "errors": {"staff_unauthorized":"職員の確かめが切れました。もう一度、職員のパスキーで確かめてください。","lan_only":"会場のネットワークの中でだけ使えます。","secure_transport_required":"この開き方では使えません。職員に知らせてください。"},
+   "note": "`ready` は、要る枚数が撮れて保存できる時。",
+   "parts": ["enroll-capture","enroll-consent","enroll-finish","enroll-photo","enroll-start"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "enroll.start",
+   "level": "human",
+   "about": "生徒の認証コードを確かめて、顔の登録を始める。職員だけができる",
+   "route": "POST /identity/enroll/start",
+   "input": {"studentAuthCode":{"type":"string","required":true,"from":["入力欄「生徒の認証コード」"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "staff_unauthorized": "職員の確かめが切れました。もう一度、職員のパスキーで確かめてください。",
+    "lan_only": "会場のネットワークの中でだけ使えます。",
+    "secure_transport_required": "この開き方では使えません。職員に知らせてください。",
+    "student_auth_failed": "生徒の認証コードを確かめられません。新しいコードを出してもらってください。",
+    "consent_policy_unavailable": "同意の文を読めません。通信を確かめて、少し待ってから始めてください。認証コードは使われていません。",
+    "rate_limited": "続けて押しすぎています。少し待ってください。"
+   },
+   "note": "認証コードは 1 回だけ使える。答えの同意の文は、`enroll.current` でも読む。",
+   "parts": ["enroll-start"]
+  },
+  {
+   "op": "enroll.consent",
+   "level": "human",
+   "about": "生徒本人の同意を記録する",
+   "route": "POST /identity/enroll/consent",
+   "input": {"accepted":{"type":"boolean","required":true,"from":["入力欄「中身が分かり、同意します」"]},"enrollId":{"type":"string","required":true,"from":["{$reads.now.enrollId}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "staff_unauthorized": "職員の確かめが切れました。もう一度、職員のパスキーで確かめてください。",
+    "lan_only": "会場のネットワークの中でだけ使えます。",
+    "secure_transport_required": "この開き方では使えません。職員に知らせてください。",
+    "consent_required": "先に、生徒の同意が要ります。",
+    "enroll_expired": "登録の時間が切れました。始めからやり直してください。",
+    "enrollment_forbidden": "この登録は、ほかの職員が進めています。",
+    "consent_policy_changed": "同意の文が新しくなりました。生徒に新しい認証コードを出してもらい、始めからやり直してください。",
+    "consent_record_failed": "同意を記録できませんでした。少し待ってから、もう一度押してください。"
+   },
+   "parts": ["enroll-consent"]
+  },
+  {
+   "op": "enroll.cancel",
+   "level": "write",
+   "about": "顔の登録を途中でやめる。撮った分は捨てる",
+   "route": "DELETE /identity/enroll/:enrollId",
+   "input": {"enrollId":{"type":"string","required":true,"from":["{$reads.now.enrollId}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "staff_unauthorized": "職員の確かめが切れました。もう一度、職員のパスキーで確かめてください。",
+    "lan_only": "会場のネットワークの中でだけ使えます。",
+    "secure_transport_required": "この開き方では使えません。職員に知らせてください。",
+    "enroll_expired": "登録の時間が切れました。始めからやり直してください。",
+    "enrollment_forbidden": "この登録は、ほかの職員が進めています。"
+   },
+   "parts": ["enroll-capture"]
+  },
+  {
+   "op": "enroll.commit",
+   "level": "human",
+   "about": "撮った顔を、出席で使う顔として保存する",
+   "route": "POST /identity/enroll/commit",
+   "input": {"enrollId":{"type":"string","required":true,"from":["{$reads.now.enrollId}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "staff_unauthorized": "職員の確かめが切れました。もう一度、職員のパスキーで確かめてください。",
+    "lan_only": "会場のネットワークの中でだけ使えます。",
+    "secure_transport_required": "この開き方では使えません。職員に知らせてください。",
+    "bad_request": "送った中身の形が違います。はじめからやり直してください。",
+    "enroll_expired": "登録の時間が切れました。始めからやり直してください。",
+    "enrollment_forbidden": "この登録は、ほかの職員が進めています。",
+    "consent_required": "先に、生徒の同意が要ります。",
+    "insufficient_shots": "枚数が足りません。続けて撮ってください。"
+   },
+   "parts": ["enroll-finish"]
+  }
+ ],
+ "links": ["#staff"]
+}

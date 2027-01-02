@@ -1,0 +1,34 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "review",
+  "title": "申請 1 件",
+  "own": true,
+  "needs": [
+    { "part": "review-person", "why": "写真と、目の前の本人を見比べます。" },
+    { "part": "review-again", "why": "撮り直して、確かな顔で認めます。" },
+    { "part": "review-decide", "why": "写真のまま認めるか、訳を書いて断ります。" }
+  ],
+  "state": { "userId": "" },
+  "body": [
+    { "type": "link", "label": "一覧へ戻る", "go": "reviews" },
+    { "type": "part", "part": "staff-needed", "on": { "sign": { "go": "staff" } } },
+    { "type": "text", "when": { "path": "$state.userId", "empty": true }, "value": "一覧から人を選んでください。", "tone": "soft" },
+    { "type": "part", "part": "review-person", "when": { "path": "$state.userId", "empty": false }, "with": { "userId": "{$state.userId}" } },
+    {
+      "type": "part",
+      "part": "review-again",
+      "when": { "path": "$state.userId", "empty": false },
+      "with": { "userId": "{$state.userId}" },
+      "on": { "done": { "go": "reviews" } }
+    },
+    { "type": "part", "part": "enroll-consent", "when": { "path": "$state.userId", "empty": false }, "with": { "userId": "{$state.userId}" } },
+    { "type": "part", "part": "enroll-capture", "when": { "path": "$state.userId", "empty": false }, "with": { "userId": "{$state.userId}" } },
+    {
+      "type": "fold",
+      "when": { "path": "$state.userId", "empty": false },
+      "title": "撮り直さずに決める",
+      "body": [{ "type": "part", "part": "review-decide", "with": { "userId": "{$state.userId}" }, "on": { "done": { "go": "reviews" } } }]
+    }
+  ]
+}

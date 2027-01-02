@@ -1,0 +1,64 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "mfa-confirm",
+  "title": "ログインの依頼に、本人だと答える所",
+  "own": true,
+  "props": { "session": { "type": "text" }, "face": { "type": "text", "default": "" } },
+  "emits": { "camera": ["id"] },
+  "reads": { "result": { "op": "mfa.result", "input": { "sessionId": "{$props.session}" } } },
+  "words": {
+    "state": {
+      "waiting": "ログインしている本人が、顔かパスキーで確かめてください。",
+      "submitted": "確かめました。ログインしている端末で続けてください。",
+      "rejected": "確かめを受け付けられませんでした。",
+      "expired": "時間が切れました。ログインの画面からやり直してください。"
+    },
+    "tone": { "waiting": "accent", "submitted": "good", "rejected": "bad", "expired": "warn" },
+    "refused": {
+      "invalid_format": "確かめた結果の形が、受け付けられませんでした。",
+      "unknown_kiosk": "この端末は、ログインのサーバに登録されていません。職員に知らせてください。",
+      "revoked_kiosk": "この端末の登録は、取り消されています。職員に知らせてください。",
+      "invalid_signature": "確かめた結果の署名が合いませんでした。職員に知らせてください。",
+      "purpose_mismatch": "確かめた結果の使い道が合いませんでした。",
+      "nonce_unknown": "この依頼は見つかりません。ログインの画面からやり直してください。",
+      "nonce_used": "この依頼は、もう使われています。ログインの画面からやり直してください。",
+      "subject_mismatch": "ログインしている人と、ここで確かめた人が違います。",
+      "stale": "時間がかかりすぎました。もう一度確かめてください。",
+      "assurance_insufficient": "この方法では足りません。顔で確かめてください。",
+      "place_not_allowed": "このサービスは、この施設での確かめを受け付けていません。",
+      "mfa_revision_changed": "本人の設定が変わりました。ログインの画面からやり直してください。",
+      "service_token_unavailable": "ログインのサーバへ送れません。職員に知らせてください。",
+      "cernere_unreachable": "ログインのサーバにつながりません。少し待ってから、もう一度行ってください。",
+      "submit_unauthorized": "この端末には、送る権限がありません。職員に知らせてください。",
+      "purpose_not_allowed": "使い道が送り先と合わないので、送りませんでした。",
+      "submit_failed": "確かめた結果を送れませんでした。"
+    }
+  },
+  "body": [
+    { "type": "text", "value": "{$reads.result.state|words:state}", "tone": "{$reads.result.state|words:tone}" },
+    { "type": "text", "when": { "path": "$reads.result.error", "empty": false }, "value": "{$reads.result.error|words:refused}", "tone": "bad" },
+    {
+      "type": "section",
+      "when": { "path": "$reads.result.state", "is": "waiting" },
+      "body": [
+        {
+          "type": "action",
+          "when": { "path": "$props.face", "empty": true },
+          "label": "顔で確かめる",
+          "op": "attend.start",
+          "input": { "purpose": "verify" },
+          "look": "main",
+          "emit": { "event": "camera", "with": { "id": "{$result.sessionId}" } }
+        },
+        {
+          "type": "part",
+          "part": "mfa-face",
+          "when": { "path": "$props.face", "empty": false },
+          "with": { "session": "{$props.session}", "face": "{$props.face}" }
+        },
+        { "type": "custom", "draw": "passkey-prompt", "with": { "use": "mfa", "sessionId": "{$props.session}", "cancel": false } }
+      ]
+    }
+  ]
+}

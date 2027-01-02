@@ -1,0 +1,23 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "enroll",
+  "title": "顔を登録する",
+  "about": "職員が生徒を確かめ、同意を取ってから撮ります。",
+  "own": true,
+  "needs": [
+    { "part": "enroll-start", "why": "登録するのが本人だと、生徒のコードで確かめます。" },
+    { "part": "enroll-consent", "why": "生徒が自分で読んで、同意します。" },
+    { "part": "enroll-capture", "why": "見分けるのに要る枚数を撮ります。" },
+    { "part": "enroll-finish", "why": "撮った顔を、出席で使えるようにします。" }
+  ],
+  "body": [
+    { "type": "link", "label": "職員の画面へ戻る", "go": "staff" },
+    { "type": "part", "part": "staff-needed", "on": { "sign": { "go": "staff" } } },
+    { "type": "part", "part": "enroll-start" },
+    { "type": "part", "part": "enroll-consent" },
+    { "type": "part", "part": "enroll-capture" },
+    { "type": "part", "part": "enroll-photo" },
+    { "type": "part", "part": "enroll-finish" }
+  ]
+}

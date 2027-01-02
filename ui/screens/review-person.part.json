@@ -1,0 +1,24 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "review-person",
+  "title": "審査する人と、出された写真",
+  "own": true,
+  "props": { "userId": { "type": "text" } },
+  "reads": { "all": { "op": "review.candidates" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.all.candidates",
+      "key": "userId",
+      "where": { "path": "userId", "is": "{$props.userId}" },
+      "empty": "この人の申請は、もうありません。",
+      "title": "{hint}",
+      "body": [
+        { "type": "text", "when": { "path": "hasPhoto", "is": true }, "value": "目の前の本人と、写真を見比べてください。", "tone": "accent" },
+        { "type": "custom", "when": { "path": "hasPhoto", "is": true }, "draw": "staff-photo", "with": { "src": "/identity/face-photo/{userId}" } },
+        { "type": "text", "when": { "path": "hasPhoto", "is": false }, "value": "写真の申請はありません。撮って登録できます。", "tone": "soft" }
+      ]
+    }
+  ]
+}

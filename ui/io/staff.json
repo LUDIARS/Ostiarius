@@ -1,0 +1,41 @@
+{
+ "format": "ostiarius-ui-io/1",
+ "scene": "staff",
+ "title": "職員",
+ "about": "職員だけが使います。使い終わったら、職員の操作を終えてください。",
+ "address": "#staff",
+ "menu": true,
+ "own": true,
+ "state": {},
+ "needs": [{"part":"staff-sign","why":"職員だけが、顔の登録と審査をできるようにします。"}],
+ "parts": ["staff-sign"],
+ "reads": [
+  {
+   "op": "staff.current",
+   "level": "read",
+   "about": "いま職員として確かめてあるか",
+   "route": "GET /identity/staff/current",
+   "planned": {"route":"GET /identity/staff/current","why":"今は職員の鍵を画面の変数が持ち、見出しに付けて送っている。鍵を Cookie に移し、画面は「確かめてあるか」だけを読む。"},
+   "input": {},
+   "output": {"expiresAt":{"type":["integer","null"],"text":"時刻 (ミリ秒) (空あり)","required":true},"signedIn":{"type":"boolean","text":"真偽","required":true}},
+   "empty": [],
+   "errors": {"lan_only":"会場のネットワークの中でだけ使えます。","secure_transport_required":"この開き方では使えません。職員に知らせてください。"},
+   "parts": ["staff-sign"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "staff.sign-out",
+   "level": "write",
+   "about": "職員の操作を終える",
+   "route": "POST /identity/staff/sign-out",
+   "planned": {"route":"POST /identity/staff/sign-out","why":"今は読み直すと鍵が消えるが、Cookie に移すと 10 分残る。人が替わる端末なので、終える操作が要る。"},
+   "input": {},
+   "confirm": false,
+   "output": {},
+   "errors": {"lan_only":"会場のネットワークの中でだけ使えます。","secure_transport_required":"この開き方では使えません。職員に知らせてください。"},
+   "parts": ["staff-sign"]
+  }
+ ],
+ "links": ["#enroll","#reviews"]
+}

@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "review-list",
+  "title": "審査を待っている人と、まだ登録していない人",
+  "own": true,
+  "emits": { "open": ["userId"] },
+  "reads": { "all": { "op": "review.candidates" } },
+  "state": { "state": "pending" },
+  "words": { "state": { "pending": "審査を待っている", "unregistered": "まだ登録していない" }, "tone": { "pending": "warn", "unregistered": "soft" } },
+  "body": [
+    {
+      "type": "filter",
+      "state": "state",
+      "label": "見る人",
+      "as": "buttons",
+      "options": [{ "value": "pending", "label": "審査を待っている" }, { "value": "unregistered", "label": "まだ登録していない" }]
+    },
+    { "type": "text", "when": { "path": "$reads.all.rosterAvailable", "is": false }, "value": "名簿を読めないので、まだ登録していない人は出ていません。", "tone": "warn" },
+    {
+      "type": "list",
+      "from": "$reads.all.candidates",
+      "key": "userId",
+      "where": { "path": "state", "is": "{$state.state}" },
+      "empty": "当たる人はいません。",
+      "title": "{hint}",
+      "badges": [{ "value": "{state|words:state}", "tone": "{state|words:tone}" }, { "value": "写真あり", "when": { "path": "hasPhoto", "is": true } }],
+      "body": [{ "type": "link", "label": "この人を見る", "emit": { "event": "open", "with": { "userId": "{userId}" } } }]
+    }
+  ]
+}

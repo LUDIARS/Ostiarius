@@ -1,0 +1,193 @@
+{
+  "device.face-frame": {
+    "level": "write",
+    "about": "出席の顔のコマを 1 枚送る",
+    "route": "POST /kiosk/identity/face/frame",
+    "at": "native/src/routes/face_routes.cpp",
+    "input": { "sessionId": "text", "frame": "any" },
+    "output": {
+      "state": "=idle|scanning|challenging|issued|fallback",
+      "hint": "text?",
+      "challenge": { "?": true, "kind": "=blink|turn_left|turn_right|nod", "deadline": "ms" },
+      "result": { "?": true, "subjectHint": "text", "assurance": "=medium|high" },
+      "attendance?": { "status": "=recorded|pending" }
+    },
+    "errors": ["kiosk_unauthorized", "bad_request", "session_expired", "face_disabled", "lan_only", "secure_transport_required"],
+    "note": "宣言の操作からは呼べない。部品 `face-camera` が呼ぶ。"
+  },
+  "device.mfa-face-frame": {
+    "level": "human",
+    "about": "ログインの依頼に答える顔のコマを 1 枚送る",
+    "route": "POST /kiosk/mfa/:sessionId/face/frame",
+    "at": "native/src/routes/onsite_mfa_routes.cpp",
+    "input": { "sessionId": "text", "identitySessionId": "text", "frame": "any" },
+    "output": {
+      "state": "=idle|scanning|challenging|issued|fallback",
+      "hint": "text?",
+      "challenge": { "?": true, "kind": "=blink|turn_left|turn_right|nod", "deadline": "ms" },
+      "result": { "?": true, "subjectHint": "text", "assurance": "=medium|high" },
+      "mfa?": { "?": true, "state": "=waiting|submitted|rejected|expired", "error?": "text" }
+    },
+    "errors": ["kiosk_unauthorized", "bad_request", "mfa_session_closed", "session_expired", "face_disabled", "lan_only", "secure_transport_required"],
+    "note": "宣言の操作からは呼べない。部品 `face-camera` が呼ぶ。"
+  },
+  "device.mfa-passkey-begin": {
+    "level": "human",
+    "about": "ログインの依頼に、パスキーで答え始める",
+    "route": "POST /kiosk/mfa/:sessionId/passkey/begin",
+    "at": "native/src/routes/onsite_mfa_routes.cpp",
+    "input": { "sessionId": "text" },
+    "output": {
+      "rpId": "text",
+      "challenge": "text",
+      "allowCredentials": [{ "id": "text", "transports?": ["text"], "type": "text" }],
+      "timeout": "integer",
+      "userVerification": "text",
+      "hints?": ["text"]
+    },
+    "errors": ["kiosk_unauthorized", "mfa_session_closed", "no_credentials", "rate_limited"],
+    "note": "宣言の操作からは呼べない。部品 `passkey-prompt` が呼ぶ。"
+  },
+  "device.mfa-passkey-finish": {
+    "level": "human",
+    "about": "パスキーの答えを送って、ログインの依頼を終える",
+    "route": "POST /kiosk/mfa/:sessionId/passkey/finish",
+    "at": "native/src/routes/onsite_mfa_routes.cpp",
+    "input": { "sessionId": "text", "response": "any" },
+    "output": { "mfa": { "?": true, "state": "=waiting|submitted|rejected|expired", "error?": "text" } },
+    "errors": [
+      "kiosk_unauthorized",
+      "bad_request",
+      "unknown_credential",
+      "challenge_expired",
+      "assertion_failed",
+      "challenge_mismatch",
+      "mfa_session_closed",
+      "rate_limited"
+    ],
+    "note": "宣言の操作からは呼べない。部品 `passkey-prompt` が呼ぶ。"
+  },
+  "device.nearby-begin": {
+    "level": "write",
+    "about": "近くのスマホでの確かめを始める",
+    "route": "POST /kiosk/proximity/:sessionId/begin",
+    "at": "native/src/routes/kiosk_routes.cpp",
+    "input": { "sessionId": "text" },
+    "output": {
+      "rpId": "text",
+      "challenge": "text",
+      "allowCredentials": [{ "id": "text", "transports?": ["text"], "type": "text" }],
+      "timeout": "integer",
+      "userVerification": "text",
+      "hints?": ["text"]
+    },
+    "errors": [
+      "kiosk_unauthorized",
+      "origin_required",
+      "origin_not_supported",
+      "session_closed",
+      "session_busy",
+      "no_credentials",
+      "rate_limited",
+      "lan_only",
+      "secure_transport_required"
+    ],
+    "note": "宣言の操作からは呼べない。部品 `passkey-prompt` が呼ぶ。"
+  },
+  "device.nearby-finish": {
+    "level": "write",
+    "about": "近くのスマホの答えを送って、出席を記録する",
+    "route": "POST /kiosk/proximity/:sessionId/finish",
+    "at": "native/src/routes/kiosk_routes.cpp",
+    "input": { "sessionId": "text", "response": "any" },
+    "output": {
+      "ok": "flag",
+      "attestation": "text",
+      "attendance?": { "status": "=recorded", "attendanceId": "text", "matchedReservation": "text?" },
+      "method": "=passkey",
+      "assurance": "=medium"
+    },
+    "errors": [
+      "kiosk_unauthorized",
+      "bad_request",
+      "unknown_credential",
+      "challenge_expired",
+      "assertion_failed",
+      "challenge_mismatch",
+      "origin_required",
+      "origin_not_supported",
+      "session_closed",
+      "session_busy",
+      "rate_limited",
+      "lan_only",
+      "secure_transport_required",
+      "出席記録を確認できませんでした。管理者に確認してください。"
+    ],
+    "note": "宣言の操作からは呼べない。部品 `passkey-prompt` が呼ぶ。答えの `attestation` は出席の証明なので、見せない。"
+  },
+  "device.staff-begin": {
+    "level": "human",
+    "about": "職員の確かめを始める",
+    "route": "POST /identity/staff/begin",
+    "at": "native/src/routes/staff_routes.cpp",
+    "output": {
+      "rpId": "text",
+      "challenge": "text",
+      "allowCredentials": [{ "id": "text", "transports?": ["text"], "type": "text" }],
+      "timeout": "integer",
+      "userVerification": "text",
+      "hints?": ["text"]
+    },
+    "errors": ["no_credentials", "rate_limited", "lan_only", "secure_transport_required"],
+    "note": "宣言の操作からは呼べない。部品 `passkey-prompt` が呼ぶ。"
+  },
+  "device.staff-finish": {
+    "level": "human",
+    "about": "職員の確かめを終え、10 分の間だけ職員の操作を許す",
+    "route": "POST /identity/staff/finish",
+    "at": "native/src/routes/staff_routes.cpp",
+    "input": { "response": "any" },
+    "output": { "ok": "flag", "staffSession": "text" },
+    "errors": [
+      "bad_request",
+      "unknown_credential",
+      "challenge_expired",
+      "assertion_failed",
+      "staff_role_required",
+      "rate_limited",
+      "lan_only",
+      "secure_transport_required"
+    ],
+    "note": "宣言の操作からは呼べない。部品 `passkey-prompt` が呼ぶ。答えの `staffSession` は職員の鍵に当たる。画面に渡さず、`HttpOnly` の Cookie にする。"
+  },
+  "device.enroll-frame": {
+    "level": "human",
+    "about": "登録する顔を 1 枚送る",
+    "route": "POST /identity/enroll/frame",
+    "at": "native/src/routes/enroll_routes.cpp",
+    "input": { "enrollId": "text", "frame": "any" },
+    "output": { "accepted": "flag", "hint": "=accepted|hold_still", "shotsDone": "integer", "shotsRequired": "integer" },
+    "errors": ["staff_unauthorized", "lan_only", "secure_transport_required", "bad_request", "enroll_expired", "enrollment_forbidden"],
+    "note": "宣言の操作からは呼べない。部品 `shot-camera` が呼ぶ。今の画面は向き (`pose`) も送るが、サーバは読んでいない。"
+  },
+  "device.enroll-photo": {
+    "level": "human",
+    "about": "顔の写真を出して、審査の待ちに入れる",
+    "route": "POST /identity/enroll/photo",
+    "at": "native/src/routes/enroll_routes.cpp",
+    "input": { "enrollId": "text", "photo": "any" },
+    "output": { "ok": "flag", "state": "=pending", "version": "integer" },
+    "errors": [
+      "staff_unauthorized",
+      "lan_only",
+      "secure_transport_required",
+      "bad_request",
+      "unsupported_photo",
+      "enroll_expired",
+      "enrollment_forbidden",
+      "consent_required",
+      "no_face_in_photo"
+    ],
+    "note": "宣言の操作からは呼べない。部品 `photo-upload` が呼ぶ。2 MB までの JPEG、PNG、WebP。"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "passkey",
+  "title": "スマホで出席",
+  "own": true,
+  "needs": [{ "part": "passkey-wait", "why": "自分のスマホで QR を読み、出席できたかをここで見ます。" }],
+  "state": { "id": "" },
+  "body": [
+    { "type": "link", "label": "終わる", "go": "kiosk" },
+    { "type": "text", "when": { "path": "$state.id", "empty": true }, "value": "はじめの画面から始めてください。", "tone": "soft" },
+    { "type": "part", "part": "passkey-wait", "when": { "path": "$state.id", "empty": false }, "with": { "id": "{$state.id}" } }
+  ]
+}

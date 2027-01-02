@@ -1,0 +1,16 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "staff-needed",
+  "title": "職員の確かめが要る時の知らせ",
+  "own": true,
+  "emits": { "sign": [] },
+  "reads": { "staff": { "op": "staff.current" } },
+  "body": [
+    {
+      "type": "section",
+      "when": { "path": "$reads.staff.signedIn", "is": false },
+      "body": [{ "type": "text", "value": "先に、職員の確かめが要ります。", "tone": "warn" }, { "type": "link", "label": "職員の確かめへ", "emit": { "event": "sign" } }]
+    }
+  ]
+}

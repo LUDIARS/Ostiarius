@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "mfa",
+  "title": "ログインの確かめ",
+  "about": "ほかの端末でログインしている人が、この会場にいる事を確かめます。",
+  "own": true,
+  "needs": [{ "part": "mfa-pick", "why": "頼んだ本人かどうかを、自分で確かめてから進みます。" }, { "part": "mfa-confirm", "why": "顔かパスキーで、本人だと答えます。" }],
+  "state": { "id": "", "face": "" },
+  "body": [
+    { "type": "link", "label": "終わる", "go": "kiosk" },
+    {
+      "type": "part",
+      "part": "mfa-pick",
+      "when": { "path": "$state.id", "empty": true },
+      "on": { "pick": { "go": "mfa", "with": { "id": "{$event.id}" } } }
+    },
+    {
+      "type": "part",
+      "part": "mfa-confirm",
+      "when": { "path": "$state.id", "empty": false },
+      "with": { "session": "{$state.id}", "face": "{$state.face}" },
+      "on": { "camera": { "set": { "face": "{$event.id}" } } }
+    }
+  ]
+}

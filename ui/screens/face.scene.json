@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "face",
+  "title": "顔で出席",
+  "own": true,
+  "needs": [{ "part": "face-check", "why": "カメラを見て、案内の通りに動くと、出席が記録されます。" }],
+  "state": { "id": "" },
+  "body": [
+    { "type": "link", "label": "終わる", "go": "kiosk" },
+    { "type": "text", "when": { "path": "$state.id", "empty": true }, "value": "はじめの画面から始めてください。", "tone": "soft" },
+    { "type": "part", "part": "face-check", "when": { "path": "$state.id", "empty": false }, "with": { "id": "{$state.id}" } }
+  ]
+}

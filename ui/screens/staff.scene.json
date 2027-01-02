@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "staff",
+  "title": "職員",
+  "about": "職員だけが使います。使い終わったら、職員の操作を終えてください。",
+  "own": true,
+  "needs": [{ "part": "staff-sign", "why": "職員だけが、顔の登録と審査をできるようにします。" }],
+  "body": [
+    { "type": "part", "part": "staff-sign" },
+    {
+      "type": "grid",
+      "columns": 2,
+      "body": [
+        {
+          "type": "section",
+          "body": [{ "type": "link", "label": "顔を登録する", "go": "enroll" }, { "type": "text", "value": "生徒の同意を取って、顔を撮る", "tone": "soft" }]
+        },
+        {
+          "type": "section",
+          "body": [{ "type": "link", "label": "写真の申請を審査する", "go": "reviews" }, { "type": "text", "value": "出された写真を見て、認めるか断る", "tone": "soft" }]
+        }
+      ]
+    }
+  ]
+}

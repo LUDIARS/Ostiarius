@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "reviews",
+  "title": "写真の申請",
+  "about": "審査を待っている人と、まだ顔を登録していない人です。",
+  "own": true,
+  "needs": [{ "part": "review-list", "why": "待たせている人を見つけます。" }],
+  "body": [
+    { "type": "link", "label": "職員の画面へ戻る", "go": "staff" },
+    { "type": "part", "part": "staff-needed", "on": { "sign": { "go": "staff" } } },
+    { "type": "part", "part": "review-list", "on": { "open": { "go": "review", "with": { "userId": "{$event.userId}" } } } }
+  ]
+}

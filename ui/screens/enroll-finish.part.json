@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "enroll-finish",
+  "title": "撮った顔を保存する所",
+  "own": true,
+  "reads": { "now": { "op": "enroll.current" } },
+  "body": [
+    {
+      "type": "action",
+      "when": { "path": "$reads.now.step", "is": "ready" },
+      "label": "この顔で登録する",
+      "op": "enroll.commit",
+      "input": { "enrollId": "{$reads.now.enrollId}" },
+      "look": "main",
+      "confirm": "{$reads.now.hint} の顔 {$reads.now.shotsDone} 枚を登録します。次から、顔で出席できます。",
+      "done": "登録しました。"
+    }
+  ]
+}
